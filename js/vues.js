@@ -130,7 +130,7 @@ function viewProg(c,s,id){let h='';
   (PJ?L1:{push:x=>{h+=x;}}).push(card('Caractéristiques',CARACS.map(n=>{const r=ir('carac:'+n);return r?r+(()=>{const src=fxIntSrc(c,'car:'+n);return src.length?`<div class="muted small fxnote">${esc(n)} : dont ${src.map(esc).join(', ')}</div>`:'';})():'';}).join(''),'car',mxS(CARACS.map(n=>'carac:'+n))));
   if(!OB&&c.type==='PNJ')h+=traitsCard(c); /* lot 4 : traits des PJ sur l'onglet Fiche seulement */
   if(!PJ)h+=`<h2>Profils</h2>`;let PB='';
-  if(c.type==='PJ'){const sp=ir('spec');if(sp)PB+=`<div class="card" style="margin-bottom:10px">${sp}${specBlock(c)}</div>`;}
+  /* 29/11 : carte « Spécialités » retirée de Progrès (PJ et féaux) ; les spécialités restent sous leur compétence */
   let anyP=false;
   for(const pr of c.profils||[]){
     const rk=rankOf(c,pr),nr=nextRank(c,pr);
@@ -148,7 +148,6 @@ function viewProg(c,s,id){let h='';
   }
   if(OB&&!anyP){if(PJ)PB+=none;else h+=`<div class="card">${none}</div>`;}
   if(PJ)L2.push(cBlk('pg-comp','Compétences',String((c.profils||[]).length)+' profils',PB));
-  if(c.type==='PNJ'){const sp=ir('spec');if(sp)h+=`<div class="card" style="margin-top:10px">${sp}${specBlock(c)}</div>`;}
   if(c.type==='PJ'){
     const fu=(c.futiles||[]).map(f=>ir('fut:'+f.nom)).join('');
     let FU=(fu||(OB?none:'<div class="muted">Aucune.</div>'));
