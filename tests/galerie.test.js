@@ -34,7 +34,7 @@ function demoDocs(){const ch=(id,court,o)=>({...GEN.run(`newChar(${JSON.stringif
     'portraits/ill-jr-j1':{img:PIX},
     'gains/all':{events:[]},'meta/secrets':{list:[],props:[],lot:[]},'meta/pouvoirs':{byId:{}},
     'meta/creatures':{list:[{id:'elfes',nom:'Elfes',fam:'trad',done:true},{id:'fouinards',nom:'Fouinards',fam:'mod',done:true}]},
-    'meta/races':{byId:{elfes:{sing:'Elfe',plur:'Elfes',car:{},cap:[],traits:[],eye:EYE,por:{tai:'Petite'}},fouinards:{sing:'Fouinard',plur:'Fouinards',car:{},cap:[],traits:[],eye:EYE}}}};}
+    'meta/races':{byId:{elfes:{sing:'Elfe',plur:'Elfes',car:{},cap:[],traits:['Esthète','Fier'],eye:EYE,por:{tai:'Petite',car:'Raffiné.'}},fouinards:{sing:'Fouinard',plur:'Fouinards',car:{},cap:[],traits:[],eye:EYE}}}};}
 const DOCS=demoDocs();
 const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.json':'application/json','.jpg':'image/jpeg'};
 function serve(){return new Promise(res=>{const s=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const f=path.join(ROOT,u==='/'?'index.html':u);
@@ -117,6 +117,8 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
     ok(await E(page,()=>{const c=S.chars.kerian;const d=derivedBase(c,'d').find(x=>x[0]==='Esquive')[1],m=derivedBase(c,'m').find(x=>x[0]==='Esquive')[1];return d-m===1;}),'Esquive : +1 en forme démasquée (Petite)');
     t=await go(page,"S.view='univers';S.uni='creatures';S.rf={id:'elfes'};S.rfTab='por'");
     ok(/\+1 en Esquive/.test(t),'fiche de race : effet de la taille');
+    ok(await E(page,()=>{const b=[...document.querySelectorAll('.rblk')].find(x=>/Caractère/.test(x.querySelector('.rbt .t').textContent));return !!b&&[...b.querySelectorAll('.rtrc')].map(x=>x.textContent).join('|')==='Esthète|Fier'&&/1 à choisir/.test(b.innerText)&&!b.querySelector('[data-rftr]');}),'Portrait : traits en pastilles dans le bloc Caractère, sans champ d\'ajout');
+    ok(await E(page,()=>{S.rfPor=null;riAct('rfEdBlk',{b:'por'});const v=S.rfPor&&S.rfPor.tr;S.rfPor.tr='Esthète ; Fier ; Hautain';riAct('rfPorSave',{});return v==='Esthète ; Fier'&&S.races.elfes.traits.join('|')==='Esthète|Fier|Hautain'&&S.races.elfes.por.car==='Raffiné.'&&!('tr' in S.races.elfes.por);}),'Portrait : traits modifiés avec le crayon du Portrait');
     /* --- arts et organisations --- */
     console.log('Arts obscurs');
     t=await go(page,"S.view='univers';S.uni='org';S.fi='f-drs'");

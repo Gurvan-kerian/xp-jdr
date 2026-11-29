@@ -120,7 +120,7 @@ wb.save(sys.argv[2])`,fx,path.join(tmp,'resave.xlsx')]).toString().trim();}catch
         T.set(B,'Races','elfes','Accroche','Les Elfes sont fiers.');T.set(B,'Races','elfes','Pouvoir masqué 2','Brume d\'oubli');T.set(B,'Races','elfes','Force max','6');
         T.set(B,'Races – détail','at-grace','Description ou note','élégance naturelle');
         T.add(B,'Races – détail',{'ID race':'elfes','Race':'Elfe','Sorte':'Désavantage','Nom':'Hautain','Description ou note':'−1 en Entregent'});
-        T.add(B,'Races',{'Nom masculin':'Gnome','Nom de la liste':'Gnomes','Famille':'Moderne','Révélée':'non'});
+        T.add(B,'Races',{'Nom masculin':'Gnome','Nom de la liste':'Gnomes','Famille':'Moderne','Révélée':'non'});T.add(B,'Races',{'Nom masculin':'-','Nom féminin':'Harpie','Nom de la liste':'Harpies','Famille':'Moderne','Révélée':'non'});
         T.set(B,'Tableaux de PP','pp-1','Coût','2');
         T.add(B,'PNJ',{'Nom':'Jean Valjean','Race':'Elfe','Genre':'Masculin','Statut':'Actif','Révélé':'oui','Rôle':'Ancien forçat.'});
         T.add(B,'PNJ – Situation',{'PNJ':'Jean Valjean','Rubrique':'Organisations','Nom':'Monarchie','Rang':'Duc','Rôle':'Bailli'});
@@ -158,6 +158,7 @@ wb.save(sys.argv[2])`,fx,path.join(tmp,'resave.xlsx')]).toString().trim();}catch
       const ra=db.get('meta/races').byId;ok(ra.elfes.por.acc==='Les Elfes sont fiers.'&&ra.elfes.pw.m[1]===bid&&ra.elfes.car.Force[1]===6,'race enregistrée');
       ok(ra.elfes.at[0].desc==='élégance naturelle'&&ra.elfes.dv.length===1&&ra.elfes.av[0].fx.length===1,'race : détail enregistré, effets gardés');
       const gn=db.get('meta/creatures').list.find(c=>c.nom==='Gnomes');ok(gn&&ra[gn.id]&&ra[gn.id].sing==='Gnome'&&gn.fam==='mod'&&ra[gn.id].eye.fiche===false,'race créée (préparée)');
+      const hp=db.get('meta/creatures').list.find(c=>c.nom==='Harpies');ok(hp&&ra[hp.id].mVide===1&&ra[hp.id].sing==='Harpie'&&ra[hp.id].fem==='Harpie','race créée au féminin seul (« - » en Nom masculin)');
       ok(db.get('meta/profils').el['pp-1'].cost.a===2,'PP enregistré');
       const jvc=db.rows.find(r=>r.coll==='chars'&&r.data.nom==='Jean Valjean');ok(jvc&&jvc.data.vis==='rev'&&jvc.data.race==='Elfe'&&jvc.data.situ.orgs[0].f==='mon'&&jvc.data.situ.orgs[0].rang==='r2'&&jvc.data.situ.orgs[0].role==='Bailli','PNJ créé (révélé, race, Situation reliée)');
       ok(db.get('chars/fab').situ.lieux[0].nat==='prop'&&db.get('chars/fab').race==='Elfe','Situation modifiée, race introuvable gardée');

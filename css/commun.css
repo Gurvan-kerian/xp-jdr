@@ -1198,3 +1198,7 @@ textarea[data-hmtx]{width:100%;box-sizing:border-box;margin-top:6px}
 .filvr.lsr{display:flex;gap:8px;align-items:center}
 .filvr.lsr input[type=text]{flex:1;min-width:0}
 .filvr.lsr .muted.small,.filvr.lsr label.chk{white-space:nowrap}
+
+/* Fiche de race en 3 onglets ; traits de caractère en pastilles (29/11) */
+.tabs4.t3{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs4.t3 button{line-height:1.15}
+.rtrl{margin-top:10px;padding-top:8px;border-top:1px solid var(--surface2)}.rtrlab{display:block;font-size:12px;font-weight:600;margin-bottom:6px}.rtrw{display:flex;flex-wrap:wrap;gap:6px}.rtrc{font-size:13px;padding:3px 10px}.rtrc button{margin-left:2px}

@@ -159,10 +159,10 @@ function rfEyes(h,cr){const x=raceRec(cr),e=eyeOf(cr,x),[n,t]=eyeCount(e),full=e
   const bar=`<div class="eyebar${full?' full':''}"><span>${full?'★ Fiche complète : visible en entier par toute la table':`Visibilité : ${n} élément${n>1?'s':''} sur ${t} ouvert${n>1?'s':''}`}</span><span class="eyeleg">${EYE_O} toute la table · ${EYE_C} gestion seule</span></div>`;
   const k=h.indexOf('<div class="rchk">');return k>=0?h.slice(0,k)+bar+h.slice(k):h;}
 /* Lecture joueur : seuls les éléments dévoilés (ou toute sa propre race, hors pouvoirs profond et légendaire) */
-/* ---------- Fiche de race en consultation : 4 onglets (Portrait, Nature, Pouvoirs, Création), blocs repliables ---------- */
-const RTABS=[['por','Portrait'],['nat','Nature'],['pw','Pouvoirs'],['cre','Création']];
-const rTab=()=>RTABS.some(t=>t[0]===S.rfTab)?S.rfTab:'por';
-const raceTabs=()=>`<div class="tabs4" role="group" aria-label="Parties de la fiche de race">${RTABS.map(([k,l])=>`<button type="button" data-act="rfTab" data-v="${k}" aria-pressed="${rTab()===k}">${l}</button>`).join('')}</div>`;
+/* ---------- Fiche de race en consultation : 3 onglets (Portrait, Nature, Pouvoirs et capacités), blocs repliables ---------- */
+const RTABS=[['por','Portrait'],['nat','Nature'],['pw','Pouvoirs et capacités']];
+const rTab=()=>S.rfTab==='cre'?'nat':RTABS.some(t=>t[0]===S.rfTab)?S.rfTab:'por'; /* ancien onglet Création → Nature */
+const raceTabs=()=>`<div class="tabs4 t3" role="group" aria-label="Parties de la fiche de race">${RTABS.map(([k,l])=>`<button type="button" data-act="rfTab" data-v="${k}" aria-pressed="${rTab()===k}">${l}</button>`).join('')}</div>`;
 const RFOLD0={cel:true,pcs:true};
 const rfFolded=k=>{const f=(S.rfFold||{})[k];return f==null?!!RFOLD0[k]:f;};
 /* Un bloc : en-tête (titre, résumé, « Modifier » en mode édition, œil pour la gestion) et contenu repliable */
@@ -196,34 +196,35 @@ function refRead(){const g=S.rf,cr=g.id&&S.creatures.find(c=>c.id===g.id);if(!cr
     else{const kv=(l,v)=>(v||'').trim()?`<div class="rkv"><span>${l}</span><div>${esc(v)}</div></div>`:'';
       const tm=taiMod(por.tai),desc=kv('Apparence',por.app)+((por.tai||'').trim()?`<div class="rkv"><span>Taille</span><div>${esc(por.tai)}${tm?`<br><span class="rtaieff">${tm>0?'+':''}${tm} en Esquive et au SD des tirs qui le visent · forme démasquée</span>`:''}</div></div>`:'')+kv('Sexe',por.sexe)+kv('Reproduction',por.rep)+kv('Habitat privilégié',por.hab);
       const ed={edit:'por'};
-      if(desc||EP)h+=rBlk('desc','Description','',desc||none,ed);if((por.car||'').trim()||EP)h+=rBlk('carac','Caractère','',(por.car||'').trim()?`<div class="small" style="white-space:pre-line">${esc(por.car)}</div>`:none,ed); /* UX2 : blocs vides masqués */
+      const T=r.traits||[],trChips=T.map(t2=>`<span class="rchip rtrc">${esc(t2)}</span>`).join('') /* traits : dans le bloc Caractère, modifiés avec le crayon du Portrait (29/11) */
+      const trA=T.length?`<div class="rtrl"><span class="rtrlab">Traits fréquents${T.length?' <span class="muted">· 1 à choisir</span>':''}</span><div class="rtrw">${trChips||none}</div></div>`:'';
+      if(desc||EP)h+=rBlk('desc','Description','',desc||none,ed);if((por.car||'').trim()||EP||T.length)h+=rBlk('carac','Caractère','',((por.car||'').trim()?`<div class="small" style="white-space:pre-line">${esc(por.car)}</div>`:none)+trA,ed); /* UX2 : blocs vides masqués */
       const cel=(por.cel||'').split(/\s*;\s*/).map(s=>s.trim()).filter(Boolean);
       if(cel.length||EP)h+=rBlk('cel','Figures célèbres',cel.length?String(cel.length):'',cel.length?`<ul class="rdl">${cel.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:none,ed);}
     const I=(r.infos||[]).filter(i=>G||!i.cache);
     if(E)h+=rBlk('inf','Informations complémentaires',String((r.infos||[]).length),rInfEdit(r));
     else if(I.length)h+=rBlk('inf','Informations complémentaires',String(I.length),I.map(i=>`<div class="fi"><b>${esc(i.lab||'')}</b>${i.cache?' <span class="tag2">masquée</span>':''}<div class="s">${esc(i.txt||'')}</div></div>`).join(''));
     h+=rBlk('pcs','Personnages de cette race',String(pc.length),pc.length?pc.map(c=>`<div class="lkr"><span>${lk({t:'perso',id:c.id},c.court)}</span><span class="muted small">${c.type}${c.type==='PJ'&&owners(c).length?' · '+esc(owners(c).map(p=>p.nom).join(', ')):''}${c.cache?' · masqué':''}</span></div>`).join(''):none);}
-  else if(tab==='nat'){
-    const ch=(x.choix||[]).length?`<div class="sub2">Choix définitif (une seule option)</div><div style="display:flex;flex-wrap:wrap;gap:6px">${x.choix.map(o=>`<span class="rchip${o[0]==='acc'?' grp':''}">${o[0]==='acc'?accLk(o[1]):capLk([o[1],'',o[2]])}</span>`).join('')}</div>`:'';
+  else if(tab==='nat'){ /* caractéristiques en tête (choix de l'utilisateur, 29/11), puis avantages, désavantages, atouts, compétences de prédilection */
     const nb=k=>String(((x[k]||[]).filter(a=>a&&a[0])).length);
+    const C=x.car;h+=rBlk('car','Caractéristiques','min – max',vis('car')?(C?`<div class="rcg">${CARCOL.map(k=>{const v=C[k]||['',''];return `<div><span>${k}</span><b>${esc(v[0])} – ${esc(v[1])}</b></div>`;}).join('')}</div>`:none):seal,{edit:'car',eye:eyeK('car','Caractéristiques')});
     h+=rBlk('av','Avantages',nb('av'),vis('av')?items(x.av,'av','p'):seal,{edit:'av',eye:eyeK('av','Avantages féeriques')});
     h+=rBlk('dv','Désavantages',nb('dv'),vis('dv')?items(x.dv,'dv','n'):seal,{edit:'dv',eye:eyeK('dv','Désavantages féeriques')});
-    h+=rBlk('cap','Capacités naturelles',nb('cap')+((x.choix||[]).length?' + choix':''),vis('cap')?items(x.cap,'cap')+ch:seal,{edit:'cap',eye:eyeK('cap','Capacités naturelles')});}
-  else if(tab==='pw'){const sl=pwSlots(x);
-    for(const [lab,a,b] of PWG){let body='',kn=0;
-      for(let i=a;i<b;i++){const v=pwVisible(cr,x,i),u=pwUnk(x,i);if(v&&sl[i]&&sl[i]!=='?'&&(G||!u))kn++;
-        body+=`<div class="rslot${v?'':' hid'}"><span>${v?(u&&!G?'<span class="mq-unk">Inconnu</span>':sl[i]&&sl[i]!=='?'?pwLk(x,i)+(u?' <i class="muted small">(inconnu pour la table)</i>':''):u?'<span class="mq-unk">Inconnu</span>':'<span class="mq-unk">—</span>'):'<span class="mq-unk">Scellé</span>'}</span>${G?rfPwEye(S.rf,i,PW_LAB[i]):''}</div>`;}
-      h+=rBlk('pw'+a,lab,`${kn} / ${b-a}`,body,{edit:'pw'});}}
-  else{/* Création */
-    const C=x.car;h+=rBlk('car','Caractéristiques','min – max',vis('car')?(C?`<div class="rcg">${CARCOL.map(k=>{const v=C[k]||['',''];return `<div><span>${k}</span><b>${esc(v[0])} – ${esc(v[1])}</b></div>`;}).join('')}</div>`:none):seal,{edit:'car',eye:eyeK('car','Caractéristiques')});
-    const T=r.traits||[];
-    h+=rBlk('tr','Traits de caractère de la race',T.length?'1 à choisir':'',(T.length?`<div class="rtl">${T.map((t2,i)=>`<div class="rtr"><i aria-hidden="true"></i><span>${esc(t2)}</span>${ET?`<button class="lnk-bad" data-act="rfTrDel" data-i="${i}" aria-label="Retirer ${esc(t2)}">✕</button>`:''}</div>`).join('')}</div><div class="muted small">Le trait de race du personnage est pris dans cette liste.</div>`:none)+(ET?`<div class="radd"><input type="text" data-rftr="1" value="${esc(S.rfTrNew||'')}" placeholder="Nouveau trait…" aria-label="Nouveau trait"><button class="btn" data-act="rfTrAdd">Ajouter</button></div>`:''));
-    h+=rBlk('comp','Compétences de prédilection','par profil',rCompBlock(x,G,vis),{edit:'comp',eye:eyeK('comp','Compétences de prédilection')});
     const at=(x.at||[]).filter(a=>a&&a[0]),ty=(x.typ||[]).filter(t2=>t2&&t2[0]);
     let ab=vis('at')?at.map(a=>`<div class="rit"><div><b>${esc(a[0])}</b>${a[1]?`<div class="d">${esc(a[1])}</div>`:''}${fxs('at',a[0])}</div></div>`).join(''):seal;
     if(ty.length&&(vis('typ')))ab+=`<div class="rit"><div><b>${TYP}</b><div class="d">${ty.map(t2=>esc(t2[0])+(t2[1]?' (dans '+esc(t2[1])+')':'')).join(' et ')}</div></div></div>`;
     const na=at.length+(ty.length?1:0);
-    h+=rBlk('at','Atouts féeriques',na?`2 à choisir parmi ${na}`:'',na?ab:(vis('at')?none:seal),{edit:'atyp',eye:eyeK('atyp','Atouts féeriques')});}
+    h+=rBlk('at','Atouts féeriques',na?`2 à choisir parmi ${na}`:'',na?ab:(vis('at')?none:seal),{edit:'atyp',eye:eyeK('atyp','Atouts féeriques')});
+    h+=rBlk('comp','Compétences de prédilection','par profil',rCompBlock(x,G,vis),{edit:'comp',eye:eyeK('comp','Compétences de prédilection')});}
+  else{/* Pouvoirs et capacités */
+    const ch=(x.choix||[]).length?`<div class="sub2">Choix définitif (une seule option)</div><div style="display:flex;flex-wrap:wrap;gap:6px">${x.choix.map(o=>`<span class="rchip${o[0]==='acc'?' grp':''}">${o[0]==='acc'?accLk(o[1]):capLk([o[1],'',o[2]])}</span>`).join('')}</div>`:'';
+    const nb=k=>String(((x[k]||[]).filter(a=>a&&a[0])).length);
+    h+=rBlk('cap','Capacités naturelles',nb('cap')+((x.choix||[]).length?' + choix':''),vis('cap')?items(x.cap,'cap')+ch:seal,{edit:'cap',eye:eyeK('cap','Capacités naturelles')});
+    const sl=pwSlots(x);
+    for(const [lab,a,b] of PWG){let body='',kn=0;
+      for(let i=a;i<b;i++){const v=pwVisible(cr,x,i),u=pwUnk(x,i);if(v&&sl[i]&&sl[i]!=='?'&&(G||!u))kn++;
+        body+=`<div class="rslot${v?'':' hid'}"><span>${v?(u&&!G?'<span class="mq-unk">Inconnu</span>':sl[i]&&sl[i]!=='?'?pwLk(x,i)+(u?' <i class="muted small">(inconnu pour la table)</i>':''):u?'<span class="mq-unk">Inconnu</span>':'<span class="mq-unk">—</span>'):'<span class="mq-unk">Scellé</span>'}</span>${G?rfPwEye(S.rf,i,PW_LAB[i]):''}</div>`;}
+      h+=rBlk('pw'+a,lab,`${kn} / ${b-a}`,body,{edit:'pw'});}}
   return h;}
 const vis0=c=>vis(c);
 /* Compétences de prédilection regroupées par profil, avec leurs spécialités offertes */
@@ -242,7 +243,7 @@ function rCompBlock(x,G,vis){const sg=v=>nrm(v).replace(/s$/,''),prof=c=>{const 
   if(rest.length)h+=`<div class="rgrp">Autres spécialités offertes</div>`+rest.map(([,e])=>`<div class="rcomp"><span>${esc(e[0])}${e[1]?' <span class="muted small">('+esc(e[1])+')</span>':''}</span></div>`).join('');
   return h||'<span class="muted small">—</span>';}
 /* Portrait : formulaire (mode édition) */
-const POR_F=[['acc','Accroche (une ou deux phrases, en tête de fiche)',1],['app','Apparence',1],['tai','Taille',0],['sexe','Sexe',0],['rep','Mode de reproduction',0],['hab','Habitat privilégié',1],['car','Caractère',1],['cel','Figures célèbres (séparées par « ; »)',1]];
+const POR_F=[['acc','Accroche (une ou deux phrases, en tête de fiche)',1],['app','Apparence',1],['tai','Taille',0],['sexe','Sexe',0],['rep','Mode de reproduction',0],['hab','Habitat privilégié',1],['car','Caractère',1],['cel','Figures célèbres (séparées par « ; »)',1],['tr','Traits fréquents (séparés par « ; » ; 1 à choisir à la création)',1]];
 function rPorForm(){const d=S.rfPor||{};return `<section class="rblk"><div class="rbh"><span class="rbt"><span class="t">Portrait</span></span></div><div class="rbb">${POR_F.map(([k,l,ta])=>`<div class="field"><label for="rpor-${k}">${l}</label>${k==='tai'?`<select id="rpor-tai" data-rfpor="tai"><option value="">— à préciser —</option>${TAI_L.concat((d.tai&&!TAI_L.some(x=>x[0]===d.tai))?[[d.tai,null]]:[]).map(([v,m])=>`<option value="${esc(v)}"${d.tai===v?' selected':''}>${esc(v)}${m?` (${m>0?'+':''}${m})`:m===0?' (0)':''}</option>`).join('')}</select>`:ta?`<textarea id="rpor-${k}" rows="2" data-rfpor="${k}">${esc(d[k]||'')}</textarea>`:`<input id="rpor-${k}" type="text" data-rfpor="${k}" value="${esc(d[k]||'')}">`}</div>`).join('')}<div class="actions"><button class="btn ghost" data-act="rfPorCancel">Annuler</button><button class="btn pri" data-act="rfPorSave">Enregistrer</button></div></div></section>`;}
 function rInfEdit(r){return (r.infos||[]).map((i,k)=>`<div class="rinf"><div class="frow"><div class="field"><label for="ril${k}">Intitulé</label><input id="ril${k}" type="text" data-rfi="${k}" data-f="lab" value="${esc(i.lab||'')}"></div><div style="display:flex;gap:6px;align-items:flex-end">${eyeBtn('riEye',`data-i="${k}"`,!i.cache,i.lab||'Information')}<button class="btn ghost" data-act="rfInfDel" data-i="${k}" aria-label="Supprimer l'information">✕</button></div></div>
     <div class="field"><label for="rit${k}">Texte</label><textarea id="rit${k}" rows="2" data-rfi="${k}" data-f="txt">${esc(i.txt||'')}</textarea></div></div>`).join('')+`<button class="btn ghost" data-act="rfInfAdd">+ Information</button>`;}
@@ -300,9 +301,9 @@ function raceInfoSave(id,fn){const r0=S.races[id];if(!r0)return false;const r=cl
 function riAct(a,d){const g=S.rf;if(!g)return false;if(a==='rfTab'){S.rfTab=d.v;return;}
   if(a==='rfFold'){S.rfFold={...(S.rfFold||{}),[d.k]:!rfFolded(d.k)};return;}
   if(!canRaceEd(g.id)||((a==='riEye'||a==='riEyeOk')&&!isGest())||((a==='rfInfAdd'||a==='rfInfDel')&&!canEdit())||(a==='rfEdBlk'&&!rfBlkCan(g.id,d.b))||((a==='rfPorSave')&&!rfBlkCan(g.id,'por')))return false;const id=g.id;
-  if(a==='rfEdBlk'){if(d.b==='por'){S.rfPor={...((S.races[id]||{}).por||{})};S.edDirty=false;return;}S.rf=rfDraft(id);S.rfEd=true;S.rfBlk=d.b;S.edDirty=false;window.scrollTo(0,0);return;}
+  if(a==='rfEdBlk'){if(d.b==='por'){const r0=S.races[id]||{};S.rfPor={...(r0.por||{}),tr:(r0.traits||[]).join(' ; ')};S.edDirty=false;return;}S.rf=rfDraft(id);S.rfEd=true;S.rfBlk=d.b;S.edDirty=false;window.scrollTo(0,0);return;}
   if(a==='rfPorCancel'){S.rfPor=null;S.edDirty=false;return;}
-  if(a==='rfPorSave'){const d2=S.rfPor||{},o={};for(const [k] of POR_F){const v=(d2[k]||'').trim();if(v)o[k]=v;}raceInfoSave(id,r=>{r.por=o;});S.rfPor=null;setTimeout(()=>toast('Enregistré'),0);return;}
+  if(a==='rfPorSave'){const d2=S.rfPor||{},o={};for(const [k] of POR_F){if(k==='tr')continue;const v=(d2[k]||'').trim();if(v)o[k]=v;}const tr=(d2.tr||'').split(';').map(t=>t.trim()).filter(Boolean);raceInfoSave(id,r=>{r.por=o;if(tr.length)r.traits=tr;else delete r.traits;});S.rfPor=null;setTimeout(()=>toast('Enregistré'),0);return;}
   if(a==='rfTrAdd'){const v=(S.rfTrNew||'').trim();if(!v)return;raceInfoSave(id,r=>{r.traits=r.traits||[];if(!r.traits.some(x=>nrm(x)===nrm(v)))r.traits.push(v);});S.rfTrNew='';}
   else if(a==='rfTrDel')raceInfoSave(id,r=>{r.traits=(r.traits||[]).filter((x,i)=>i!==+d.i);});
   else if(a==='rfInfAdd')raceInfoSave(id,r=>{r.infos=[...(r.infos||[]),{id:'i'+Date.now().toString(36),lab:'',txt:'',cache:true}];});

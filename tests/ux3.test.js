@@ -173,7 +173,12 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
       ok(await E(page,()=>atSigSee({obj:{t:'pouvoir',id:'pw-x'},champ:'Type'})===false),'signalement sur un pouvoir non visible : pas pour le joueur');
       ok(await E(page,()=>canRaceEd('elfes')&&!canRaceFull('elfes')&&rfBlkCan('elfes','car')&&!rfBlkCan('elfes','cap')),'race en partie masquée : blocs visibles seulement');
       let r=await go(page,"S.view='univers';S.uni='creatures';S.fi=null;S.rf=rfDraft('elfes');S.rfEd=false");
-      await E(page,()=>{[...document.querySelectorAll('[data-act="rfTab"]')].find(b=>/Création/.test(b.textContent)).click();});await page.waitForTimeout(300);
+      ok(await E(page,()=>[...document.querySelectorAll('[data-act="rfTab"]')].map(b=>b.textContent).join('|'))==='Portrait|Nature|Pouvoirs et capacités','fiche de race : 3 onglets (Création retiré)');
+      await E(page,()=>{[...document.querySelectorAll('[data-act="rfTab"]')].find(b=>/Nature/.test(b.textContent)).click();});await page.waitForTimeout(300);
+      ok(await E(page,()=>[...document.querySelectorAll('.rblk .rbt .t')].map(t=>t.textContent).join('|'))==='Caractéristiques|Avantages|Désavantages|Atouts féeriques|Compétences de prédilection','Nature : caractéristiques en tête, puis avantages, désavantages, atouts, prédilections');
+      ok(await E(page,()=>{S.rfTab='cre';return rTab();})==='nat','ancien onglet Création → Nature');
+      ok(await E(page,()=>{S.rfTab='pw';S._force=true;render();return document.querySelector('.rblk .rbt .t').textContent;})==='Capacités naturelles','Pouvoirs et capacités : capacités naturelles en tête');
+      await E(page,()=>{S.rfTab='nat';S._force=true;render();});await page.waitForTimeout(200);
       ok(!await E(page,()=>!!document.querySelector('[data-act="rfEdOn"]'))&&await E(page,()=>!!document.querySelector('[data-act="rfEdBlk"][data-b="car"]')),'pas de « Modifier toute la fiche », crayon du bloc visible');
       await E(page,()=>{const b=document.querySelector('[data-act="rfEdBlk"][data-b="car"]');b.click();});await page.waitForTimeout(300);
       r=await E(page,()=>document.getElementById('app').innerText);

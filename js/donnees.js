@@ -446,8 +446,9 @@ const TX_DEF={
       W.cre.push({id,nom,fam:'trad',done:false});W.races[id]={sing:nom,car:null,acc:[],pred:[],fut:[],at:[],typ:[],sp:[],spf:[],cap:[],choix:[],av:[],dv:[],pw:{m:['','','',''],d:['',''],p:'',l:''},pwi:Array(8).fill(false),pwv:Array(8).fill(''),eye:eyeAll(false),kanka:''};return id;},
     skip:o=>isLegacyRace(o.r)?'fiche de race restée dans l\'ancien format : à ouvrir et enregistrer dans l\'appli':'',
     cols:[{h:'ID',ro:1,w:18,get:o=>o.id},
-      {h:'Nom masculin',w:22,get:o=>o.r.sing||'',set:(o,v,x)=>{if(!v&&!o.r.fem)return x.w('il faut un nom masculin ou féminin');if(v&&txRaceNames(x.W).some(n=>n!==o.r.sing&&nrm(n)===nrm(v)))return x.w(`une autre race s'appelle déjà « ${v} »`);o.r.sing=v||o.r.fem;}},
-      {h:'Nom féminin',w:22,get:o=>o.r.fem||'',set:(o,v)=>{if(v)o.r.fem=v;else delete o.r.fem;}},
+      {h:'Nom masculin',w:22,get:o=>o.r.mVide?'':(o.r.sing||''),set:(o,v,x)=>{if(!v){const fc=x.cell?x.cell('Nom féminin'):'',f=(fc&&fc!=='-'?fc:'')||o.r.fem||'';if(!f)return x.w('il faut un nom masculin ou féminin');o.r.sing=f;o.r.mVide=1;return;} /* « - » = nom masculin vide (race au féminin seul) */
+        if(txRaceNames(x.W).some(n=>n!==o.r.sing&&nrm(n)===nrm(v)))return x.w(`une autre race s'appelle déjà « ${v} »`);o.r.sing=v;delete o.r.mVide;}},
+      {h:'Nom féminin',w:22,get:o=>o.r.fem||'',set:(o,v,x)=>{if(v){o.r.fem=v;if(o.r.mVide)o.r.sing=v;}else{if(o.r.mVide)return x.w('le nom féminin ne peut pas être effacé : le nom masculin est vide');delete o.r.fem;}}},
       {h:'Nom affiché',w:12,list:TX_GEN.map(x=>x[1]),get:o=>o.r.nomP?txLab(TX_GEN,o.r.nomP):'',set:(o,v,x)=>{if(!v){delete o.r.nomP;return;}const k=txKey(TX_GEN,v);if(!k)return x.w(`« ${v} » : Masculin ou Féminin attendu`);o.r.nomP=k;}},
       {h:'Nom de la liste',w:22,get:o=>o.cr.nom||'',set:(o,v,x)=>{if(!v)return x.w('le nom de la liste ne peut pas être effacé');o.cr.nom=v;}},
       {h:'Famille',w:16,list:TX_FAM.map(x=>x[1]),get:o=>txLab(TX_FAM,o.cr.fam),set:(o,v,x)=>{const k=txKey(TX_FAM,v);if(!k)return x.w(`famille « ${v} » inconnue`);o.cr.fam=k;}},
@@ -658,7 +659,7 @@ function txMainRun(P,D,rows,rec){const H=(rows[0]||[]).map(txNorm),ix=h=>H.index
       const sk=D.skip&&D.skip(o);if(sk){w(sk);continue;}if(own.has(id)){w(`ID « ${id} » en double : ligne ignorée`);continue;}T.push({r,R,id,isNew:false});own.add(id);}
     else{const miss=(D.req||[]).filter(h=>!cell(h)||cell(h)==='-');if(miss.length){w(`« ${nom} » : création impossible, à compléter : ${miss.join(', ')}`);continue;}
       const nid=D.mk(W,nom);T.push({r,R,id:nid,isNew:true});own.add(nid);}}
-  for(const t of T){const o=D.get(W,t.id),rc=rec(D.g,t.id,t.r+1,t.isNew?'new':'maj'),x={W,id:t.id,isNew:t.isNew,w:m=>P.warn.push({sh:D.sh,r:t.r+1,m:`${D.name(o)||t.id} : ${m}`})};
+  for(const t of T){const o=D.get(W,t.id),rc=rec(D.g,t.id,t.r+1,t.isNew?'new':'maj'),x={W,id:t.id,isNew:t.isNew,cell:h=>ix(h)>=0?txNorm(t.R[ix(h)]):'',w:m=>P.warn.push({sh:D.sh,r:t.r+1,m:`${D.name(o)||t.id} : ${m}`})};
     for(const c of cols){let v=txNorm(t.R[ix(c.h)]);if(!v)continue;if(v==='-')v='';const before=txNorm(c.get(o,x));if(v===before)continue;
       c.set(o,v,x);const after=txNorm(c.get(o,x));if(after!==before)rc.ch.push({c:c.h,av:before,ap:after,clr:!after});}}}
 function txDetRun(P,D,rows,rec){const H=(rows[0]||[]).map(txNorm),ix=h=>H.indexOf(h),W=P.W,cell=(R,h)=>ix(h)>=0?txNorm(R[ix(h)]):'',[hId,hNm]=D.own,by={};
