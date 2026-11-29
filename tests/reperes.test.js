@@ -39,7 +39,8 @@ console.log('1. Calculs');
   r(`toast=function(){};persistDel=function(){};S.fiches={};for(const k in __docs)if(k.startsWith('fiches/'))S.fiches[k.slice(7)]=JSON.parse(JSON.stringify(__docs[k]));S.fichesReady=true;S.ptr={};S.caCfg=null;`);
   ok(r(`caTypes().length`)===8&&r(`caTypes().map(t=>t.id).join()`)==='lieu,pnj,org,evenement,objet,carte,famille,libre','8 types de départ');
   ok(r(`caRepTyp(S.fiches.r1).id`)==='lieu'&&r(`caRepTyp(S.fiches.r4).id`)==='pnj'&&r(`caRepTyp(S.fiches.r3).id`)==='libre','type par défaut = fiche rattachée');
-  ok(r(`Object.keys(CA_PICS).length`)===53&&r(`CA_PIC_TH.length`)===7,'bibliothèque : 53 pictos, 7 thèmes');
+  ok(r(`Object.keys(CA_PICS).length`)===55&&r(`CA_PIC_TH.length`)===7,'bibliothèque : 55 pictos, 7 thèmes');
+  ok(r(`CA_PIC_TH[1][1].includes('bibliotheque')&&CA_PIC_TH[1][1].includes('cite')&&CA_PICS.cite[0]==='Cité'`),'lot 5 bis : Bibliothèque et Cité dans Bâtiments');
   ok(r(`CA_TY.some(x=>x[0]==='famille')`)&&/Aldébard/.test(r(`caCibOpts('famille','','cp')`)),'famille comme cible');
   r(`S.caCfg={types:caTypes().concat([{id:'cab',nom:'Cabaret',pic:'taverne'}])};S.fiches.r1.typ='cab';`);
   ok(r(`caRepTyp(S.fiches.r1).nom`)==='Cabaret'&&r(`caPinSvg(caRepTyp(S.fiches.r1).pic)`).includes(r(`CA_PICS.taverne[1]`).slice(0,30)),'typ : nom et picto du type');
@@ -120,6 +121,15 @@ const wait=(page,n)=>page.waitForTimeout(n||200);
       await click(page,'[data-act="caPdSave"]');await wait(page,300);C=db.get('meta/cartes');
       ok(!C.types.some(x=>x.id===h.id)&&!db.get('fiches/'+rid).typ,'fusion dans un type de départ : repère sans typ (fiche rattachée = lieu)');
       ok(errs.length===0,'gestion : aucune erreur'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}
+    console.log('Lot 5 bis : grand écran (1 600 px)');
+    {const {page,errs,ctx}=await open(browser,base,db,'lorenzo',{width:1600,height:900});
+      const cid=db.rows.find(x=>x.coll==='fiches'&&x.data.genre==='carte').data.id;
+      await page.evaluate(id=>{navGo({t:'fiche',id});S._force=true;render();},cid);await wait(page,400);
+      const m=await page.evaluate(()=>{const w=document.querySelector('.wrap').getBoundingClientRect().width,c=document.getElementById('caMap').getBoundingClientRect();return {w,cw:c.width,ch:c.height};});
+      ok(m.w>1300&&m.cw>900&&m.ch>=420,'appli élargie et carte large ('+Math.round(m.w)+' / '+Math.round(m.cw)+' × '+Math.round(m.ch)+')');
+      ok(await page.evaluate(()=>{const b=document.getElementById('edBtn');return !!b&&b.dataset.ic==='cle'&&/gestion/.test(b.title);}),'mode édition : clé à molette');
+      await click(page,'[data-act="caFull"]');await wait(page,300);ok(await page.evaluate(()=>S.caFull&&document.body.classList.contains('cafull')),'plein écran toujours disponible');
+      ok(errs.length===0,'grand écran : aucune erreur'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}
   }catch(e){fails++;console.log('  ✗ '+e.message);}
   await browser.close();srv.close();
   console.log(fails?`\n${fails} échec(s)`:'\nTout est vert');process.exit(fails?1:0);})();

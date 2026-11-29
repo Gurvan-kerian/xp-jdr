@@ -1081,3 +1081,16 @@ textarea[data-hmtx]{width:100%;box-sizing:border-box;margin-top:6px}
 .capk2[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}.capk2[aria-pressed="true"] small{color:var(--accent-fg)}
 .capk2[hidden],.caty[hidden],.cafilt[hidden]{display:none}
 .dtip{background:var(--fg);color:var(--bg)}
+/* ===== Lot 5 bis (29/11/2026) : largeur sur grand écran (≥ 1 280 px) — téléphone et écrans moyens inchangés ===== */
+@media (min-width:1280px){
+  .wrap{max-width:1400px;padding:0 24px}
+  .home-in{max-width:none}
+  .ux2home{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .plst.pnlst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .plst.pnlst .pnli{border-right:1px solid var(--line)}
+  #app.w2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}
+  #app.w2>*{grid-column:1/-1;min-width:0}
+  #app.w2>.rblk~.rblk{grid-column:auto}
+  #app.w2 .firich,#app.w2 .ux2clamp{max-width:78ch}
+  .calay{grid-template-columns:minmax(0,1fr) 360px}
+}

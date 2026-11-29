@@ -1572,6 +1572,8 @@ const CA_PICS={lieu:["Lieu",CA_SVG.lieu],
   ecole:["École","<path d=\"M2 9l10-5 10 5-10 5z\"/><path d=\"M6 11v5c3 2 9 2 12 0v-5\"/><path d=\"M22 9v5\"/>"],
   atelier:["Atelier","<path d=\"M10 4h6l2 2-3 3-5-5z\"/><path d=\"M12.5 6.5l-8 8 3 3 8-8\"/>"],
   hopital:["Hôpital","<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M12 8v8M8 12h8\"/>"],
+  bibliotheque:["Bibliothèque","<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"1.5\"/><path d=\"M3 12h18\"/><path d=\"M6.5 12V6.5M9 12V6.5M11.5 12V7.5\"/><path d=\"M14.5 12l2.2-5.2\"/><path d=\"M6.5 21v-6M9 21v-6M14 21v-6M16.5 21v-6\"/>"], /* lot 5 bis */
+  cite:["Cité","<path d=\"M2 21h20\"/><path d=\"M4 21v-7h4v7\"/><path d=\"M16 21v-9h4v9\"/><path d=\"M10 21l2-16 2 16\"/><path d=\"M10.6 16h2.8M11.3 11h1.4\"/>"], /* lot 5 bis */
   pont:["Pont","<path d=\"M2 10h20\"/><path d=\"M4 10v8M20 10v8\"/><path d=\"M4 18a8 6 0 0 1 16 0\"/>"],
   palais:["Palais (pouvoir)","<path d=\"M3 9l9-5 9 5z\"/><path d=\"M5 9v9M9.5 9v9M14.5 9v9M19 9v9\"/><path d=\"M3 18h18M2 21h20\"/>"],
   mairie:["Mairie","<path d=\"M12 2v4\"/><path d=\"M12 2h4l-1 1.5 1 1.5h-4\"/><path d=\"M8 10a4 4 0 0 1 8 0\"/><path d=\"M4 10h16v10H4z\"/><path d=\"M8 13v4M12 13v4M16 13v4\"/><path d=\"M2 20h20\"/>"],
@@ -1604,7 +1606,7 @@ const CA_PICS={lieu:["Lieu",CA_SVG.lieu],
   des:["Jeu","<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3\"/><path d=\"M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01\" stroke-width=\"2.6\"/>"],
   coeur:["Rendez-vous","<path d=\"M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z\"/>"],
   cible:["Objectif","<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>"]};
-const CA_PIC_TH=[["Types de départ", ["lieu", "pnj", "org", "evenement", "objet", "carte", "famille", "libre"]], ["Bâtiments", ["chateau", "manoir", "maison", "eglise", "taverne", "boutique", "theatre", "gare", "usine", "tour", "ecole", "atelier", "hopital", "pont"]], ["Administration", ["palais", "mairie", "tribunal", "police", "prison"]], ["Nature", ["foret", "montagne", "eau", "grotte", "jardin", "port"]], ["Féerie", ["portail", "pierres", "arbre", "lune", "etincelle", "champignon", "cristal"]], ["Danger", ["crane", "epees", "feu", "alerte", "tombe"]], ["Divers", ["cle", "livre", "couronne", "tente", "lanterne", "des", "coeur", "cible"]]];
+const CA_PIC_TH=[["Types de départ", ["lieu", "pnj", "org", "evenement", "objet", "carte", "famille", "libre"]], ["Bâtiments", ["chateau", "manoir", "maison", "eglise", "taverne", "boutique", "theatre", "gare", "usine", "tour", "ecole", "atelier", "hopital", "pont", "bibliotheque", "cite"]], ["Administration", ["palais", "mairie", "tribunal", "police", "prison"]], ["Nature", ["foret", "montagne", "eau", "grotte", "jardin", "port"]], ["Féerie", ["portail", "pierres", "arbre", "lune", "etincelle", "champignon", "cristal"]], ["Danger", ["crane", "epees", "feu", "alerte", "tombe"]], ["Divers", ["cle", "livre", "couronne", "tente", "lanterne", "des", "coeur", "cible"]]];
 const CA_TYP0=CA_TY.map(([id,nom])=>({id,nom,pic:id}));
 const caIsBaseTyp=id=>CA_TY.some(x=>x[0]===id);
 const caPic=k=>(CA_PICS[k]||CA_PICS.libre)[1];
@@ -1646,7 +1648,8 @@ const caTyLab=ty=>(CA_TY.find(x=>x[0]===ty)||[,''])[1];
 function caListSub(f,K){const n=fiAll().filter(x=>x.genre==='rep'&&x.carte===f.id&&caRepSee(x)).length,t=fiAll().filter(x=>x.genre==='traj'&&x.carte===f.id&&caTrSee(x)).length;
   return [f.type,K&&K.length?K.length+' sous-carte'+(K.length>1?'s':''):'',n+' repère'+(n>1?'s':''),t?t+' trajet'+(t>1?'s':''):'',caMpp(f)?'échelle':'sans échelle'].filter(Boolean).join(' · ');}
 /* ---------- Vue de la carte ---------- */
-function caFit(c){const W0=Math.min(880,window.innerWidth||390)-(S.caFull?0:26),W=!S.caFull&&(window.innerWidth||390)>=1024?Math.round(W0*.64):W0,H=S.caFull?(window.innerHeight||700)-120:Math.round(Math.min(560,Math.max(300,(window.innerHeight||700)*.58)));
+function caFit(c){const iw=window.innerWidth||390,ih=window.innerHeight||700,XL=iw>=1280&&!S.caFull; /* lot 5 bis : grand écran = carte large et haute, volet de 360 px */
+  const W0=S.caFull?iw:XL?Math.min(1400,iw)-48:Math.min(880,iw)-26,W=XL?W0-374:!S.caFull&&iw>=1024?Math.round(W0*.64):W0,H=S.caFull?ih-120:XL?Math.max(420,ih-230):Math.round(Math.min(560,Math.max(300,ih*.58)));
   const z=Math.min(W/caIW(c),H/caIH(c));return {W,H,z,x:(W-caIW(c)*z)/2,y:(H-caIH(c)*z)/2};}
 function caView(c){let v=CA_V[c.id];const F=caFit(c);if(!v||v.full!==S.caFull){v=CA_V[c.id]={z:F.z,x:F.x,y:F.y,full:S.caFull,min:F.z*.8};}
   if(S.caFocus&&S.caFocus.cid===c.id){const z=Math.max(F.z*2.5,v.z);v.z=Math.min(z,4);v.x=F.W/2-S.caFocus.x*caIW(c)*v.z;v.y=F.H/2-S.caFocus.y*caIH(c)*v.z;S.caSel=S.caFocus.rid||S.caSel;S.caFocus=null;}
