@@ -605,7 +605,8 @@ function viewSituation(c){let h='';const E=canEditC(c),add=(k,l)=>E?`<button typ
       const n=rows.length;B.push({e:!n,h:cBlk('titres','Titres et fiefs',String(n),rows.join('')||shNone,E?`<div class="relbtns">${add('titres','Titre')}${add('fiefs','Fief')}</div>`:'',!n)});continue;}
     let rows=k==='orgs'||k==='titres'?ogSitRows(c,k):k==='familles'?faSitRows(c):situRows(c,k); /* lot 5 a : organisations et titres reliés */
     if(k==='titres')rows=ppLinesOf(c,'T').concat(rows);
-    if(k==='poss')rows=ppLinesOf(c,'E').concat(situObjRows(c),rows); /* lot 6 : objets dont il est détenteur */
+    if(k==='poss')rows=ppLinesOf(c,'E').concat(situObjRows(c,false),rows); /* lot 6 : objets dont il est détenteur ; 29/11 : Courants (ou sans catégorie) ici */
+    if(k==='possN')rows=situObjRows(c,true).concat(rows); /* 29/11 : objets Remarquables en Possessions notables */
     B.push({e:!rows.length,h:cBlk(k,l,String(rows.length),rows.join('')||shNone,add(k,al),!rows.length)});}
   return h+shOrder(B);}
 /* UX1 : identifiants des titres, dans l'ordre d'ogSitRows(c,'titres') */

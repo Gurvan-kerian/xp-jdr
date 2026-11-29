@@ -1179,7 +1179,7 @@ const situFk={fiefs:['lieu'],lieux:['lieu'],poss:['lieu','objet'],possN:['lieu',
 function situFField(k,v){const G=situFk[k];if(!G)return '';const L=fiSort(fiAll().filter(x=>G.includes(x.genre)&&fiSee(x)));
   return `<div class="field"><label for="dk-f">Fiche</label><select id="dk-f" data-dk="f"><option value="">— aucune (texte libre) —</option>${L.map(x=>`<option value="${esc(x.id)}"${x.id===v?' selected':''}>${esc((G.length>1?(x.genre==='lieu'?'Lieu · ':'Objet · '):'')+fiPath(x).filter(fiSee).map(p=>p.nom).concat([x.nom]).join(' › '))}</option>`).join('')}</select>${['poss','possN'].includes(k)?'<div class="muted small">Un objet choisi ici est inscrit sur la fiche de l\'objet (détenteur) ; un lieu, dans Résidence et lieux (propriétaire).</div>':''}</div>`;}
 /* Lignes d'objets calculées (Possessions) */
-const situObjRows=c=>fi6ObjsOf(c.id).map(o=>`<div class="srow"><span>${lk({t:'fiche',id:o.id},o.nom)}${o.type?` <span class="muted">· ${esc(o.type)}</span>`:''}</span><span class="srcb j">objet</span></div>`);
+const situObjRows=(c,rem)=>fi6ObjsOf(c.id).filter(o=>rem==null||objCatRem(o.cat)===!!rem).map(o=>`<div class="srow"><span>${lk({t:'fiche',id:o.id},o.nom)}${o.type?` <span class="muted">· ${esc(o.type)}</span>`:''}</span><span class="srcb j">objet</span></div>`);
 /* Enregistrement d'une ligne de Situation avec fiche (fenêtre situEd) : renvoie true si traité ici */
 function situSaveF(cc,g){const fx=g.f.f&&S.fiches[g.f.f];if(!fx||!['poss','possN'].includes(g.k))return false;
   if(fx.genre==='objet'){const n=clone(fx);if(!(n.det||[]).some(y=>y.id===cc.id))n.det=n.uniq?[{id:cc.id}]:(n.det||[]).concat([{id:cc.id}]);fiSave(n,true);}
