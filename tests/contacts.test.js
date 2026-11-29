@@ -67,4 +67,34 @@ console.log('4. Achat en PP et validation d\'une création');
   ok(!!r(`Y.pnj&&S.chars[Y.pnj].nom==='Nouveau Venu'`),'achat : PNJ absent → fiche créée et reliée');
   ok(!r(`Z.pnj`)&&!r(`W.pnj`),'achat : plusieurs correspondances → non relié (Rattacher) ; autre rubrique ignorée');}
 
+console.log('6. Correctif 30/11 : un PNJ = un statut, fenêtre « Relation avec un PNJ »');
+r(`S.chars.ism=newChar('ism','Ismaël','Ismaël','PNJ');S.chars.ism.pj='kerian';S.chars.ism.vis='rev';
+  S.chars.dup=newChar('dup','Duparc','Duparc','PNJ');S.chars.vio=newChar('vio','Violette','Violette','PNJ');
+  const k=S.chars.kerian;k.achats=[...k.achats,{id:'f1',date:'2026-11-26',label:'PP',cout:0,key:'pp:Mondain',pp:1,ppel:{id:'el',prof:'Mondain',rub:'C',nom:'Féal',prec:'Ismaël'}},
+   {id:'d1',date:'2026-11-26',label:'PP',cout:0,key:'pp:Mondain',pp:1,ppel:{id:'el',prof:'Mondain',rub:'C',nom:'Contact',prec:'Duparc'}}];
+  k.rel=(k.rel||[]).filter(x=>x.pnj!=='vio').concat([{id:'rv',pnj:'vio',niv:'contact',date:'2026-11-26'}]);S.sel='kerian';`);
+const A=()=>JSON.parse(r(`JSON.stringify(relsOf(S.chars.kerian))`)),lines=pid=>A().filter(x=>x.pnj===pid&&x.niv!=='neutre');
+ok(lines('ism').length===1&&lines('ism')[0].niv==='allie'&&lines('ism')[0].ppA,'féal acheté en PP : une seule ligne, Alliés, repère PP');
+{const h=r(`viewRelations(S.chars.kerian)`);
+  ok(/data-act="relMg" aria-label="Gérer/.test(h),'crayon de l\'onglet');
+  ok(/data-act="relMg" data-pnj="dup"/.test(h)&&/data-act="relMg" data-pnj="ism"/.test(h),'✎ sur chaque ligne, contacts PP et féaux compris');}
+r(`shCharAct('relMg',{pnj:'dup'});`);
+ok(r(`S.dlg.f.niv`)==='contact'&&/statut actuel/.test(r(`shDlgSheet(S.dlg)`)),'fenêtre préremplie avec le statut actuel');
+r(`S.dlg.f.taille='10';shCharAct('relMgJ',{});`);
+ok(lines('dup').length===1&&r(`(S.chars.kerian.rel.find(x=>x.pnj==='dup').jauges||[]).some(j=>j.obj==='allie')`),'contact PP : jauge vers allié, toujours une ligne Contact');
+r(`shCharAct('relMg',{pnj:'dup'});S.dlg.f.niv='ennemi';`);
+ok(/sera fermée/.test(r(`shDlgSheet(S.dlg)`))&&/Enregistrer et fermer la jauge/.test(r(`shDlgSheet(S.dlg)`)),'avertissement : la jauge vers allié sera fermée');
+r(`shCharAct('relMgSave',{});`);
+ok(lines('dup').length===1&&lines('dup')[0].niv==='ennemi'&&lines('dup')[0].ppA&&!r(`(S.chars.kerian.rel.find(x=>x.pnj==='dup').jauges||[]).length`),'contact PP devenu ennemi : une ligne Ennemi, jauge fermée, repère PP');
+r(`shCharAct('relMg',{pnj:'dup'});S.dlg.f.niv='contact';shCharAct('relMgSave',{});`);
+ok(lines('dup').length===1&&lines('dup')[0].niv==='contact'&&!r(`S.chars.kerian.rel.some(x=>x.pnj==='dup')`),'retour au statut d\'achat : surcharge retirée');
+r(`shCharAct('relMg',{pnj:'vio'});S.dlg.f.niv='allie';shCharAct('relMgSave',{});`);
+ok(lines('vio').length===1&&lines('vio')[0].niv==='allie','contact en jeu → allié direct');
+r(`shCharAct('relMg',{pnj:'ism'});S.dlg.f.niv='aucun';shCharAct('relMgSave',{});`);
+ok(!lines('ism').length||lines('ism').every(x=>x.niv==='aucun'),'féal mis à « Aucun » : retiré de l\'onglet');
+ok(!/Ismaël/.test(r(`viewRelations(S.chars.kerian)`)),'féal « Aucun » : absent de l\'affichage');
+r(`shCharAct('relMg',{niv:'ennemi'});S.dlg.f.pnj='vio';shCharAct('relMgSave',{});`);
+ok(lines('vio').length===1&&lines('vio')[0].niv==='ennemi','« + Ennemi » sur un PNJ déjà allié : statut changé, pas de doublon');
+ok(r(`relPjLines('vio').length`)===1,'fiche PNJ : une ligne « PJ liés »');
+
 console.log(fails?`\n${fails} échec(s)`:'\nTout est vert');process.exit(fails?1:0);

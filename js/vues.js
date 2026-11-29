@@ -633,10 +633,26 @@ function ctcNewPnj(nom){const nc=pnMake({nom:nom.trim(),race:HUMAIN,rang:pnjRang
 /* élément de PP « contact » : relié au PNJ du même nom, sinon fiche créée (nom seul) */
 function ctcLinkX(x){if(!x||x.rub!=='C'||!(x.prec||'').trim()||x.pnj)return;const m=ctcMatch(x.prec);if(m.length===1)x.pnj=m[0].id;else if(!m.length)x.pnj=ctcNewPnj(x.prec).id;}
 const pnjPickF=(f,pn,lab)=>`<div class="field"><label for="dk-pnj">${lab||'PNJ (liste de l\'appli)'}</label><select id="dk-pnj" data-dk="pnj"><option value="">— choisir —</option>${pn.map(x=>`<option value="${esc(x.id)}"${f.pnj===x.id?' selected':''}>${esc(x.court||x.nom)}</option>`).join('')}<option value="__new"${f.pnj==='__new'?' selected':''}>+ Créer un nouveau PNJ</option></select></div>${f.pnj==='__new'?fld('nnom','Nom du nouveau PNJ',f.nnom)+'<div class="muted small">Fiche créée avec le nom seul (Humain, rang '+esc(pnjRangs()[0]||'Larbin')+', révélée), à compléter ensuite.</div>':''}`;
+/* Correctif 30/11/2026 : un PNJ = un seul statut. Statut posé en jeu (c.rel : contact, allie, ennemi, aucun) > féal (allié) > contact acheté en PP.
+   Une entrée « neutre » ne porte que des jauges et ne fixe pas le statut. Repères PP / Féal gardés sur la ligne affichée. */
+const REL_SET=['contact','allie','ennemi','aucun'];
 function relsOf(c){const R=(c.rel||[]).filter(r=>r.pnj||r.grp).map(r=>({...r}));
-  for(const a of ppBought(c).filter(a=>a.ppel.rub==='C')){const pid=ctcPnjOf(a.ppel);R.push({id:'pp:'+a.id,aid:a.id,virt:true,...(pid?{pnj:pid}:{}),nom:a.ppel.prec||a.ppel.nom,niv:'contact',src:'pp',note:pid?[a.ppel.nom,ppBits({...a.ppel,prec:''})].filter(Boolean).join(' · '):ppBits(a.ppel)});}
-  for(const f of Object.values(S.chars).filter(f=>f.pj===c.id&&vis(f)))if(!R.some(r=>r.pnj===f.id&&r.niv==='allie'))R.push({id:'feal:'+f.id,pnj:f.id,virt:true,niv:'allie',src:'feal'});
+  const ov=p=>R.find(r=>r.pnj===p&&REL_SET.includes(r.niv)),fe=Object.values(S.chars).filter(f=>f.pj===c.id&&vis(f)),line=p=>R.find(r=>r.pnj===p&&r.niv!=='neutre');
+  for(const f of fe){const o=ov(f.id);if(o)o.fealA=true;else R.push({id:'feal:'+f.id,pnj:f.id,virt:true,niv:'allie',src:'feal'});}
+  for(const a of ppBought(c).filter(a=>a.ppel.rub==='C')){const pid=ctcPnjOf(a.ppel),l=pid&&line(pid);
+    if(l){l.ppA=true;if(!l.aid)l.aid=a.id;continue;}
+    R.push({id:'pp:'+a.id,aid:a.id,virt:true,...(pid?{pnj:pid}:{}),nom:a.ppel.prec||a.ppel.nom,niv:'contact',src:'pp',note:pid?[a.ppel.nom,ppBits({...a.ppel,prec:''})].filter(Boolean).join(' · '):ppBits(a.ppel)});}
   return R;}
+/* statut actuel d'un PNJ pour un PJ (aucun si non lié) */
+const relStat=(c,pid)=>{const l=relsOf(c).find(r=>r.pnj===pid&&r.niv!=='neutre');return l?l.niv:'aucun';};
+/* statut sans ce qui a été posé en jeu (féal, PP) */
+const relBase=(c,pid)=>Object.values(S.chars).some(f=>f.pj===c.id&&f.id===pid)?'allie':ppBought(c).some(a=>a.ppel.rub==='C'&&ctcPnjOf(a.ppel)===pid)?'contact':'aucun';
+const REL_RK={aucun:0,neutre:0,contact:1,allie:2,ennemi:-1};
+const relNext=st=>st==='aucun'||st==='neutre'?'contact':st==='contact'?'allie':null;
+/* jauges fermées par un changement de statut (avertissement) */
+const relJLost=(c,pid,niv)=>(c.rel||[]).filter(r=>r.pnj===pid).flatMap(r=>(r.jauges||[]).filter(j=>!j.done&&REL_RK[j.obj]!==REL_RK[niv==='ennemi'?'_':niv]+1));
+/* lignes « PJ liés » d'un PNJ : une par PJ */
+function relPjLines(pid){return pjIds().map(i=>S.chars[i]).filter(Boolean).flatMap(pj=>relsOf(pj).filter(r=>r.pnj===pid&&r.niv!=='aucun'&&(r.niv!=='neutre'||(r.jauges||[]).length)).map(r=>({pj,r})));}
 /* lot 5 a : organisation commune comparée par fiche (sinon par nom), titres compris */
 const relOrgName=(c,r)=>{const p=r.pnj&&S.chars[r.pnj];return p?ogCommon(c,p):'';};
 function relOrgBonus(c,r){return relOrgName(c,r)?(relP().bonusOrg!=null&&relP().bonusOrg!==''?+relP().bonusOrg:1):0;}
@@ -648,17 +664,19 @@ function jaugeBox(c,E,j,head,acts){const full=(j.cases||0)>=j.taille;
       :`<div class="relbtns sx"><label class="small" for="rs-${esc(j.id)}">Succès</label><input id="rs-${esc(j.id)}" class="sxi" type="number" min="0" inputmode="numeric" data-rs="${esc(j.id)}" placeholder="0"><button type="button" class="btn pri sm" data-act="${acts.add}" data-id="${esc(acts.id||'')}" data-j="${esc(j.id)}">Ajouter</button>${acts.del?`<button type="button" class="btn ghost sm jclose" data-act="${acts.del}" data-id="${esc(acts.id||'')}" data-j="${esc(j.id)}">Fermer la jauge</button>`:''}</div>`)
       :E&&j.done&&acts.del?`<div class="relbtns"><button type="button" class="btn ghost sm" data-act="${acts.del}" data-id="${esc(acts.id||'')}" data-j="${esc(j.id)}">Retirer</button></div>`:''}</div>`;}
 function relRow(c,r,E){const rk=relRang(r);
-  const sub=r.grp?`<span class="srcb j">contact de groupe</span>${r.orig?' · '+esc(r.orig):''}`:r.src==='pp'?srcChip('pp'):r.src==='feal'?srcChip('feal'):'';
-  return `<div class="relr"><div class="relh"><span>${relName(r)}${rk?` <span class="muted small">· ${esc(rk)}</span>`:''}</span><span class="rr"><span class="lvl ${r.niv}">${REL_NIV[r.niv]||''}</span>${E&&r.src==='pp'?`<button type="button" class="${r.pnj?'ibtn':'addl'}" data-act="relPP" data-id="${esc(r.aid)}" aria-label="Rattacher à un PNJ">${r.pnj?'✎':'Rattacher'}</button>`:''}${E&&!r.virt?`<button type="button" class="ibtn" data-act="${r.grp?'relGrp':'relEd'}" data-id="${esc(r.id)}" aria-label="Modifier">✎</button>`:''}</span></div>${sub||r.note?`<div class="muted small">${sub}${sub&&r.note?' · ':''}${r.note?esc(r.note):''}</div>`:''}</div>`;}
+  const sub=r.grp?`<span class="srcb j">contact de groupe</span>${r.orig?' · '+esc(r.orig):''}`:[r.src==='pp'||r.ppA?srcChip('pp'):'',r.src==='feal'||r.fealA?srcChip('feal'):''].filter(Boolean).join(' ');
+  const mg=E&&!r.grp&&r.pnj&&S.chars[r.pnj];
+  return `<div class="relr"><div class="relh"><span>${relName(r)}${rk?` <span class="muted small">· ${esc(rk)}</span>`:''}</span><span class="rr"><span class="lvl ${r.niv}">${REL_NIV[r.niv]||''}</span>${E&&r.src==='pp'&&!r.pnj?`<button type="button" class="addl" data-act="relPP" data-id="${esc(r.aid)}" aria-label="Rattacher à un PNJ">Rattacher</button>`:''}${mg?`<button type="button" class="ibtn" data-act="relMg" data-pnj="${esc(r.pnj)}" aria-label="Modifier la relation">✎</button>`:''}${E&&r.grp?`<button type="button" class="ibtn" data-act="relGrp" data-id="${esc(r.id)}" aria-label="Modifier">✎</button>`:''}</span></div>${sub||r.note?`<div class="muted small">${sub}${sub&&r.note?' · ':''}${r.note?esc(r.note):''}</div>`:''}</div>`;}
 function viewRelations(c){const R=relsOf(c),E=canEditC(c);let h='';
   const pend=obj=>R.flatMap(r=>(r.jauges||[]).filter(j=>j.obj===obj).map(j=>{const bo=relOrgBonus(c,r),d=j.diff!=null&&j.diff!==''?+j.diff:relDiff(relRang(r),obj);
     return jaugeBox(c,E,{...j,diffShow:d!=null?d-bo:null},`<div class="relh"><span>${relName(r)} <span class="muted small">· ${esc(relRang(r))}</span></span><span class="tagp">en cours ${REL_OBJ[obj][2]}</span></div>${bo?`<div class="muted small">dont même organisation −${bo} (${esc(relOrgName(c,r))})</div>`:''}`,{id:r.id,add:'relAddS',del:'relJDel',val:'relVal',valLab:'devient '+REL_OBJ[obj][3].toLowerCase()});})).join('');
   const sec=(k,t,niv,obj,btns)=>{const L=R.filter(r=>r.niv===niv),P=obj?pend(obj):'',n=L.length;
     const em=!n&&!P;return {e:em,h:cBlk('rel-'+k,t,String(n)+(P?' + jauge en cours':''),(L.map(r=>relRow(c,r,E)).join('')||(P?'':shNone))+P,E?`<div class="relbtns">${btns}</div>`:'',em)};};
+  if(E)h+=`<div class="blkhd" style="justify-content:flex-end;margin-bottom:4px"><button type="button" class="ibtn" data-act="relMg" aria-label="Gérer la relation avec un PNJ" title="Gérer la relation avec un PNJ">✎</button></div>`;
   const B=[];
-  B.push(sec('contact','Contacts','contact','contact','<button type="button" class="addl" data-act="relNew" data-niv="contact">+ Contact</button><button type="button" class="addl" data-act="relGrp">+ Contact de groupe</button>'));
-  B.push(sec('allie','Alliés','allie','allie','<button type="button" class="addl" data-act="relNew" data-niv="allie">+ Allié</button>'));
-  B.push(sec('ennemi','Ennemis','ennemi',null,'<button type="button" class="addl" data-act="relNew" data-niv="ennemi">+ Ennemi</button>'));
+  B.push(sec('contact','Contacts','contact','contact','<button type="button" class="addl" data-act="relMg" data-niv="contact">+ Contact</button><button type="button" class="addl" data-act="relGrp">+ Contact de groupe</button>'));
+  B.push(sec('allie','Alliés','allie','allie','<button type="button" class="addl" data-act="relMg" data-niv="allie">+ Allié</button>'));
+  B.push(sec('ennemi','Ennemis','ennemi',null,'<button type="button" class="addl" data-act="relMg" data-niv="ennemi">+ Ennemi</button>'));
   const O=c.jauges||[],QJ=jrRelJauges(c),nO=O.length+QJ.length; /* lot 2 : jauges de recherche des quêtes */
   B.push({e:!nO,h:cBlk('rel-autres','Autres jauges',String(nO),QJ.join('')+O.map(j=>jaugeBox(c,E,{...j,diffShow:j.diff!==''&&j.diff!=null?+j.diff:null},`<div class="relh"><span><b>${esc(j.nom)}</b></span></div>`,{add:'relOAdd',del:'relODel',val:'relOVal'})).join('')||(QJ.length?'':shNone),E?`<div class="relbtns"><button type="button" class="addl" data-act="relOJ">+ Autre jauge</button></div>`:'',!nO)});
   h+=shOrder(B);
@@ -667,7 +685,7 @@ function viewRelations(c){const R=relsOf(c),E=canEditC(c);let h='';
   return h;}
 /* ---------- Journaux : remplacés au lot 2 par l'onglet Chronique (fiches.js, jrView) ---------- */
 /* ---------- Fenêtres et actions des onglets Relations et Situation ---------- */
-const SH_DLG=new Set(['situEd','relEd','relNew','relGrp','relOJ','relPP']);
+const SH_DLG=new Set(['situEd','relEd','relNew','relGrp','relOJ','relPP','relMg']);
 const dlgHead=(t,sub)=>`<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t)}"><div class="in"><div class="shd"><h2 style="margin:0">${esc(t)}</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div>${sub?`<div class="muted small" style="margin-bottom:8px">${sub}</div>`:''}`;
 const fld=(k,l,v,ta)=>`<div class="field"><label for="dk-${k}">${l}</label>${ta?`<textarea id="dk-${k}" rows="${ta}" data-dk="${k}">${esc(v||'')}</textarea>`:`<input id="dk-${k}" type="${['taille','n','diff'].includes(k)?'number':'text'}"${['taille','n','diff'].includes(k)?' min="0" inputmode="numeric"':''} data-dk="${k}" value="${esc(v==null?'':v)}">`}</div>`;
 const segF=(k,v,opts,l)=>`<div class="field"><label>${l}</label><div class="seg" role="group" aria-label="${esc(l)}">${opts.map(([o,t])=>`<button type="button" data-act="dlgSet" data-k="${k}" data-v="${o}" aria-pressed="${v===o}">${t}</button>`).join('')}</div></div>`;
@@ -683,6 +701,17 @@ function shDlgSheet(g){const c=S.chars[g.cid];if(!c)return null;const f=g.f;
       +(p?`<div class="field"><label>Rang (repris de sa fiche)</label><div class="inp ro">${esc(rk||'—')}</div></div>`:'')+fld('note','Note',f.note,2)
       +(obj&&(p||nw)?(miss?`<div class="muted small">Jauge ${REL_OBJ[obj][3].toLowerCase()} pour le rang ${esc(rk)} pas encore réglée dans les Paramètres : saisis-la pour ouvrir une jauge.</div><div style="display:flex;gap:8px"><div style="flex:1">${fld('taille','Jauge (cases)',f.taille)}</div><div style="flex:1">${fld('diff','Difficulté',f.diff)}</div></div>`:`<div class="muted small">Ouvrir une jauge : ${relTaille(rk,obj)} cases, difficulté ${relDiff(rk,obj)} (Paramètres, ${esc(rk)} · ${REL_OBJ[obj][3]}).</div>`):'')
       +`${g.err?`<div class="bad small" role="alert">${esc(g.err)}</div>`:''}<div class="actions" style="margin-top:12px"><button class="btn ghost" data-act="closeSheet">Annuler</button>${obj?`<button class="btn" data-act="relNewJ">Ouvrir une jauge</button>`:''}<button class="btn pri" data-act="relNewSave">Enregistrer</button></div></div></div>`;}
+  if(g.kind==='relMg'){const nw=f.pnj==='__new',p=!nw&&f.pnj&&S.chars[f.pnj],cur=p?relStat(c,p.id):'aucun',rk=p?rangOf(p):nw?(pnjRangs()[0]||'Larbin'):'',nx=relNext(cur),base=p?relBase(c,p.id):'aucun';
+    const ppL=p&&relsOf(c).find(r=>r.pnj===p.id&&r.aid),ppAid=ppL?ppL.aid:'',lost=p?relJLost(c,p.id,f.niv):[],missT=nx&&(p||nw)&&(relTaille(rk,nx)==null||relDiff(rk,nx)==null),openJ=p&&(c.rel||[]).some(r=>r.pnj===p.id&&(r.jauges||[]).some(j=>j.obj===nx));
+    return dlgHead('Relation avec un PNJ',esc(c.court))+pnjPickF(f,relPnjs(c))
+      +(p?`<div class="field"><label>Rang (repris de sa fiche) · statut actuel</label><div class="inp ro">${esc(rk||'—')} · ${cur==='aucun'?'aucun lien':esc(REL_NIV[cur])}${base!=='aucun'?' ('+(base==='allie'?'féal':'acheté en PP')+')':''}</div></div>`:'')
+      +segF('niv',f.niv,[['contact','Contact'],['allie','Allié'],['ennemi','Ennemi'],['aucun','Aucun']],'Statut')
+      +(f.niv==='aucun'&&base!=='aucun'?`<div class="muted small">Retiré de l'onglet, sans annuler ${base==='allie'?'le féal':'l\'achat en PP'}.</div>`:'')
+      +(lost.length?`<div class="bad small" role="alert">⚠ ${lost.map(j=>'La jauge '+REL_OBJ[j.obj][2]+' ('+(j.cases||0)+' / '+j.taille+')').join(', ')} sera fermée.</div>`:'')
+      +fld('note','Note',f.note,2)
+      +(nx&&(p||nw)&&!openJ?(missT?`<div class="muted small">Jauge ${REL_OBJ[nx][3].toLowerCase()} pour le rang ${esc(rk)} pas encore réglée dans les Paramètres : saisis-la pour ouvrir une jauge.</div><div style="display:flex;gap:8px"><div style="flex:1">${fld('taille','Jauge (cases)',f.taille)}</div><div style="flex:1">${fld('diff','Difficulté',f.diff)}</div></div>`:`<div class="muted small">Ouvrir une jauge ${REL_OBJ[nx][2]} : ${relTaille(rk,nx)} cases, difficulté ${relDiff(rk,nx)} (Paramètres, ${esc(rk)} · ${REL_OBJ[nx][3]}).</div>`):'')
+      +(openJ?`<div class="muted small">Jauge ${REL_OBJ[nx][2]} déjà ouverte.</div>`:'')
+      +`${g.err?`<div class="bad small" role="alert">${esc(g.err)}</div>`:''}<div class="actions" style="margin-top:12px">${ppAid?`<button class="btn ghost" data-act="relPP" data-id="${esc(ppAid)}" style="margin-right:auto">Achat PP : PNJ relié</button>`:''}<button class="btn ghost" data-act="closeSheet">Annuler</button>${nx&&(p||nw)&&!openJ?`<button class="btn" data-act="relMgJ">Ouvrir une jauge ${REL_OBJ[nx][2]}</button>`:''}<button class="btn pri" data-act="relMgSave">${lost.length?'Enregistrer et fermer la jauge':'Enregistrer'}</button></div></div></div>`;}
   if(g.kind==='relEd'){const r=(c.rel||[]).find(x=>x.id===g.id);if(!r)return null;return dlgHead(REL_NIV[r.niv]||'Relation',esc(r.pnj&&S.chars[r.pnj]?S.chars[r.pnj].court:r.nom||''))+fld('note','Note',f.note,2)+dlgFoot('relDel','relEdSave');}
   if(g.kind==='relGrp')return dlgHead(g.id?'Contact de groupe':'Nouveau contact de groupe',esc(c.court))+fld('nom','Intitulé (ex. Les druides)',f.nom)+fld('orig','Origine (ex. atout Ami des druides)',f.orig)+fld('note','Note',f.note,2)+dlgFoot(g.id?'relDel':'','relGrpSave');
   if(g.kind==='relOJ')return dlgHead('Autre jauge',esc(c.court))+fld('nom','Intitulé',f.nom)+`<div style="display:flex;gap:8px"><div style="flex:1">${fld('taille','Jauge (cases)',f.taille)}</div><div style="flex:1">${fld('diff','Difficulté',f.diff)}</div></div>`+dlgFoot('','relOSave');
@@ -693,7 +722,7 @@ function shCharAct(a,d){if(relpAct(a))return true;const c=S.chars[S.sel];
   if(a==='shFold'){S.shFold={...(S.shFold||{}),[d.k]:!shFolded(d.k,d.e==='1')};render();return true;}
   if(a==='situNatT'&&S.dlg&&S.dlg.f){const L=S.dlg.f.nats||[];S.dlg.f.nats=L.includes(d.v)?L.filter(x=>x!==d.v):L.concat([d.v]);render();return true;}
   if(a==='dlgSet'&&S.dlg&&S.dlg.f){S.dlg.f[d.k]=d.k==='pub'||d.k==='res'?d.v==='1':d.v;render();return true;}
-  const OPEN=['situEd','relNew','relEd','relGrp','relOJ','relPP','relAddS','relOAdd','relVal','relJDel','relOVal','relODel'],SAVE=['situSave','situDel','relNewSave','relNewJ','relPPSave','relPPDet','relEdSave','relDel','relGrpSave','relOSave'];
+  const OPEN=['situEd','relMg','relNew','relEd','relGrp','relOJ','relPP','relAddS','relOAdd','relVal','relJDel','relOVal','relODel'],SAVE=['situSave','situDel','relMgSave','relMgJ','relNewSave','relNewJ','relPPSave','relPPDet','relEdSave','relDel','relGrpSave','relOSave'];
   if(!OPEN.includes(a)&&!SAVE.includes(a))return false;
   const cc=OPEN.includes(a)?c:S.chars[S.dlg&&S.dlg.cid];if(!cc||!canEditC(cc))return true;
   const now=today(),g=S.dlg;
@@ -705,7 +734,30 @@ function shCharAct(a,d){if(relpAct(a))return true;const c=S.chars[S.sel];
     setC(n=>{const s=n.situ={...(n.situ||{})},L=(s[g.k]||[]).slice(),v={nom,...((g.f.role||'').trim()&&g.k==='orgs'?{role:g.f.role.trim()}:{}),...((g.f.note||'').trim()?{note:g.f.note.trim()}:{}),...(g.k==='lieux'?situNatV(g.f.nats,g.f.natx):{}),...(g.k==='fiefs'?{titre:g.f.titre||''}:{}),f:fx?fx.id:undefined};
       const i=L.findIndex(x=>x.id===g.i);if(i>=0){L[i]={...L[i],...v,role:v.role,note:v.note,res:v.res,nat:v.nat,f:v.f};if(g.k==='lieux'){L[i].nats=v.nats;L[i].natx=v.natx;}if(g.k==='fiefs'&&!v.titre)delete L[i].titre;if(!v.f)delete L[i].f;}else{const nv={id:uid('s'),date:now,...v};if(!nv.f)delete nv.f;L.push(nv);}s[g.k]=L;}); /* lot 5 a : ajout sans fiche corrigé */S.dlg=null;toast('Enregistré');}
   else if(a==='situDel'){if(!g.conf){g.conf=true;render();return true;}setC(n=>{const s=n.situ={...(n.situ||{})};s[g.k]=(s[g.k]||[]).filter(x=>x.id!==g.i);});S.dlg=null;}
-  else if(a==='relNew'){S.dlg={kind:'relNew',cid:cc.id,niv:d.niv,f:{pnj:'',nnom:'',note:'',taille:'',diff:''}};}
+  else if(a==='relMg'){const p=d.pnj&&S.chars[d.pnj];S.dlg={kind:'relMg',cid:cc.id,nivFix:!!d.niv,f:{pnj:p?p.id:'',nnom:'',niv:d.niv||(p?relStat(cc,p.id):'contact'),note:p?((cc.rel||[]).find(r=>r.pnj===p.id&&r.note)||{}).note||'':'',taille:'',diff:''}};}
+  else if(a==='relMgSave'||a==='relMgJ'){const f=g.f;
+    if(f.pnj==='__new'){const nm=(f.nnom||'').trim();if(!nm){g.err='Le nom du nouveau PNJ est obligatoire.';render();return true;}
+      if(a==='relMgJ'&&!(relTaille(pnjRangs()[0]||'Larbin','contact')||parseInt(f.taille,10)>0)){g.err='Indique la taille de la jauge (nombre de cases).';render();return true;}
+      f.pnj=ctcNewPnj(nm).id;}
+    const p=f.pnj&&S.chars[f.pnj];if(!p){g.err='Choisis un PNJ dans la liste.';render();return true;}
+    const note=(f.note||'').trim(),cur=relStat(cc,p.id);
+    if(a==='relMgSave'){const niv=f.niv,base=relBase(cc,p.id);
+      setC(n=>{const L=(n.rel||[]).slice();let k=L.findIndex(r=>r.pnj===p.id);
+        const keep=j=>REL_RK[j.obj]===REL_RK[niv==='ennemi'?'_':niv]+1;
+        const e=k>=0?{...L[k]}:{id:uid('r'),pnj:p.id,date:now};e.jauges=(e.jauges||[]).filter(j=>j.done||keep(j));if(!e.jauges.length)delete e.jauges;
+        if(note)e.note=note;else delete e.note;
+        e.niv=niv===base?(niv==='aucun'||(e.jauges||[]).length||e.note?(niv==='aucun'?'neutre':niv):null):niv;
+        if(!e.niv||(e.niv==='neutre'&&!(e.jauges||[]).length&&!e.note)){if(k>=0)L.splice(k,1);}else if(k>=0)L[k]=e;else L.push(e);
+        /* une seule entrée par PNJ */
+        n.rel=L.filter((r,i)=>r.pnj!==p.id||L.findIndex(x=>x.pnj===p.id)===i);});
+      S.dlg=null;toast(niv===cur?'Enregistré':(p.court||p.nom)+' : '+(niv==='aucun'?'plus de lien':REL_NIV[niv].toLowerCase()));}
+    else{const obj=relNext(cur),rk=rangOf(p);if(!obj){g.err='Aucune jauge possible depuis ce statut.';render();return true;}
+      if((cc.rel||[]).some(r=>r.pnj===p.id&&(r.jauges||[]).some(j=>j.obj===obj&&!j.done))){g.err='Une jauge '+REL_OBJ[obj][2]+' est déjà ouverte.';render();return true;}
+      const t=relTaille(rk,obj)||parseInt(f.taille,10),df=relDiff(rk,obj)!=null?relDiff(rk,obj):(f.diff===''?null:+f.diff);
+      if(!(t>0)){g.err='Indique la taille de la jauge (nombre de cases).';render();return true;}
+      setC(n=>{const L=(n.rel||[]).slice();let k=L.findIndex(r=>r.pnj===p.id);if(k<0){L.push({id:uid('r'),pnj:p.id,niv:'neutre',date:now,jauges:[]});k=L.length-1;}
+        const J={id:uid('j'),obj,taille:t,ouv:now,cases:0,hist:[]};if(df!=null&&!isNaN(df))J.diff=df;L[k]={...L[k],...(note?{note}:{}),jauges:[...(L[k].jauges||[]),J]};n.rel=L;});S.dlg=null;toast('Jauge ouverte');}}
+  else if(a==='relNew'){S.dlg={kind:'relNew',cid:cc.id,niv:d.niv,f:{pnj:d.pnj&&S.chars[d.pnj]?d.pnj:'',nnom:'',note:'',taille:'',diff:''}};}
   else if(a==='relPP'){const x=(cc.achats||[]).find(y=>y.id===d.id);if(!x||!x.ppel)return true;const cur=ctcPnjOf(x.ppel);S.dlg={kind:'relPP',cid:cc.id,aid:x.id,f:{pnj:cur||(ctcMatch(x.ppel.prec).length?'':(x.ppel.prec?'__new':'')),nnom:x.ppel.prec||''}};}
   else if(a==='relPPSave'||a==='relPPDet'){const f=g.f;let pid=null;
     if(a==='relPPSave'){if(f.pnj==='__new'){const nm=(f.nnom||'').trim();if(!nm){g.err='Le nom du nouveau PNJ est obligatoire.';render();return true;}pid=ctcNewPnj(nm).id;}
@@ -720,7 +772,7 @@ function shCharAct(a,d){if(relpAct(a))return true;const c=S.chars[S.sel];
     const R=(cc.rel||[]).slice(),i=R.findIndex(r=>r.pnj===p.id&&r.niv!=='ennemi'||r.pnj===p.id&&g.niv==='ennemi');const note=(f.note||'').trim();
     if(a==='relNewSave'){setC(n=>{const L=(n.rel||[]).slice(),k=L.findIndex(r=>r.pnj===p.id);if(k>=0)L[k]={...L[k],niv:g.niv,...(note?{note}:{})};else L.push({id:uid('r'),pnj:p.id,niv:g.niv,date:now,...(note?{note}:{})});n.rel=L;});S.dlg=null;toast('Enregistré');}
     else{const obj=g.niv,rk=rangOf(p),cur=R.find(r=>r.pnj===p.id);
-      if(obj==='allie'&&!(cur&&cur.niv==='contact')){g.err=(p.court||p.nom)+' n\'est pas encore un contact : ouvre d\'abord une jauge vers contact, ou enregistre-le directement comme allié.';render();return true;}
+      if(obj==='allie'&&!(cur&&cur.niv==='contact')&&!relsOf(cc).some(r=>r.pnj===p.id&&r.niv==='contact')){g.err=(p.court||p.nom)+' n\'est pas encore un contact : ouvre d\'abord une jauge vers contact, ou enregistre-le directement comme allié.';render();return true;}
       const t=relTaille(rk,obj)||parseInt(f.taille,10),df=relDiff(rk,obj)!=null?relDiff(rk,obj):(f.diff===''?null:+f.diff);
       if(!(t>0)){g.err='Indique la taille de la jauge (nombre de cases).';render();return true;}
       setC(n=>{const L=(n.rel||[]).slice();let k=L.findIndex(r=>r.pnj===p.id);if(k<0){L.push({id:uid('r'),pnj:p.id,niv:'neutre',date:now,jauges:[]});k=L.length-1;}
@@ -742,7 +794,7 @@ function shCharAct(a,d){if(relpAct(a))return true;const c=S.chars[S.sel];
   else if(a==='relOVal'){setC(n=>{n.jauges=(n.jauges||[]).map(j=>j.id===d.j&&(j.cases||0)>=j.taille?{...j,done:true,fin:now}:j);});toast('Jauge validée');}
   else if(a==='relODel'){if(!confirm('Retirer cette jauge ?'))return true;setC(n=>{n.jauges=(n.jauges||[]).filter(j=>j.id!==d.j);});}
   render();return true;}
-function shInput(t){if(relpInput(t))return true;if(t.dataset.dk!==undefined&&S.dlg&&S.dlg.f&&SH_DLG.has(S.dlg.kind)){S.dlg.f[t.dataset.dk]=t.value;if(t.tagName==='SELECT'&&t.dataset.dk==='pnj'){S.dlg.err='';render();}return true;}return false;}
+function shInput(t){if(relpInput(t))return true;if(t.dataset.dk!==undefined&&S.dlg&&S.dlg.f&&SH_DLG.has(S.dlg.kind)){S.dlg.f[t.dataset.dk]=t.value;if(t.tagName==='SELECT'&&t.dataset.dk==='pnj'){S.dlg.err='';const g=S.dlg,c=S.chars[g.cid];if(g.kind==='relMg'&&c&&S.chars[t.value]){if(!g.nivFix)g.f.niv=relStat(c,t.value);g.f.note=((c.rel||[]).find(r=>r.pnj===t.value&&r.note)||{}).note||'';}render();}return true;}return false;}
 
 /* ---------- Lot C (25/11/2026) : assistant de création de personnage (préfixe cw) ----------
    Écran plein écran S.view='crea' (S.cwId, S.cwStep) ; brouillons dans S.brouillons (collection brouillons) ; règles dans engine.js (cr*). */
