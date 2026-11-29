@@ -141,6 +141,8 @@ const wait=(page,n)=>page.waitForTimeout(n||200);
       const nm=await page.evaluate(()=>caReps(S.fi)[0].nom);await page.fill('[data-caq]',nm.slice(0,5));await wait(page,300);
       ok(await page.evaluate(q=>{const v=[...document.querySelectorAll('#caMap [data-capin]')].filter(p=>p.style.display!=='none').length,exp=caReps(S.fi).filter(caQOk).length;return v===exp&&document.querySelectorAll('.ca5r').length===exp;},nm),'recherche : carte et liste');
       await page.fill('[data-caq]','');await wait(page,200);
+      ok(await page.evaluate(()=>{const f=S.fiches[S.fi],k=caCfg().cats[0],R=caReps(f.id).filter(r=>caRepCat(r)===k.id),nt=new Set(R.map(r=>caRepTyp(r).id)).size,h=caGrpTyp(R,k,r=>'<i></i>'),n=(h.match(/ca5t/g)||[]).length;return R.length>=6&&nt>=2?n===nt:n===0;}),'sous-titres de type : seulement à partir de 6 repères et 2 types');
+      ok(await page.evaluate(()=>{const k={id:'x',coul:'#000'},R=caReps(S.fi).slice(0,3);return !/ca5t/.test(caGrpTyp(R,k,r=>''));}),'petite catégorie : pas de sous-titre');
       ok(await page.evaluate(()=>!!document.querySelector('[data-act=caInfo]')&&!!document.getElementById('caInfo')&&!document.querySelector('[data-act=caPt][data-v=fiche]')),'« Description » dans l’en-tête, onglet Fiche retiré');
       await click(page,'[data-act="caFull"]');await wait(page,300);ok(await page.evaluate(()=>S.caFull&&document.body.classList.contains('cafull')),'plein écran toujours disponible');
       ok(errs.length===0,'grand écran : aucune erreur'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}

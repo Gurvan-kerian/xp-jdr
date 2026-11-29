@@ -1127,3 +1127,4 @@ textarea[data-hmtx]{width:100%;box-sizing:border-box;margin-top:6px}
 .capin.ca5hl{box-shadow:0 0 0 5px rgba(224,180,79,.8),0 1px 3px rgba(0,0,0,.5);z-index:6}
 .ca5ib{display:inline-flex;align-items:center;gap:6px;width:auto;height:36px;padding:0 14px;border-radius:20px;font-size:13px}
 .ca5info{margin-top:12px;display:flex;flex-direction:column;gap:8px;scroll-margin-top:80px}
+.ca5t{padding:8px 6px 2px 34px;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)} /* lot 5 ter : sous-titre de type */
