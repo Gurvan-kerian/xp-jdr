@@ -27,7 +27,7 @@ function demoDocs(){const ch=(id,court,o)=>({...GEN.run(`newChar(${JSON.stringif
     'chars/elb':pnj('elb','Elbertus',{race:'Elfe',fs:false}),
     'chars/mort':pnj('mort','Isabeau',{race:'Humain',statut:'mort'}),
     'portraits/kerian':{img:PIX},'portraits/ill-masque-kerian':{img:PIX},'portraits/ill-demasque-kerian':{img:PIX},'portraits/caleis':{img:PIX},
-    'fiches/f-dru':fi('f-dru','art','Druidisme',{comp:true,org:'f-drs',niv:['Eubage','Saronide','Ovate','Archidruide'],max:7,cSort:5,nReq:2,sorts:[{id:'s1',nom:'Philtre',niv:1}],rit:[{id:'r1',nom:'Rituel du gui',niv:1},{id:'r2',nom:'Rituel de Beltane',niv:2},{id:'r3',nom:'Rituel ovate',niv:3}]}),
+    'fiches/f-dru':fi('f-dru','art','Druidisme',{comp:true,rito:true,org:'f-drs',niv:['Eubage','Saronide','Ovate','Archidruide'],max:7,cSort:5,nReq:2,sorts:[{id:'s1',nom:'Philtre',niv:1}],rit:[{id:'r1',nom:'Rituel du gui',niv:1},{id:'r2',nom:'Rituel de Beltane',niv:2},{id:'r3',nom:'Rituel ovate',niv:3}]}),
     'fiches/f-drs':fi('f-drs','org','Druides',{rangs:[{id:'r9',m:'Archidruide',pre:7},{id:'r2',m:'Ovate'},{id:'r3',m:'Saronide'},{id:'r4',m:'Eubage'}]}),
     'fiches/f-obj':fi('f-obj','objet','Tube',{cat:'rem'}),
     'journaux/j1':{id:'j1',genre:'journal',type:'Notes',perso:'kerian',parts:['kerian'],nom:'Carnet',pub:true,cree:now,ent:[{id:'e1',nom:'Un',txt:'Texte',pc:'kerian',cree:now}]},
@@ -127,8 +127,13 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
     ok(/prérequis : Druidisme 7 \(a 3\)/.test(t),'Situation : avertissement de prérequis');
     t=await go(page,"S.view='sheet';S.sel='sloan';S.shTab='prog'");
     ok(/Saronide \(Adepte\)/.test(t),'Progrès : « Saronide (Adepte) »');
-    ok(/Rituels \(2\)/.test(t)&&/Rituel de Beltane/.test(t)&&!/Rituel ovate/.test(t),'Progrès : rituels des niveaux atteints');
+    ok(/Rituel du gui/.test(t)&&/Rituel de Beltane/.test(t)&&!/Rituel ovate/.test(t),'Progrès : rituels des niveaux atteints');
     t=await go(page,"S.view='univers';S.uni='art';S.fi='f-dru'");ok(/Rituels/i.test(t)&&/Rituel du gui/.test(t),'fiche d\'art : bloc Rituels');
+    /* 29/11 : rituels activés par art, nom des rituels par niveau */
+    ok(await E(page,()=>{const n=clone(S.fiches['f-dru']);n.niv=aoLvs(n).map((L,i)=>({...L,rn:['Philtre','Semence magique','Amulette',''][i]}));fiSave(n,true);S._force=true;render();const t=document.getElementById('app').innerText;return /Philtre · Eubage/i.test(t)&&/\+ Philtre/.test(t)&&/\+ Semence magique/.test(t)&&/Rituel · Archidruide/i.test(t);}),'fiche d\'art : nom des rituels par niveau (« + Philtre »)');
+    t=await go(page,"S.view='sheet';S.sel='sloan';S.shTab='prog'");ok(/Philtre \(1\)/.test(t)&&/Semence magique \(1\)/.test(t),'Progrès : rituels groupés sous leur nom (« Philtre (1) »)');
+    ok(await E(page,()=>{const n=clone(S.fiches['f-nca']);n.rit=[{id:'rx',nom:'Rite noir',niv:1}];fiSave(n,true);S.view='univers';S.uni='art';S.fi='f-nca';S._force=true;render();return !/Rite noir/.test(document.getElementById('app').innerText)&&!aoRitOn(S.fiches['f-nca']);}),'art sans la case Rituels : pas de bloc Rituels');
+    ok(await E(page,()=>{S.edit=true;S.aoPd=null;S.view='univers';S.uni='art';S.fi='f-dru';S._force=true;render();const b=document.querySelector('[data-act=aoPRit]');if(!b||b.getAttribute('aria-checked')!=='true')return false;b.click();document.querySelector('[data-act=aoPSave]').click();const off=!S.fiches['f-dru'].rito;S.aoPd=null;render();document.querySelector('[data-act=aoPRit]').click();document.querySelector('[data-act=aoPSave]').click();S.edit=false;return off&&S.fiches['f-dru'].rito===true;}),'réglages de l\'art : case Rituels (désactiver, réactiver)');
     /* --- objet --- */
     t=await go(page,"S.view='univers';S.uni='objet';S.fi='f-obj'");ok(/Remarquable/.test(t),'objet : catégorie dans l\'en-tête');
     /* --- enseignement dans la fenêtre d'achat --- */
