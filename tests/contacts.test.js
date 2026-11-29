@@ -28,9 +28,9 @@ ok(!pnjOf('a3'),'deux PNJ « Jean Martin » : pas de rattachement automatique');
 ok(!pnjOf('a5'),'aucun PNJ : texte');
 r(`ME='alice';S.edit=false;S.visit=false;`);
 {const h=r(`viewRelations(S.chars.kerian)`);
-  ok(/data-act="relPP" data-id="a3"[^>]*>Rattacher/.test(h)&&/data-act="relPP" data-id="a5"[^>]*>Rattacher/.test(h),'joueur du PJ : bouton « Rattacher » sur les contacts non reliés');
+  ok(/data-act="relPP" data-id="a3"/.test(h)&&/data-act="relPP" data-id="a5"/.test(h)&&/à rattacher/.test(h),'joueur du PJ : bouton « Rattacher » sur les contacts non reliés');
   ok(/data-t="perso"[^>]*data-id="caleis"|caleis/.test(h)&&/Cador/.test(h),'contact relié : lien vers la fiche, rang repris');
-  ok(!/>Armand</.test(h.replace(/<b>Armand<\/b>/,''))&&/<b>Armand<\/b>/.test(h),'PNJ préparé : texte seul pour le joueur');}
+  ok(/>Armand</.test(h)&&!/data-pnj="armand"|data-id="armand"/.test(h),'PNJ préparé : texte seul pour le joueur');}
 ok(/Kerian/.test(r(`pnRel(S.chars.caleis)`))&&/\(PP\)/.test(r(`pnRel(S.chars.caleis)`)),'fiche du PNJ : Kerian dans « PJ liés » (PP)');
 
 console.log('2. Rattacher, détacher, créer depuis un contact PP');
@@ -76,8 +76,8 @@ r(`S.chars.ism=newChar('ism','Ismaël','Ismaël','PNJ');S.chars.ism.pj='kerian';
 const A=()=>JSON.parse(r(`JSON.stringify(relsOf(S.chars.kerian))`)),lines=pid=>A().filter(x=>x.pnj===pid&&x.niv!=='neutre');
 ok(lines('ism').length===1&&lines('ism')[0].niv==='allie'&&lines('ism')[0].ppA,'féal acheté en PP : une seule ligne, Alliés, repère PP');
 {const h=r(`viewRelations(S.chars.kerian)`);
-  ok(/data-act="relMg" aria-label="Gérer/.test(h),'crayon de l\'onglet');
-  ok(/data-act="relMg" data-pnj="dup"/.test(h)&&/data-act="relMg" data-pnj="ism"/.test(h),'✎ sur chaque ligne, contacts PP et féaux compris');}
+  ok(/data-act="relMg" aria-label="Ajouter une relation"/.test(h),'bouton « + Relation » en tête d\'onglet');
+  ok(/data-act="relMg" data-pnj="dup"/.test(h)&&/data-act="relMg" data-pnj="ism"/.test(h),'chaque ligne ouvre la relation, contacts PP et féaux compris');}
 r(`shCharAct('relMg',{pnj:'dup'});`);
 ok(r(`S.dlg.f.niv`)==='contact'&&/statut actuel/.test(r(`shDlgSheet(S.dlg)`)),'fenêtre préremplie avec le statut actuel');
 r(`S.dlg.f.taille='10';shCharAct('relMgJ',{});`);
@@ -96,5 +96,23 @@ ok(!/Ismaël/.test(r(`viewRelations(S.chars.kerian)`)),'féal « Aucun » : abse
 r(`shCharAct('relMg',{niv:'ennemi'});S.dlg.f.pnj='vio';shCharAct('relMgSave',{});`);
 ok(lines('vio').length===1&&lines('vio')[0].niv==='ennemi','« + Ennemi » sur un PNJ déjà allié : statut changé, pas de doublon');
 ok(r(`relPjLines('vio').length`)===1,'fiche PNJ : une ligne « PJ liés »');
+
+console.log('7. Relations v3 : jauge sur la ligne, fenêtre « Ajouter des succès », filtres');
+r(`S.chars.kerian.rel=(S.chars.kerian.rel||[]).concat([{id:'rj',pnj:'dup',niv:'neutre',date:'2026-11-30',jauges:[{id:'jj',obj:'allie',taille:10,cases:7,ouv:'2026-11-30',hist:[]}]}]);`);
+{const h=r(`viewRelations(S.chars.kerian)`);
+  ok(/data-act="relJ" data-id="rj" data-j="jj"/.test(h),'jauge affichée sur la ligne du PNJ avec « + »');
+  ok((h.match(/data-pnj="dup"/g)||[]).length===1,'PNJ avec jauge : une seule ligne');}
+r(`shCharAct('relJ',{id:'rj',j:'jj'});shCharAct('relJN',{v:'1'});shCharAct('relJN',{v:'1'});`);
+ok(r(`S.dlg.f.n`)==='2'&&/Ajouter 2 succès/.test(r(`shDlgSheet(S.dlg)`)),'compteur − / + et libellé du bouton');
+r(`shCharAct('relJAdd',{});`);
+ok(r(`S.chars.kerian.rel.find(x=>x.id==='rj').jauges[0].cases`)===9&&r(`S.dlg&&S.dlg.kind`)==='relJ','succès ajoutés, fenêtre gardée ouverte');
+r(`S.dlg.f.n='5';shCharAct('relJAdd',{});`);
+ok(/Valider : devient allié/.test(r(`shDlgSheet(S.dlg)`)),'jauge pleine : « Valider »');
+r(`shCharAct('relVal',{id:'rj',j:'jj'});`);
+ok(!r(`S.dlg`)&&JSON.parse(r(`JSON.stringify(relsOf(S.chars.kerian).filter(x=>x.pnj==='dup'&&x.niv!=='neutre').map(x=>x.niv))`)).join()==='allie','validation : devient allié, fenêtre fermée');
+r(`shCharAct('relF',{k:'ennemi'});`);
+{const h=r(`viewRelations(S.chars.kerian)`);ok(!/<h2>Contacts<\/h2>/.test(h)&&/<h2>Ennemis<\/h2>/.test(h),'filtre Ennemis : seule la section Ennemis');}
+r(`shCharAct('relF',{k:'all'});`);
+ok(!/Autres jauges/.test(r(`viewRelations(S.chars.kerian)`)),'« Autres jauges » masqué s\'il est vide');
 
 console.log(fails?`\n${fails} échec(s)`:'\nTout est vert');process.exit(fails?1:0);

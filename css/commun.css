@@ -1202,3 +1202,74 @@ textarea[data-hmtx]{width:100%;box-sizing:border-box;margin-top:6px}
 /* Fiche de race en 3 onglets ; traits de caractère en pastilles (29/11) */
 .tabs4.t3{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs4.t3 button{line-height:1.15}
 .rtrl{margin-top:10px;padding-top:8px;border-top:1px solid var(--surface2)}.rtrlab{display:block;font-size:12px;font-weight:600;margin-bottom:6px}.rtrw{display:flex;flex-wrap:wrap;gap:6px}.rtrc{font-size:13px;padding:3px 10px}.rtrc button{margin-left:2px}
+/* ===== Relations v3 (30/11/2026) : portraits, une ligne = un bouton, jauge sur la ligne, filtres ===== */
+.rv3bar{display:flex;align-items:center;gap:8px;margin:4px 0 6px}
+.rv3f{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.rv3f button{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:13px;white-space:nowrap;cursor:pointer}
+.rv3f button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#1b1608;font-weight:600}
+.rv3sp{flex:1}
+.rv3add{height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:13.5px;cursor:pointer;white-space:nowrap}
+.rv3add.pri{background:var(--brass);border-color:var(--brass);color:#1b1608;font-weight:600}
+.rv3q{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--muted);cursor:pointer}
+.rv3sec{margin:14px 0 4px}
+.rv3hd{display:flex;align-items:baseline;gap:8px;margin:0 2px 8px}
+.rv3hd h2{margin:0;font-family:var(--font-display);font-weight:700;font-size:20px;letter-spacing:.06em;font-variant:small-caps;color:var(--fg)}
+.rv3ln{flex:1;height:1px;background:var(--line);align-self:center}
+.rv3list{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rv3row+.rv3row{border-top:1px solid var(--line)}
+.rv3b{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 12px;background:none;border:none;text-align:left;color:var(--fg);font:inherit;cursor:pointer;box-sizing:border-box}
+button.rv3b:hover{background:var(--surface2)}
+.rv3av{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none;border:1.5px solid var(--line);box-sizing:border-box;background:var(--surface2)}
+.rv3av.ini,.rv3av.grp{display:flex;align-items:center;justify-content:center;color:var(--muted);font-family:var(--font-display);font-weight:700;font-size:16px}
+.rv3av.grp{border-style:dashed}
+.rv3row.allie .rv3av{border-color:var(--brass)}
+.rv3row.ennemi .rv3av{border-color:var(--bad)}
+.rv3row.neutre .rv3av{border-style:dashed}
+.rv3tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rv3n{font-family:var(--font-display);font-weight:700;font-size:18px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv3s{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv3rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.rv3rk{color:var(--muted);font-size:11px}
+.rv3chs{display:flex;gap:4px}
+.rv3ch{font-size:10.5px;font-weight:600;padding:2px 6px;border-radius:6px;background:var(--surface2);color:var(--muted)}
+.rv3ch.pp{color:var(--brass)}
+.rv3ch.fe{color:var(--ok,#7fc79a)}
+.rv3j{display:flex;align-items:center;gap:10px;padding:0 12px 10px 66px}
+.rv3jb{flex:1;min-width:0}
+.rv3jt{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.rv3jb .pbar{display:block;width:100%}
+.rv3jp{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid var(--brass);background:none;color:var(--brass);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;font-weight:700}
+.rv3jp.ok{background:var(--brass);color:#1b1608}
+/* fenêtre « Ajouter des succès » */
+.rv3js{display:flex;flex-direction:column;gap:16px}
+.rv3jh{display:flex;align-items:center;gap:14px}
+.rv3jh .rv3av{width:56px;height:56px}
+.rv3jh .rv3n{font-size:22px;white-space:normal}
+.rv3jbig{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.rv3jbig .num{font-family:var(--font-display);font-size:20px;color:var(--muted)}
+.rv3jbig .num b{font-size:30px;color:var(--fg)}
+.rv3jbar{height:10px;border-radius:5px;background:var(--surface2);overflow:hidden;display:flex}
+.rv3jbar i{display:block;background:var(--brass)}
+.rv3jbar i.add{background:repeating-linear-gradient(135deg,var(--brass) 0 4px,transparent 4px 8px)}
+.rv3st{display:flex;align-items:center;gap:10px}
+.rv3st button{width:52px;height:52px;flex:none;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);font-size:24px;cursor:pointer}
+.rv3st input{flex:1;min-width:0;height:52px;box-sizing:border-box;border-radius:14px;text-align:center;font-size:24px;font-weight:600}
+.rv3big{min-height:52px;font-size:16px;width:100%}
+.rv3jl{display:flex;justify-content:space-between;gap:8px}
+/* ordinateur : tuiles, Contacts à gauche sur 2 colonnes, Alliés et Ennemis à droite */
+@media (min-width:900px){
+  .rv3cols.two{display:flex;gap:28px;align-items:flex-start}
+  .rv3cols.two .rv3l{flex:2;min-width:0}.rv3cols.two .rv3r{flex:1;min-width:0}
+  .rv3list{background:none;border:none;border-radius:0;overflow:visible;display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:10px;align-items:start}
+  .rv3l .rv3list,.rv3cols:not(.two) .rv3list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rv3row{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .rv3row+.rv3row{border-top:1px solid var(--line)}
+  .rv3b{min-height:72px;padding:10px 14px}
+  .rv3av{width:50px;height:50px}
+  .rv3n{font-size:19px}
+  .rv3j{padding:0 14px 12px 76px}
+  .rv3jp{width:36px;height:36px}
+}
+.rv3cnt{display:none;opacity:.75}
+@media (min-width:900px){.rv3cnt{display:inline}}
+@media (max-width:899px){.rv3add.pri{width:44px;height:44px;padding:0;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%}}

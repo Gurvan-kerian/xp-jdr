@@ -94,7 +94,7 @@ const DBG=process.env.DBG;
       await fill(page,'nom','Lucie Hastain');await click(page,'[data-act="pnCreate"]');await wait(page);
       const lu=db.all('chars').find(c=>c.court==='Lucie Hastain');ok(lu&&lu.type==='PNJ'&&lu.vis==='rev'&&lu.eye&&lu.eye.role,'PNJ créé par un joueur : révélé, blocs ouverts');
       /* relations du PJ */
-      await page.evaluate(()=>{S.view='sheet';S.sel='kerian';S.shTab='rel';render();});await click(page,'[data-act="relMg"][data-niv="allie"]');
+      await page.evaluate(()=>{S.view='sheet';S.sel='kerian';S.shTab='rel';render();});await click(page,'[data-act="relMg"][aria-label="Ajouter une relation"]');
       t=await sheet(page);ok(/Lucie/.test(t)&&!/Armand/.test(t),'Relations d\'un PJ : PNJ préparé non proposé');await page.evaluate(()=>{S.dlg=null;render();});
       /* traits et forme */
       await page.evaluate(()=>{S.shTab='prog';render();});ok(!/Traits de caractère/i.test(await txt(page)),'onglet Progrès : plus de traits');
