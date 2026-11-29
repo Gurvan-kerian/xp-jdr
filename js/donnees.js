@@ -53,7 +53,7 @@ function viewDonnees(){
     ${(sc.hist||[]).length?`<details class="ui-det"><summary>Historique</summary>${sc.hist.slice().reverse().map(x=>`<div class="ui-small"><b>Version ${x.v}</b> · ${fmtDate(x.date)}${(x.rep||[]).map(l=>`<div>${esc(l)}</div>`).join('')}</div>`).join('')}</details>`:''}</div>`;
   if(!G)return h;
   h+=txCard();
-  h+=`<details class="kkfold"><summary class="kkfs"><b>Import Kanka</b> <span class="muted small">fichiers d'import et comptes rendus</span></summary>${kkCard()}</details>`;
+  /* 29/11/2026 : carte « Import Kanka » retirée (reprise de Kanka terminée) ; le code d'import (kk*) reste pour les tests */
   h+=`<div class="muted small" style="margin-top:8px">Journal de gestion : page « À traiter » (accueil).</div>`;
   return h;}
 /* Ajout manuel d'un signalement sur n'importe quel élément */

@@ -151,6 +151,17 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
     await E(page,()=>{S.dlg=null;S.pnF={};render();});await page.waitForTimeout(150);
     await page.hover('.pnli small[title]');await page.waitForTimeout(150);
     ok(await E(page,()=>{const t=document.querySelector('.gatip');return t&&!t.hidden&&t.textContent.length>0;}),'infobulle aux couleurs de l\'appli');
+    /* 29/11 : recadrage de la vignette, carte « Import Kanka » retirée */
+    await go(page,"S.dlg=null;S.view='sheet';S.sel='kerian';S.shTab='gal'");await page.waitForTimeout(150);
+    const RK=await E(page,()=>gaKeys(S.chars.kerian)[0]);const R0=await E(page,()=>JSON.stringify(S.chars.kerian.galR||null));
+    await page.click(`[data-act=gaImg][data-k="${RK}"]`);await page.waitForTimeout(200);
+    ok(await E(page,()=>!!document.querySelector('[data-act=gaRecrop]')),'fenêtre Image : « Recadrer la vignette »');
+    const bigBefore=await E(page,k=>FI_BIG[k]||null,RK),thBefore=await E(page,k=>S.ptr[k],RK);
+    await page.click('[data-act=gaRecrop]');await page.waitForTimeout(400);
+    ok(await E(page,()=>S.dlg&&S.dlg.kind==='ptr'&&S.dlg.recrop&&!!document.getElementById('ptrStage')&&/Vignette/.test(document.querySelector('.sheet h2').textContent)),'recadrage : fenêtre de cadrage ouverte (Vignette)');
+    await E(page,()=>{const g=S.dlg;g.z=2;});await page.click('[data-act=ptrSave]');await page.waitForTimeout(300);
+    ok(await E(page,a=>!S.dlg&&S.ptr[a.k]&&S.ptr[a.k]!==a.t&&(FI_BIG[a.k]||null)===a.b&&JSON.stringify(S.chars.kerian.galR||null)===a.r,{k:RK,t:thBefore,b:bigBefore,r:R0}),'recadrage : vignette refaite, grande image et rôles inchangés');
+    t=await go(page,"S.view='params';S.ptab='donnees';S.edit=true");ok(!/Import Kanka/.test(t),'Données : carte « Import Kanka » retirée');
     ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs.slice(0,3).join(' | '):''));
     await ctx.close();
   }catch(e){fails++;console.error(e);}

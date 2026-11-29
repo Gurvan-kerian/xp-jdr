@@ -58,7 +58,7 @@ function gaSheet(g){if(g.kind==='gaCadEd')return gaCadSheet(g); /* lot 6 ter */
   if(g.kind==='gaImg'){if(!gaKeys(c).includes(g.k))return null;const R=gaRolesOf(c);
     const opt=r=>{const on=gaRole(c,r)===g.k;return `<button type="button" class="garo${on?' on':''}" data-act="gaRole" data-r="${r}" aria-pressed="${on}"><span class="ck" aria-hidden="true">${on?'✓':''}</span><span class="tx"><b>${GA_ROLES[r]}</b><small>${r==='por'?"Vignette des listes, des cartes et de l'en-tête":r==='pri'?'Image affichée sur la fiche':'Image affichée en '+GA_ROLES[r].toLowerCase()}</small></span></button>`;};
     return fiShell(g,'Image',`<div class="blkhd" style="display:flex;align-items:center;gap:8px"><h2 style="flex:1;margin:0">Image</h2>${g.del?'':`<button type="button" class="ibtn sm del" data-act="gaDelAsk" aria-label="Supprimer l'image">${ICON.corbeille}</button>`}<button type="button" class="ibtn sm" data-act="closeSheet" aria-label="Fermer">✕</button></div>
-      <div class="gaprev"><img src="${gaSrc(g.k)||FI_PIX}" alt=""><div class="muted small">${esc(c.court||c.nom)}<br><button type="button" class="lk" data-act="gaView" data-cid="${esc(c.id)}" data-k="${esc(g.k)}">Agrandir</button></div></div>
+      <div class="gaprev"><img src="${gaSrc(g.k)||FI_PIX}" alt=""><div class="muted small">${esc(c.court||c.nom)}<br><button type="button" class="lk" data-act="gaView" data-cid="${esc(c.id)}" data-k="${esc(g.k)}">Agrandir</button><br><button type="button" class="lk" data-act="gaRecrop" data-cid="${esc(c.id)}" data-k="${esc(g.k)}">Recadrer la vignette</button></div></div>
       ${g.del?`<div class="xpbox">Supprimer cette image ? Ses rôles resteront vides.</div><div class="actions"><button class="btn" data-act="gaDelNo">Annuler</button><button class="btn pri" data-act="gaDelOk">Supprimer</button></div>`:`<div class="flab" style="margin-top:6px">Utiliser comme</div>${R.map(opt).join('')}<p class="gahint">Un rôle ne va qu'à une image : le choisir ici le retire de l'image qui l'avait.</p><div class="actions"><button class="btn pri" data-act="closeSheet" style="flex:1">OK</button></div>`}`);}
   if(g.kind==='gaPick'){const K=gaKeys(c);
     return fiShell(g,'Choisir une image',`<div class="blkhd" style="display:flex;align-items:center"><h2 style="flex:1;margin:0">${esc(GA_ROLES[g.r])}</h2><button type="button" class="ibtn sm" data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="muted small">${esc(c.court||c.nom)} · choisis une image de la galerie</div>
@@ -68,6 +68,7 @@ function gaAct(a,d){if(/^gaCad/.test(a))return gaCadAct(a,d); /* lot 6 ter : rec
   const g=S.dlg;
   if(a==='gaFs'){const c0=S.chars[d.id];if(!c0||!canEditC(c0)||c0.type!=='PNJ')return true;const c=clone(c0);if(d.v&&d.v!=='fs'&&GA_NAT[d.v])c.fs=d.v;else delete c.fs;saveChar(c);render();return true;}
   if(a==='gaView'){const k=d.k,c=S.chars[d.cid];const src=gaSrc(k);if(src)fiViewer(src,k,c?(c.court||c.nom):'');return true;}
+  if(a==='gaRecrop'){const c=S.chars[d.cid];if(!gaCan(c))return true;gaRecrop(c,d.k);return true;} /* recadrage de la vignette (29/11) */
   if(a==='gaImg'){const c=S.chars[d.cid];if(!gaCan(c))return true;fiOpenDlg({kind:'gaImg',cid:c.id,k:d.k});render();return true;}
   if(a==='gaPick'){const c=S.chars[d.cid];if(!gaCan(c))return true;fiOpenDlg({kind:'gaPick',cid:c.id,r:d.r});render();return true;}
   if(a==='gaRole'){if(!g||g.kind!=='gaImg')return true;const c=S.chars[g.cid];if(!gaCan(c))return true;const on=gaRole(c,d.r)===g.k;saveChar(gaSetRole(c,d.r,on?'':g.k));S._fiRedraw=true;render();return true;}
@@ -235,3 +236,12 @@ function lsAct(a,d){if(!canEdit())return true;if(a==='lsReset'){S.lsPd=null;rend
   return true;}
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.ls===undefined||!S.lsPd)return;const [k,i,f]=t.dataset.ls.split('|'),x=S.lsPd[k]&&S.lsPd[k][+i];if(x)x[f]=t.type==='checkbox'?t.checked:t.value;});
 document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.ls!==undefined&&t.type==='checkbox'&&S.lsPd){const [k,i,f]=t.dataset.ls.split('|'),x=S.lsPd[k]&&S.lsPd[k][+i];if(x)x[f]=t.checked;}});
+
+/* ---------- Recadrage de la vignette d'une image de la galerie (29/11/2026) ----------
+   Fenêtre de cadrage du portrait (kind 'ptr') ouverte sur la grande image ; seule la vignette (portraits/<clé>) est refaite, la grande image reste intacte. */
+async function gaRecrop(c,k){let src=(typeof FI_BIG!=='undefined'&&FI_BIG[k])||null;
+  if(!src&&DB&&DB.img){try{const d=await DB.img.get(k);if(d&&typeof d==='string'){src=d;FI_BIG[k]=d;}}catch(e){}}
+  if(!src)src=(S.ptr||{})[k]||null;if(!src){toast("Image introuvable");return;}
+  const im=new Image();im.onload=()=>{window._ptrImg=im;const w=im.naturalWidth,h=im.naturalHeight,base=Math.max(220/w,220/h);
+    S.dlg={kind:'ptr',cid:k,lab:c.court||c.nom||'',back:null,then:'',recrop:true,src,w,h,base,z:1,x:130-w*base/2,y:130-h*base/2};S._force=true;render();};
+  im.onerror=()=>toast("Image illisible");im.src=src;}
