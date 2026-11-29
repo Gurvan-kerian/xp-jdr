@@ -1165,3 +1165,5 @@ textarea[data-hmtx]{width:100%;box-sizing:border-box;margin-top:6px}
 .objcat{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--accent-soft);color:var(--accent);margin-left:4px}
 .field label.btn,.field label.gatb,.field label.gaadd{text-transform:none;letter-spacing:0;font-family:var(--font-body);font-size:13px}
 .field label.btn{font-size:14px}
+/* Lot 6 bis : infobulle commune (remplace la bulle du système) */
+.gatip{position:fixed;z-index:9999;max-width:280px;background:var(--fg);color:var(--bg);font-size:12px;font-weight:600;line-height:1.35;padding:5px 9px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.3);pointer-events:none;white-space:normal}

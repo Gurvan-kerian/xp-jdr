@@ -5,7 +5,10 @@
 const GA_ROLES={por:'Portrait',fm:'Forme masquée',fd:'Forme démasquée',pri:'Image principale'};
 const GA_TOKRE=/@\[img:([^|\]]+)\|[^\]]*\]/g;
 /* Faux-Semblant : PJ toujours ; PNJ : race non humaine, sauf `fs:false` */
-const gaFS=c=>!!c&&!!c.race&&c.race!==HUMAIN&&(c.type==='PJ'||c.fs!==false);
+/* Nature d'un PNJ fée : fs (Faux-Semblant, défaut), av (Avalonien ; ancien fs:false), inc (Inconnue) ; seuls les Faux-Semblants ont un masque */
+const gaNat=c=>!c||c.type==='PJ'?'fs':c.fs===false||c.fs==='av'?'av':c.fs==='inc'?'inc':'fs';
+const GA_NAT={fs:'Faux-Semblant',av:'Avalonien',inc:'Inconnue'};
+const gaFS=c=>!!c&&!!c.race&&c.race!==HUMAIN&&gaNat(c)==='fs';
 const gaFee=c=>!!c&&!!c.race&&c.race!==HUMAIN;
 const gaFmToks=c=>{const t=((c&&c.por)||{}).fm||'',L=[];String(t).replace(GA_TOKRE,(m,k)=>{L.push(k);return m;});return L;};
 const gaHas=k=>!!k&&((S.ptr&&S.ptr[k])||(typeof FI_BIG!=='undefined'&&FI_BIG[k])||/^ill-txt-/.test(k));
@@ -58,7 +61,7 @@ function gaSheet(g){const c=S.chars[g.cid];if(!c)return null;
       <div class="gagrid" style="margin-top:10px">${K.map(k=>`<button type="button" class="gat gapk" data-act="gaPickOk" data-k="${esc(k)}" aria-label="Choisir cette image"><img src="${gaSrc(k)||FI_PIX}" alt=""></button>`).join('')}<label class="gaadd"><b aria-hidden="true">+</b>Ajouter une image${gaAddIn(c,g.r)}</label></div>`);}
   return null;}
 function gaAct(a,d){const g=S.dlg;
-  if(a==='gaFs'){const c0=S.chars[d.id];if(!c0||!canEditC(c0)||c0.type!=='PNJ')return true;const c=clone(c0);if(c.fs===false)delete c.fs;else c.fs=false;saveChar(c);render();return true;}
+  if(a==='gaFs'){const c0=S.chars[d.id];if(!c0||!canEditC(c0)||c0.type!=='PNJ')return true;const c=clone(c0);if(d.v==='av'||d.v==='inc')c.fs=d.v;else delete c.fs;saveChar(c);render();return true;}
   if(a==='gaView'){const k=d.k,c=S.chars[d.cid];const src=gaSrc(k);if(src)fiViewer(src,k,c?(c.court||c.nom):'');return true;}
   if(a==='gaImg'){const c=S.chars[d.cid];if(!gaCan(c))return true;fiOpenDlg({kind:'gaImg',cid:c.id,k:d.k});render();return true;}
   if(a==='gaPick'){const c=S.chars[d.cid];if(!gaCan(c))return true;fiOpenDlg({kind:'gaPick',cid:c.id,r:d.r});render();return true;}
@@ -94,3 +97,29 @@ const gaDead=c=>!!c&&c.statut==='mort';
 /* ---------- Enseignement : réduction de 1 ou 2 XP (compétences utiles et futiles, spécialités, sorts) ---------- */
 const ENS_KINDS=new Set(['comp','fut','spec']);
 const ensSeg=(v,act)=>`<div class="field"><span class="flab">Enseignement</span><div class="seg ux2seg" role="group" aria-label="Enseignement">${[[0,'Aucun'],[1,'−1 XP'],[2,'−2 XP']].map(([n,l])=>`<button type="button" data-act="${act}" data-v="${n}" aria-pressed="${(+v||0)===n}">${l}</button>`).join('')}</div></div>`;
+
+/* Lot 6 bis : infobulles lisibles dans les deux thèmes ; l'attribut title (bulle du système, illisible en thème sombre) est remplacé au survol par une bulle aux couleurs de l'appli */
+(function(){if(typeof document==='undefined')return;let tip=null,el=null;
+  const hide=()=>{if(el&&el.dataset.gattl!=null){el.setAttribute('title',el.dataset.gattl);delete el.dataset.gattl;}el=null;if(tip)tip.hidden=true;};
+  document.addEventListener('pointerover',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const t=e.target.closest&&e.target.closest('[title]');if(!t||t===el)return;hide();
+    const txt=t.getAttribute('title');if(!txt)return;el=t;t.dataset.gattl=txt;t.removeAttribute('title');
+    if(!tip){tip=document.createElement('div');tip.className='gatip';tip.setAttribute('role','tooltip');document.body.appendChild(tip);}
+    tip.textContent=txt;tip.hidden=false;const r=t.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+    let x=Math.min(Math.max(6,r.left+r.width/2-w/2),innerWidth-w-6),y=r.top-h-6;if(y<6)y=r.bottom+6;tip.style.left=x+'px';tip.style.top=y+'px';},true);
+  document.addEventListener('pointerout',e=>{if(el&&(!e.relatedTarget||!el.contains(e.relatedTarget)))hide();},true);
+  addEventListener('scroll',hide,true);document.addEventListener('pointerdown',hide,true);})();
+
+/* Lot 6 bis : rangs de l'organisation = niveaux de l'art obscur lié (champ org de l'art), dans les deux sens.
+   Rang lié : niv = 1..4 (Apprenti → Maître) ; les autres rangs (ex. Magister Maximus) restent propres à l'organisation. */
+function gaArtOrg(a){if(!a||a.genre!=='art'||!a.org)return null;const o=S.fiches[a.org];if(!o||o.genre!=='org')return null;
+  const R=clone(o.rangs||[]);let ch=false;
+  for(let k=4;k>=1;k--){const nm=aoNivName(a,k);let i=R.findIndex(r=>+r.niv===k);if(i<0){i=R.findIndex(r=>!r.niv&&nrm(r.m)===nrm(nm));if(i>=0){R[i].niv=k;ch=true;}}
+    if(i>=0){if(R[i].m!==nm){R[i].m=nm;ch=true;}continue;}
+    let pos=R.findIndex(r=>r.niv&&+r.niv<k);if(pos<0){let hi=-1;R.forEach((r,j)=>{if(r.niv&&+r.niv>k)hi=j;});pos=hi>=0?hi+1:R.length;}
+    R.splice(pos,0,{id:fiRid('r'),m:nm,niv:k});ch=true;}
+  if(!ch)return null;const n=clone(o);n.rangs=R;return n;}
+function gaOrgArt(o){if(!o||o.genre!=='org')return null;const a=fiAll().find(x=>x.genre==='art'&&x.org===o.id);if(!a)return null;
+  const N=[1,2,3,4].map(k=>((a.niv||[])[k-1]||'').trim());let ch=false;
+  for(const r of o.rangs||[]){const k=+r.niv;if(k>=1&&k<=4&&r.m&&aoNivName(a,k)!==r.m){N[k-1]=r.m;ch=true;}}
+  if(!ch)return null;const n=clone(a);n.niv=N;return n;}
+{const _fs=fiSave;fiSave=function(f,quiet){_fs(f,quiet);try{const n=f&&(f.genre==='art'?gaArtOrg(S.fiches[f.id]):f.genre==='org'?gaOrgArt(S.fiches[f.id]):null);if(n){_fs(n,true);if(!quiet)render();}}catch(e){console.error(e);}};}

@@ -768,7 +768,7 @@ const pnMain=c=>c&&c.alias&&S.chars[c.alias]&&S.chars[c.alias].type==='PNJ'?S.ch
 const pnAkaTxt=c=>String((c&&c.aka)||'').split(',').map(x=>x.trim()).filter(Boolean); /* lot 4 : alias en texte libre, sans fiche */
 const pnAliases=c=>Object.values(S.chars).filter(x=>x.type==='PNJ'&&x.alias===c.id&&x.id!==c.id).sort((a,b)=>(a.court||'').localeCompare(b.court||'','fr'));
 const pnCanNew=()=>!S.visit&&(canEdit()||(!isGest()&&!!ME));
-const pnHasFm=c=>!!c.race&&c.race!==HUMAIN&&c.fs!==false; /* lot 6 : fée sans masque (fs:false) */
+const pnHasFm=c=>!!c.race&&c.race!==HUMAIN&&gaNat(c)==='fs'; /* lot 6 : seuls les Faux-Semblants ont un masque */
 const pnName=c=>c.court||c.nom||'?';
 const pnFeal=c=>isFeal(c)||(!!c.feal&&c.race===HUMAIN); /* féal : humain favorable aux fées (rattaché ou non) */
 const pnRaceTxt=c=>c.race?raceLabel(c)+(pnFeal(c)?' · féal':''):'';
@@ -777,6 +777,12 @@ const pnRaces=()=>[HUMAIN].concat(Object.keys(RACES).filter(r=>r!==HUMAIN).sort(
 const pnSitRows=(c,k)=>{const s=situOf(c),x=k==='lieux'?(s.fiefs||[]).map(e=>({...e,_k:'fiefs'})).concat((s.lieux||[]).map(e=>({...e,_k:'lieux'}))):k==='poss'?(s.poss||[]).map(e=>({...e,_k:'poss'})).concat((s.possN||[]).map(e=>({...e,_k:'possN'}))):(s[k]||[]).map(e=>({...e,_k:k}));return x;};
 const pnSitNames=(c,k)=>pnBlkSee(c,k)?pnSitRows(c,k).map(e=>(e.nom||'').trim()).filter(Boolean):[];
 const pnRes=c=>{const L=pnBlkSee(c,'lieux')?pnSitRows(c,'lieux'):[];const r=L.find(e=>e.res)||L[0];return r?r.nom:'';};
+/* Lot 6 bis : liste des PNJ ; organisation aussi déduite des titres rattachés (ex. Duc de France → Monarchie) ; titre le plus haut ; lieu parent le plus haut */
+function pnOrgNames(c){const out=pnSitNames(c,'orgs');if(pnBlkSee(c,'titres')){for(const x of ogTitles(c))if(fiSee(x.o))out.push(x.o.nom);
+  for(const t of (situOf(c).titres||[])){const o=t.f&&S.fiches[t.f];if(o&&o.genre==='org'&&fiSee(o))out.push(o.nom);}}
+  return [...new Set(out.map(n=>(n||'').trim()).filter(Boolean))];}
+function pnTopTit(c){if(!pnBlkSee(c,'titres'))return '';const x=ogTitles(c)[0];if(x)return elid(ogTitL(x,c));const t=(situOf(c).titres||[]).find(t=>(t.nom||'').trim()&&!/^etc\.*$/i.test(t.nom.trim()));return t?elid(t.nom.trim()):'';}
+function pnTopLieu(c){const L=pnBlkSee(c,'lieux')?pnSitRows(c,'lieux'):[];const r=L.find(e=>e.res)||L[0];if(!r)return '';const f=r.f&&S.fiches[r.f];if(!f||!fiSee(f))return r.nom||'';const p=fiPath(f).filter(fiSee);return (p[0]||f).nom;}
 const pnFold=(k,empty)=>{const f=(S.fiFold||{})[k];return f==null?!!empty:f;};
 function pnBlk(k,title,sum,body,o){o=o||{};const fold=pnFold(k,o.empty),id='fb-'+k;
   const ed=o.edit?`<button type="button" class="ibtn sm" data-act="${o.edit}"${o.ea||''} aria-label="Modifier">${ICON.crayon}</button>`:'';
@@ -786,7 +792,7 @@ const pnAv=c=>{const im=portrait(c);return `<span class="pnav">${im?`<img src="$
 
 /* ---------- Personnages › PNJ : liste ---------- */
 function pnListView(){const G=isGest(),F=S.pnF||{},all=ids().map(i=>S.chars[i]).filter(c=>c.type==='PNJ');
-  const opts=k=>{const m={};for(const c of all)for(const n of (k==='lieux'?pnSitNames(c,'lieux'):pnSitNames(c,k)))m[n]=1;return Object.keys(m).sort((a,b)=>a.localeCompare(b,'fr'));};
+  const opts=k=>{const m={};for(const c of all)for(const n of (k==='orgs'?pnOrgNames(c):pnSitNames(c,k)))m[n]=1;return Object.keys(m).sort((a,b)=>a.localeCompare(b,'fr'));};
   const sel=(k,l)=>{const O=opts(k),v=F[k]||'';if(!O.length&&!v)return '';return `<label class="pnchip${v?' on':''}"><span>${esc(v?l+' : '+v:l)}</span><span aria-hidden="true">${v?'✕':'▾'}</span><select data-pnf="${k}" aria-label="Filtrer par ${esc(l.toLowerCase())}"><option value="">${esc(l)} : tous</option>${O.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`;};
   const RK=[...new Set(all.map(c=>rangOf(c)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr')),RC=[...new Set(all.filter(c=>c.race).map(c=>c.race))].sort((a,b)=>a.localeCompare(b,'fr'));
   const sel2=(k,l,O)=>{const v=F[k]||'';return `<label class="ux2dd${v?' on':''}"><span>${l} :</span><select data-pnf="${k}" aria-label="${esc(l)}"><option value="">Tous</option>${O.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`;};
@@ -799,11 +805,12 @@ function pnListView(){const G=isGest(),F=S.pnF||{},all=ids().map(i=>S.chars[i]).
 function pnListBody(){const G=isGest(),F=S.pnF||{},q=nrm(S.pnQ||'');
   let L=ids().map(i=>S.chars[i]).filter(c=>c.type==='PNJ');
   if(!L.length)return `<div class="card empty">Aucun PNJ pour l'instant.</div>`;
-  L=L.filter(c=>(!q||nrm(c.court).includes(q)||nrm(c.nom).includes(q)||nrm(c.surnom||'').includes(q)||nrm(c.aka||'').includes(q))&&(!G||!S.pnPrep||!pnRev(c))&&['familles','orgs','lieux'].every(k=>!F[k]||pnSitNames(c,k).includes(F[k]))&&(!F.rang||rangOf(c)===F.rang)&&(!F.race||c.race===F.race));
+  L=L.filter(c=>(!q||nrm(c.court).includes(q)||nrm(c.nom).includes(q)||nrm(c.surnom||'').includes(q)||nrm(c.aka||'').includes(q))&&(!G||!S.pnPrep||!pnRev(c))&&['familles','orgs','lieux'].every(k=>!F[k]||(k==='orgs'?pnOrgNames(c):pnSitNames(c,k)).includes(F[k]))&&(!F.rang||rangOf(c)===F.rang)&&(!F.race||c.race===F.race));
   if(!L.length)return `<div class="card empty">Aucun PNJ ne correspond.</div>`;
   L.sort((a,b)=>pnName(a).localeCompare(pnName(b),'fr',{sensitivity:'base'}));
-  const row=c=>{const m=pnMain(c),org=pnSitNames(c,'orgs')[0]||'',res=pnRes(c);
-    const sub=G&&m?`<small class="pnreal">alias de ${esc(pnName(m))}${org?' · '+esc(org):''}</small>`:`<small>${esc([pnRaceTxt(c),isFeal(c)?'Féal de '+pnName(S.chars[c.pj]):org,res].filter(Boolean).join(' · '))}</small>`;
+  const row=c=>{const m=pnMain(c),org=pnOrgNames(c)[0]||'';
+    const ln=[pnRaceTxt(c),pnTopTit(c),isFeal(c)?'Féal de '+pnName(S.chars[c.pj]):org,pnTopLieu(c)].filter(Boolean).join(' · ');
+    const sub=G&&m?`<small class="pnreal">alias de ${esc(pnName(m))}${org?' · '+esc(org):''}</small>`:ln?`<small class="pnln" title="${esc(ln)}">${esc(ln)}</small>`:'';
     const rk=!actif(c)&&c.statut!=='mort'?`<span class="pndead">${esc(STATUTS[c.statut]||'')}</span>`:!pnRev(c)?`<span class="ux2prep">${EYE_C}préparé</span>`:'';
     return `<button type="button" class="pnli${pnRev(c)?'':' prep'}" data-act="sel" data-id="${esc(c.id)}">${pnAv(c)}<span class="pntx"><b>${esc(pnName(c))}${gaDead(c)?' '+GA_SKULL:''}${(c.surnom||'').trim()?` <i class="pnsur">« ${esc(c.surnom.trim())} »</i>`:''}${sigPicto('perso',c.id)}</b>${sub}</span>${rk}</button>`;};
   const fk=['familles','orgs','lieux','rang','race'].find(k=>F[k]);
@@ -834,7 +841,7 @@ function pnHeadUX2(c){const G=isGest(),E=canEditC(c);
   const med=im?`<button type="button" class="ux2pnav" data-act="fiImg" data-cid="${esc(c.id)}" aria-label="Agrandir le portrait de ${esc(pnName(c))}">${inner}</button>`:canPortrait(c)?`<label class="ux2pnav" aria-label="Ajouter un portrait">${inner}<input type="file" accept="image/*" data-ptrfile="${esc(c.id)}" hidden></label>`:`<span class="ux2pnav">${inner}</span>`;
   const tit=pnSitNames(c,'titres')[0],fam=pnSitNames(c,'familles')[0],age=(typeof chAgeTxt==='function'&&chAgeTxt(c)||{}).age,occ=((c.por||{}).occ||'').trim();
   const aka=pnAkaTxt(c).concat(pnAliases(c).filter(a=>G||(vis(a)&&pnBlkSee(a,'idr'))).map(a=>pnName(a)));
-  const kv=[['Race',c.race?raceLk(c)+(pnFeal(c)?' · féal':''):''],['Titre',tit?esc(elid(tit)):''],['Famille',fam?esc(fam):''],['Occupation',occ?esc(occ):''],['Rang',esc(rangOf(c))],['Âge',age?esc(age):''],['Statut',(c.statut||'actif')!=='actif'?esc(STATUTS[c.statut]||''):''],['Nature',gaFee(c)&&c.fs===false?'Sans masque':'']].filter(x=>x[1]); /* lot 6 */
+  const kv=[['Race',c.race?raceLk(c)+(pnFeal(c)?' · féal':''):''],['Titre',tit?esc(elid(tit)):''],['Famille',fam?esc(fam):''],['Occupation',occ?esc(occ):''],['Rang',esc(rangOf(c))],['Âge',age?esc(age):''],['Statut',(c.statut||'actif')!=='actif'?esc(STATUTS[c.statut]||''):''],['Nature',gaFee(c)?GA_NAT[gaNat(c)]:'']].filter(x=>x[1]); /* lot 6 */
   const idm=pnHasFm(c)&&(S.pnFm||{})[c.id]&&(c.idm||'').trim();
   h+=`<section class="ux2pnid"><div class="ux2pnhd">${med}<div style="flex:1;min-width:0"><h2 class="finm">${esc(idm||c.nom||c.court)}${gaDead(c)?' '+GA_SKULL:''}${(c.surnom||'').trim()?` <i class="pnsur">« ${esc(c.surnom.trim())} »</i>`:''}</h2>${idm?`<div class="muted small">${esc(c.nom||c.court)} · identité masquée</div>`:''}${aka.length?`<div class="muted small">Aussi connu sous : ${aka.map(esc).join(', ')}</div>`:''}${!pnRev(c)?`<span class="ux2prep">${EYE_C}préparé</span>`:''}</div></div><div class="pnkv ux2kv">${kv.map(([a,b])=>`<span>${a}</span><b>${b}</b>`).join('')}</div></section>`;
   return h;}
@@ -1331,7 +1338,7 @@ const ogSupOpts=(o,self)=>o?ogMembers(o,true).filter(m=>m.c&&m.key!==self).map(m
 function ogSheet(g){
   if(g.kind==='fiORangs'){const f=S.fiches[g.fid];if(!f||!fiCanEd(f))return null;
     return fiShell(g,'Rangs internes',`<h2>Rangs internes</h2><div class="muted small">${esc(f.nom)} · du plus haut au plus bas niveau</div>
-      ${g.R.map((r,i)=>`<div class="ogrr"><span class="ogrk">${i+1}</span><input type="text" data-ogr="${i}|m" value="${esc(r.m)}" placeholder="Rang (masculin)" aria-label="Rang ${i+1}, forme masculine" autocomplete="off"><input type="text" data-ogr="${i}|f" value="${esc(r.f||'')}" placeholder="Féminin" aria-label="Rang ${i+1}, forme féminine" autocomplete="off"><input type="text" data-ogr="${i}|note" value="${esc(r.note||'')}" placeholder="Note" aria-label="Rang ${i+1}, note" autocomplete="off">${ogArtOf(f)?`<input type="number" min="0" max="7" inputmode="numeric" data-ogr="${i}|pre" value="${esc(r.pre||'')}" placeholder="Prérequis" aria-label="Rang ${i+1}, prérequis en ${esc(ogArtOf(f).nom)}" title="Prérequis : rang minimum en ${esc(ogArtOf(f).nom)}" style="max-width:96px">`:''}<span class="ogra"><button type="button" class="ibtn" data-act="fiORMv" data-i="${i}" data-d="-1" aria-label="Monter"${i?'':' disabled'}>↑</button><button type="button" class="ibtn" data-act="fiORMv" data-i="${i}" data-d="1" aria-label="Descendre"${i<g.R.length-1?'':' disabled'}>↓</button><button type="button" class="ibtn" data-act="fiORX" data-i="${i}" aria-label="Retirer le rang">✕</button></span></div>`).join('')}
+      ${g.R.map((r,i)=>`<div class="ogrr"><span class="ogrk">${i+1}</span><input type="text" data-ogr="${i}|m" value="${esc(r.m)}" placeholder="Rang (masculin)" aria-label="Rang ${i+1}, forme masculine" autocomplete="off"><input type="text" data-ogr="${i}|f" value="${esc(r.f||'')}" placeholder="Féminin" aria-label="Rang ${i+1}, forme féminine" autocomplete="off"><input type="text" data-ogr="${i}|note" value="${esc(r.note||'')}" placeholder="Note" aria-label="Rang ${i+1}, note" autocomplete="off">${ogArtOf(f)?`<input type="number" min="0" max="7" inputmode="numeric" data-ogr="${i}|pre" value="${esc(r.pre||'')}" placeholder="Prérequis" aria-label="Rang ${i+1}, prérequis en ${esc(ogArtOf(f).nom)}" title="Prérequis : rang minimum en ${esc(ogArtOf(f).nom)}" style="max-width:96px">`:''}<span class="ogra"><button type="button" class="ibtn" data-act="fiORMv" data-i="${i}" data-d="-1" aria-label="Monter"${i?'':' disabled'}>↑</button><button type="button" class="ibtn" data-act="fiORMv" data-i="${i}" data-d="1" aria-label="Descendre"${i<g.R.length-1?'':' disabled'}>↓</button>${r.niv&&ogArtOf(f)?`<button type="button" class="ibtn" disabled title="Niveau ${esc(AO_NIV[r.niv-1])} de ${esc(ogArtOf(f).nom)} : se renomme ici ou sur la compétence" aria-label="Rang lié à la compétence">≙</button>`:`<button type="button" class="ibtn" data-act="fiORX" data-i="${i}" aria-label="Retirer le rang">✕</button>`}</span></div>`).join('')}
       <div class="radd"><button class="btn" data-act="fiORAdd">+ Un rang</button></div>
       <div class="field"><label class="chk"><input type="checkbox" data-fin="titres"${g.titres?' checked':''}> Titres cumulables (saisis dans Situation › Titres ; le plus haut l'emporte)</label></div>
       <div class="muted small">La forme féminine s'affiche pour les personnages de genre féminin. Un rang retiré n'efface rien chez les personnages (le texte reste).${ogArtOf(f)?` Prérequis : rang minimum en ${esc(ogArtOf(f).nom)} (avertissement si un PJ ne l'a pas).`:''}</div>${ogFoot(g,'fiORSave')}`);}
@@ -1415,7 +1422,7 @@ function ogAct(a,d){const f=S.fi&&S.fiches[S.fi],g=S.dlg;
   if(a==='fiORAdd'||a==='fiORX'||a==='fiORMv'){if(!g||g.kind!=='fiORangs')return true;const R=g.R,i=+d.i;
     if(a==='fiORAdd')R.push({id:fiRid('r'),m:'',f:'',note:''});else if(a==='fiORX')R.splice(i,1);else{const j=i+(+d.d);if(j>=0&&j<R.length)[R[i],R[j]]=[R[j],R[i]];}
     S._fiRedraw=true;render();return true;}
-  if(a==='fiORSave'){const x=g&&S.fiches[g.fid];if(!x||!fiCanEd(x))return true;const R=g.R.map(r=>ogClean({id:r.id,m:(r.m||'').trim(),f:(r.f||'').trim(),note:(r.note||'').trim(),pre:+r.pre>0?Math.min(7,Math.round(+r.pre)):''})).filter(r=>r.m);
+  if(a==='fiORSave'){const x=g&&S.fiches[g.fid];if(!x||!fiCanEd(x))return true;const art=ogArtOf(x),R=g.R.map(r=>ogClean({id:r.id,m:(r.m||'').trim()||(r.niv&&art?aoNivName(art,+r.niv):''),f:(r.f||'').trim(),note:(r.note||'').trim(),pre:+r.pre>0?Math.min(7,Math.round(+r.pre)):'',niv:+r.niv||''})).filter(r=>r.m);
     if(new Set(R.map(r=>nrm(r.m))).size<R.length)return err('Deux rangs portent le même nom.');const n=clone(x);n.rangs=R;n.titres=!!g.titres;if(!n.titres)delete n.titres;S.dlg=null;fiSave(n);return true;}
   if(a==='fiORel'){if(!fiCanEd(f))return true;const y=d.i&&(f.rel||[]).find(z=>z.id===d.i);fiOpenDlg({kind:'fiORel',fid:f.id,i:y?y.id:'',oid:y?y.f||'':'',lab:y?y.lab||'':'',note:y?y.note||'':'',recip:true,err:''});render();return true;}
   if(a==='fiORelLab'){if(g&&g.kind==='fiORel'){g.lab=d.v;S._fiRedraw=true;render();}return true;}

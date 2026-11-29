@@ -19,7 +19,11 @@ function demoDocs(){const ch=(id,court,o)=>({...GEN.run(`newChar(${JSON.stringif
     'players/anne':{id:'anne',nom:'Anne',role:'Joueur',persos:['sloan']},
     'chars/kerian':kerian,
     'chars/sloan':ch('sloan','Sloan',{race:'Elfe',arts:{'f-dru':{cur:3,d:'2026-11-29',sorts:[]}},situ:{orgs:[{id:'o1',f:'f-drs',nom:'Druides',rang:'r9'}]}}),
-    'chars/caleis':pnj('caleis','Caléïs',{race:'Elfe',por:{fm:'@[img:ill-txt-cal-1|Image]\nUn vieil homme.'}}),
+    'chars/caleis':pnj('caleis','Caléïs',{race:'Elfe',por:{fm:'@[img:ill-txt-cal-1|Image]\nUn vieil homme.'},situ:{titres:[{id:'t1',f:'f-mon',nom:'Duc de France',rang:'mr1'}],lieux:[{id:'l1',f:'f-par',nom:'Paris',res:true}]}}),
+    'fiches/f-mon':fi('f-mon','org','Monarchie',{titres:true,rangs:[{id:'mr0',m:'Roi'},{id:'mr1',m:'Duc'}]}),
+    'fiches/f-fr':fi('f-fr','lieu','France'),'fiches/f-par':fi('f-par','lieu','Paris',{parent:'f-fr'}),
+    'fiches/f-nca':fi('f-nca','art','Nécromancie',{comp:true,org:'f-nec',niv:['Discipulus','Adeptus','Dominus','Magister'],max:7,cSort:5,nReq:2,sorts:[]}),
+    'fiches/f-nec':fi('f-nec','org','Nécromanciens',{rangs:[{id:'mx',m:'Magister Maximus',pre:7}]}),
     'chars/elb':pnj('elb','Elbertus',{race:'Elfe',fs:false}),
     'chars/mort':pnj('mort','Isabeau',{race:'Humain',statut:'mort'}),
     'portraits/kerian':{img:PIX},'portraits/ill-masque-kerian':{img:PIX},'portraits/ill-demasque-kerian':{img:PIX},'portraits/caleis':{img:PIX},
@@ -90,10 +94,10 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
     t=await go(page,"S.pnFm={caleis:true};S.chars.caleis.idm='Le comte';S.view='sheet';S.sel='caleis'");
     ok(/Le comte/.test(t)&&/identité masquée/.test(t)&&/Un vieil homme/.test(t),'forme masquée : identité masquée et texte gardé');
     t=await go(page,"S.view='sheet';S.sel='elb'");
-    ok(/Sans masque/.test(t)&&!/Démasquée/.test(t),'PNJ sans masque : Nature, pas de bloc Forme');
+    ok(/Avalonien/.test(t)&&!/Démasquée/.test(t),'PNJ avalonien : Nature, pas de bloc Forme');
     await E(page,()=>{S.dlg={kind:'pc',id:'caleis'};render();});await page.waitForTimeout(200);
-    const fsBtn=await page.$('[data-act=gaFs][data-id=caleis]');ok(!!fsBtn,'fenêtre Identité : interrupteur Faux-Semblant');
-    if(fsBtn){await fsBtn.click();await page.waitForTimeout(250);ok(await E(page,()=>S.chars.caleis.fs===false),'Faux-Semblant décoché');}
+    const fsBtn=await page.$('[data-act=gaFs][data-id=caleis][data-v=inc]');ok(!!fsBtn,'fenêtre Identité : Nature Faux-Semblant / Avalonien / Inconnue');
+    if(fsBtn){await fsBtn.click();await page.waitForTimeout(250);ok(await E(page,()=>S.chars.caleis.fs==='inc'&&!pnHasFm(S.chars.caleis)),'Nature Inconnue : sans masque');}
     await E(page,()=>{S.dlg=null;render();});
     t=await go(page,"S.view='team';S.teamSel='pnj'");
     ok(await E(page,()=>{const r=[...document.querySelectorAll('.pnli')].find(x=>/Isabeau/.test(x.textContent));return !!r&&!!r.querySelector('.gaskull')&&!/mort/.test(r.querySelector('.pndead,.pntx')?.textContent||'');}),'liste des PNJ : tête de mort');
@@ -132,6 +136,19 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
     ok(await E(page,()=>!!document.querySelector('[data-act=bEns]')),'fenêtre d\'achat : choix Enseignement');
     await page.click('[data-act=bEns][data-v="1"]');await page.waitForTimeout(200);await page.click('[data-act=dlgOk]');await page.waitForTimeout(300);
     ok(await E(page,()=>{const a=S.chars.kerian.achats.slice(-1)[0];return a&&a.ens===1&&a.cout===0;}),'achat avec enseignement −1 (Musique 1 : 1 XP → 0)');
+    await E(page,()=>{S.dlg={kind:'b',id:'kerian',key:'fut:Musique',from:1,nom:''};render();});await page.waitForTimeout(200);
+    ok(await E(page,()=>{const c=document.querySelector('.sheet .calc'),e=document.querySelector('[data-act=bEns]');return !c||!e?false:!!(c.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING);}),'enseignement sous le calcul, juste au-dessus des boutons');
+    console.log('Lot 6 bis');
+    ok(await E(page,()=>{fiSave(clone(S.fiches['f-nca']),true);const R=S.fiches['f-nec'].rangs;return R.map(r=>r.m+':'+(r.niv||'')).join(',')==='Magister Maximus:,Magister:4,Dominus:3,Adeptus:2,Discipulus:1';}),'art → organisation : rangs créés depuis les niveaux (rang propre gardé)');
+    ok(await E(page,()=>{const o=clone(S.fiches['f-nec']);o.rangs.find(r=>r.niv===2).m='Adepte';fiSave(o,true);return S.fiches['f-nca'].niv[1]==='Adepte';}),'organisation → art : rang renommé = niveau renommé');
+    ok(await E(page,()=>{fiSave(clone(S.fiches['f-dru']),true);const R=S.fiches['f-drs'].rangs;return R.length===4&&R[0].niv===4&&R[0].pre===7&&R[3].niv===1;}),'Druides : rangs existants reliés par leur nom');
+    t=await go(page,"S.view='univers';S.uni='org';S.fi='f-nec'");ok(/Dominus/.test(t),'organisation : rangs visibles');
+    t=await go(page,"S.view='univers';S.uni='pnj';S.fi=null;S.sel=null;S.pnF={}");
+    ok(await E(page,()=>{const b=[...document.querySelectorAll('.pnli')].find(x=>/Caléïs/.test(x.textContent));return b&&/Duc de France/.test(b.textContent)&&/Monarchie/.test(b.textContent)&&/France$/.test(b.querySelector('small').textContent.trim());}),'liste PNJ : race · titre · organisation (déduite du titre) · lieu parent');
+    ok(await E(page,()=>{S.pnF={orgs:'Monarchie'};render();return [...document.querySelectorAll('.pnli')].some(x=>/Caléïs/.test(x.textContent));}),'filtre Organisation : Monarchie trouvée par le titre');
+    await E(page,()=>{S.dlg=null;S.pnF={};render();});await page.waitForTimeout(150);
+    await page.hover('.pnli small[title]');await page.waitForTimeout(150);
+    ok(await E(page,()=>{const t=document.querySelector('.gatip');return t&&!t.hidden&&t.textContent.length>0;}),'infobulle aux couleurs de l\'appli');
     ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs.slice(0,3).join(' | '):''));
     await ctx.close();
   }catch(e){fails++;console.error(e);}
