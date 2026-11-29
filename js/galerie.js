@@ -6,9 +6,12 @@ const GA_ROLES={por:'Portrait',fm:'Forme masquée',fd:'Forme démasquée',pri:'I
 const GA_TOKRE=/@\[img:([^|\]]+)\|[^\]]*\]/g;
 /* Faux-Semblant : PJ toujours ; PNJ : race non humaine, sauf `fs:false` */
 /* Nature d'un PNJ fée : fs (Faux-Semblant, défaut), av (Avalonien ; ancien fs:false), inc (Inconnue) ; seuls les Faux-Semblants ont un masque */
-const gaNat=c=>!c||c.type==='PJ'?'fs':c.fs===false||c.fs==='av'?'av':c.fs==='inc'?'inc':'fs';
-const GA_NAT={fs:'Faux-Semblant',av:'Avalonien',inc:'Inconnue'};
-const gaFS=c=>!!c&&!!c.race&&c.race!==HUMAIN&&gaNat(c)==='fs';
+/* Lot 6 ter : natures modifiables (meta/listes.nat : [{id, nom, masque}]) ; fs = Faux-Semblant (par défaut, masque) */
+const GA_NAT0=[{id:'fs',nom:'Faux-Semblant',masque:true},{id:'av',nom:'Avalonien'},{id:'inc',nom:'Inconnue'}];
+let GA_NAT={fs:'Faux-Semblant',av:'Avalonien',inc:'Inconnue'},GA_MASK=new Set(['fs']);
+const gaNat=c=>!c||c.type==='PJ'?'fs':c.fs===false?'av':typeof c.fs==='string'&&GA_NAT[c.fs]?c.fs:'fs';
+const gaMasque=c=>GA_MASK.has(gaNat(c));
+const gaFS=c=>!!c&&!!c.race&&c.race!==HUMAIN&&gaMasque(c);
 const gaFee=c=>!!c&&!!c.race&&c.race!==HUMAIN;
 const gaFmToks=c=>{const t=((c&&c.por)||{}).fm||'',L=[];String(t).replace(GA_TOKRE,(m,k)=>{L.push(k);return m;});return L;};
 const gaHas=k=>!!k&&((S.ptr&&S.ptr[k])||(typeof FI_BIG!=='undefined'&&FI_BIG[k])||/^ill-txt-/.test(k));
@@ -50,7 +53,8 @@ function gaDel(cid,k){const c0=S.chars[cid];if(!c0||!gaCan(c0))return;let c=clon
   saveChar(c);fiBigDel(k);if(S.ptr&&S.ptr[k]){const m={...S.ptr};delete m[k];S.ptr=m;persistDel('portraits/'+k);S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});}}
 /* ---------- fenêtres ---------- */
 ['gaImg','gaPick'].forEach(k=>FI_DLG.add(k));
-function gaSheet(g){const c=S.chars[g.cid];if(!c)return null;
+function gaSheet(g){if(g.kind==='gaCadEd')return gaCadSheet(g); /* lot 6 ter */
+  const c=S.chars[g.cid];if(!c)return null;
   if(g.kind==='gaImg'){if(!gaKeys(c).includes(g.k))return null;const R=gaRolesOf(c);
     const opt=r=>{const on=gaRole(c,r)===g.k;return `<button type="button" class="garo${on?' on':''}" data-act="gaRole" data-r="${r}" aria-pressed="${on}"><span class="ck" aria-hidden="true">${on?'✓':''}</span><span class="tx"><b>${GA_ROLES[r]}</b><small>${r==='por'?"Vignette des listes, des cartes et de l'en-tête":r==='pri'?'Image affichée sur la fiche':'Image affichée en '+GA_ROLES[r].toLowerCase()}</small></span></button>`;};
     return fiShell(g,'Image',`<div class="blkhd" style="display:flex;align-items:center;gap:8px"><h2 style="flex:1;margin:0">Image</h2>${g.del?'':`<button type="button" class="ibtn sm del" data-act="gaDelAsk" aria-label="Supprimer l'image">${ICON.corbeille}</button>`}<button type="button" class="ibtn sm" data-act="closeSheet" aria-label="Fermer">✕</button></div>
@@ -60,8 +64,9 @@ function gaSheet(g){const c=S.chars[g.cid];if(!c)return null;
     return fiShell(g,'Choisir une image',`<div class="blkhd" style="display:flex;align-items:center"><h2 style="flex:1;margin:0">${esc(GA_ROLES[g.r])}</h2><button type="button" class="ibtn sm" data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="muted small">${esc(c.court||c.nom)} · choisis une image de la galerie</div>
       <div class="gagrid" style="margin-top:10px">${K.map(k=>`<button type="button" class="gat gapk" data-act="gaPickOk" data-k="${esc(k)}" aria-label="Choisir cette image"><img src="${gaSrc(k)||FI_PIX}" alt=""></button>`).join('')}<label class="gaadd"><b aria-hidden="true">+</b>Ajouter une image${gaAddIn(c,g.r)}</label></div>`);}
   return null;}
-function gaAct(a,d){const g=S.dlg;
-  if(a==='gaFs'){const c0=S.chars[d.id];if(!c0||!canEditC(c0)||c0.type!=='PNJ')return true;const c=clone(c0);if(d.v==='av'||d.v==='inc')c.fs=d.v;else delete c.fs;saveChar(c);render();return true;}
+function gaAct(a,d){if(/^gaCad/.test(a))return gaCadAct(a,d); /* lot 6 ter : recadrage */
+  const g=S.dlg;
+  if(a==='gaFs'){const c0=S.chars[d.id];if(!c0||!canEditC(c0)||c0.type!=='PNJ')return true;const c=clone(c0);if(d.v&&d.v!=='fs'&&GA_NAT[d.v])c.fs=d.v;else delete c.fs;saveChar(c);render();return true;}
   if(a==='gaView'){const k=d.k,c=S.chars[d.cid];const src=gaSrc(k);if(src)fiViewer(src,k,c?(c.court||c.nom):'');return true;}
   if(a==='gaImg'){const c=S.chars[d.cid];if(!gaCan(c))return true;fiOpenDlg({kind:'gaImg',cid:c.id,k:d.k});render();return true;}
   if(a==='gaPick'){const c=S.chars[d.cid];if(!gaCan(c))return true;fiOpenDlg({kind:'gaPick',cid:c.id,r:d.r});render();return true;}
@@ -109,17 +114,124 @@ const ensSeg=(v,act)=>`<div class="field"><span class="flab">Enseignement</span>
   document.addEventListener('pointerout',e=>{if(el&&(!e.relatedTarget||!el.contains(e.relatedTarget)))hide();},true);
   addEventListener('scroll',hide,true);document.addEventListener('pointerdown',hide,true);})();
 
-/* Lot 6 bis : rangs de l'organisation = niveaux de l'art obscur lié (champ org de l'art), dans les deux sens.
-   Rang lié : niv = 1..4 (Apprenti → Maître) ; les autres rangs (ex. Magister Maximus) restent propres à l'organisation. */
-function gaArtOrg(a){if(!a||a.genre!=='art'||!a.org)return null;const o=S.fiches[a.org];if(!o||o.genre!=='org')return null;
-  const R=clone(o.rangs||[]);let ch=false;
-  for(let k=4;k>=1;k--){const nm=aoNivName(a,k);let i=R.findIndex(r=>+r.niv===k);if(i<0){i=R.findIndex(r=>!r.niv&&nrm(r.m)===nrm(nm));if(i>=0){R[i].niv=k;ch=true;}}
-    if(i>=0){if(R[i].m!==nm){R[i].m=nm;ch=true;}continue;}
-    let pos=R.findIndex(r=>r.niv&&+r.niv<k);if(pos<0){let hi=-1;R.forEach((r,j)=>{if(r.niv&&+r.niv>k)hi=j;});pos=hi>=0?hi+1:R.length;}
-    R.splice(pos,0,{id:fiRid('r'),m:nm,niv:k});ch=true;}
-  if(!ch)return null;const n=clone(o);n.rangs=R;return n;}
-function gaOrgArt(o){if(!o||o.genre!=='org')return null;const a=fiAll().find(x=>x.genre==='art'&&x.org===o.id);if(!a)return null;
-  const N=[1,2,3,4].map(k=>((a.niv||[])[k-1]||'').trim());let ch=false;
-  for(const r of o.rangs||[]){const k=+r.niv;if(k>=1&&k<=4&&r.m&&aoNivName(a,k)!==r.m){N[k-1]=r.m;ch=true;}}
-  if(!ch)return null;const n=clone(a);n.niv=N;return n;}
+/* Lot 6 bis, revu au lot 6 ter : rangs de l'organisation = niveaux de l'art obscur lié (champ org de l'art), dans les deux sens.
+   Rang lié : niv = id du niveau (1-4 = ancien format → n1-n4) ; nl = délié (le rang et le niveau restent chacun de leur côté).
+   Nom, ordre, préparé (h) et prérequis (niveau attribué) suivent ; un niveau retiré d'un côté l'est de l'autre (refusé s'il est atteint). */
+const gaLvKey=v=>v==null||v===''?'':/^\d+$/.test(String(v))?'n'+v:String(v);
+/* Fusionne une liste modifiée sans les éléments préparés (joueur) avec la liste complète : les éléments préparés gardent leur place */
+function gaMergeHid(orig,ed,isH){const out=[],q=ed.slice();for(const o of orig){if(isH(o))out.push(o);else if(q.length)out.push(q.shift());}return out.concat(q);}
+/* Qui ou quoi a atteint un niveau (retrait refusé) */
+function aoLvUsed(f,L){const out=[];for(const c of Object.values(S.chars||{}))if(aoOwn(c,f.id)&&aoHas(c,f,L))out.push(fiCN(c));
+  const n=aoSorts(f).concat(aoRits(f)).filter(x=>(gaLvKey(x.niv)||'n1')===L.id).length;if(n)out.push(n+(n>1?' sorts ou rituels rangés à ce niveau':' sort ou rituel rangé à ce niveau'));
+  const o=ogOrgOfArt(f),r=o&&(o.rangs||[]).find(x=>gaLvKey(x.niv)===L.id);if(r)for(const m of ogMembers(o,true))if(m.rk&&m.rk.id===r.id)out.push(ogMN(m));
+  return [...new Set(out)];}
+function aoLvCheck(f,N,noRm){if(!N.length)return 'Il faut au moins un niveau.';let prev=0;
+  for(let i=0;i<N.length;i++){const L=N[i];if(L.mode==='attr')continue;const de=+L.de,a=+L.a;
+    if(!(de>=1)||!(a>=de))return `Niveau ${i+1} : tranche de rangs incomplète (de 1 au moins, « à » au moins égal à « de »).`;
+    if(de<=prev)return `Niveau ${i+1} : les tranches de compétence se suivent du plus bas au plus haut, sans se chevaucher.`;prev=a;}
+  const C=N.filter(L=>L.mode!=='attr');if(C.length){const mx=Math.max(...C.map(L=>+L.a)),over=Object.values(S.chars||{}).filter(c=>((aoOwn(c,f.id)||{}).cur||0)>mx);
+    if(over.length)return `Rang maximum ${mx} : ${over.map(fiCN).join(', ')} ${over.length>1?'ont':'a'} déjà un rang plus haut.`;}
+  if(!noRm)for(const L of aoLvs(f))if(!N.some(x=>x.id===L.id)){const u=aoLvUsed(f,L);if(u.length)return `« ${aoLvName(f,L)} » ne peut pas être retiré : ${u.join(', ')}.`;}
+  return '';}
+/* Art → organisation : un rang par niveau non délié, à sa place ; nom, préparé, prérequis ; rangs des niveaux retirés enlevés */
+function gaArtOrg(a){if(!a||a.genre!=='art'||!a.org||!aoComp(a))return null;const o=S.fiches[a.org];if(!o||o.genre!=='org')return null;
+  const LV=aoLvs(a),ix=id=>LV.findIndex(L=>L.id===id),R=clone(o.rangs||[]),old=stable(R);
+  for(const r of R)if(r.niv)r.niv=gaLvKey(r.niv);
+  for(let i=R.length-1;i>=0;i--){const r=R[i];if(!r.niv)continue;const L=LV[ix(r.niv)];if(!L){R.splice(i,1);continue;}if(L.nl){delete r.niv;r.nl=1;}}
+  for(let k=LV.length-1;k>=0;k--){const L=LV[k];if(L.nl)continue;const nm=aoLvName(a,L);let i=R.findIndex(r=>r.niv===L.id);
+    if(i<0){i=R.findIndex(r=>!r.niv&&!r.nl&&nrm(r.m)===nrm(nm));if(i>=0)R[i].niv=L.id;}
+    if(i<0){let pos=R.findIndex(r=>r.niv&&ix(r.niv)<k);if(pos<0){let hi=-1;R.forEach((r,j)=>{if(r.niv&&ix(r.niv)>k)hi=j;});pos=hi>=0?hi+1:R.length;}R.splice(pos,0,{id:fiRid('r'),m:nm,niv:L.id});i=pos;}
+    const r=R[i];r.m=nm;if(L.h)r.h=1;else delete r.h;if(L.mode==='attr'){if(+L.pre>0)r.pre=+L.pre;else delete r.pre;}}
+  const slots=R.map((r,i)=>r.niv?i:-1).filter(i=>i>=0),seq=slots.map(i=>R[i]).sort((x,y)=>ix(y.niv)-ix(x.niv));slots.forEach((s,j)=>{R[s]=seq[j];});
+  if(stable(R)===old)return null;const n=clone(o);n.rangs=R;return n;}
+/* Organisation → art : liste des rangs R (du plus haut au plus bas) appliquée aux niveaux ; renvoie {R, art (null si inchangé)} ou {err} */
+function gaRangsArt(o,art,R){let LV=clone(aoLvs(art));const before=stable(LV),O=o.rangs||[];
+  for(const r of R){const o0=O.find(y=>y.id===r.id),k0=o0&&o0.niv?gaLvKey(o0.niv):'';
+    if(k0&&!r.niv){r.nl=1;const L=LV.find(x=>x.id===k0);if(L)L.nl=1;}
+    if(r.niv&&r.niv!=='new'){delete r.nl;const L=LV.find(x=>x.id===r.niv);if(L)delete L.nl;else delete r.niv;}}
+  for(const o0 of O){if(!o0.niv||R.some(r=>r.id===o0.id))continue;const L=LV.find(x=>x.id===gaLvKey(o0.niv));if(!L||L.nl)continue;
+    const u=aoLvUsed(art,L);if(u.length)return {err:`« ${o0.m} » est un niveau de ${art.nom} (${aoLvName(art,L)}) : ${u.join(', ')}. Retrait impossible.`};LV=LV.filter(x=>x!==L);}
+  const NEW=[];for(const r of R)if(r.niv==='new'){const L={id:fiRid('nv-'),nom:r.m,com:'',mode:'attr'};if(+r.pre>0)L.pre=+r.pre;if(r.h)L.h=1;NEW.push([r,L]);r.niv=L.id;}
+  for(const r of R){if(!r.niv)continue;const L=LV.find(x=>x.id===r.niv);if(!L)continue;
+    if(!((L.nom||'').trim()===''&&nrm(r.m)===nrm(L.com||'')))L.nom=r.m;if(r.h)L.h=1;else delete L.h;if(L.mode==='attr'){if(+r.pre>0)L.pre=+r.pre;else delete L.pre;}}
+  {const lk=R.filter(r=>r.niv&&LV.some(L=>L.id===r.niv)).map(r=>r.niv).reverse(),slots=LV.map((L,i)=>lk.includes(L.id)?i:-1).filter(i=>i>=0),seq=lk.map(id=>LV.find(L=>L.id===id));slots.forEach((s,j)=>{LV[s]=seq[j];});}
+  /* nouveaux niveaux : juste au-dessus du niveau du rang lié qui les suit (plus bas), sinon juste en dessous de celui qui les précède */
+  for(let k=NEW.length-1;k>=0;k--){const [r,L]=NEW[k],i=R.indexOf(r);let pos=-1;
+    const at=j=>R[j].niv?LV.findIndex(x=>x.id===R[j].niv):-1;
+    for(let j=i+1;j<R.length&&pos<0;j++){const q=at(j);if(q>=0)pos=q+1;}
+    for(let j=i-1;j>=0&&pos<0;j--){const q=at(j);if(q>=0)pos=q;}
+    LV.splice(pos<0?LV.length:pos,0,L);}
+  const e=aoLvCheck(art,LV,true);if(e)return {err:e};
+  if(stable(LV)===before)return {R,art:null};const an=clone(art);an.niv=LV;return {R,art:an};}
+function gaOrgArt(o){if(!o||o.genre!=='org')return null;const a=ogArtAny(o);if(!a||!aoComp(a))return null;const r=gaRangsArt(o,a,clone(o.rangs||[]));return r&&r.art||null;}
+var GA_FS=fiSave; /* enregistrement sans synchronisation */
 {const _fs=fiSave;fiSave=function(f,quiet){_fs(f,quiet);try{const n=f&&(f.genre==='art'?gaArtOrg(S.fiches[f.id]):f.genre==='org'?gaOrgArt(S.fiches[f.id]):null);if(n){_fs(n,true);if(!quiet)render();}}catch(e){console.error(e);}};}
+
+/* Lot 6 ter : recadrage de l'image d'en-tête (fiches, journaux et quêtes) : point central x, y (%) et zoom z ; l'image d'origine reste intacte */
+const cadOk=c=>!!c&&(+c.z>1||+c.x!==50||+c.y!==50);
+const cadSt=c=>cadOk(c)?` style="object-position:${+c.x}% ${+c.y}%;transform:scale(${Math.max(1,+c.z||1)});transform-origin:${+c.x}% ${+c.y}%"`:'';
+function cadDoc(k,id){return k==='jr'?(S.jour||{})[id]:S.fiches[id];}
+const cadCan=(k,d)=>!!d&&!S.visit&&(k==='jr'?jrCanEd(d):fiCanEd(d));
+const cadSrc=(k,id)=>k==='jr'?(S.ptr&&S.ptr['ill-jr-'+id]):illOf('fiche',id);
+const cadBtn=(k,id)=>`<button type="button" class="cadbtn" data-act="gaCad" data-k="${k}" data-id="${esc(id)}" aria-label="Recadrer l'image" title="Recadrer l'image"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>Recadrer</span></button>`;
+FI_DLG.add('gaCadEd');
+function gaCadSheet(g){const d=cadDoc(g.k,g.id),src=cadSrc(g.k,g.id);if(!d||!src||!cadCan(g.k,d))return null;const c={x:g.x,y:g.y,z:g.z};
+  return fiShell(g,'Recadrer',`<div class="shd"><h2>Recadrer l'image</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="muted small">${esc(d.nom||'')} · glisse l'image pour la déplacer ; zoom avec le curseur ou la molette</div>
+    <div class="cadfr${g.k==='jr'?' jr':''}" id="cadFr"><img src="${src}" alt="" draggable="false" style="object-position:${c.x}% ${c.y}%;transform:scale(${c.z});transform-origin:${c.x}% ${c.y}%"></div>
+    <label class="cadz"><span>Zoom</span><input type="range" id="cadZ" min="1" max="4" step="0.05" value="${c.z}" aria-label="Zoom"></label>
+    <div class="muted small">L'image d'origine n'est pas modifiée ; seul le cadrage est enregistré. Sur téléphone, le cadre est plus haut : le point central reste au centre.</div>
+    <div class="actions" style="margin-top:10px"><button class="btn ghost" style="margin-right:auto" data-act="gaCadDef">Par défaut</button><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="gaCadOk">Enregistrer</button></div>`);}
+function gaCadAct(a,d){const g=S.dlg;
+  if(a==='gaCad'){const x=cadDoc(d.k,d.id);if(!cadCan(d.k,x))return true;const c=x.cad||{};fiOpenDlg({kind:'gaCadEd',k:d.k,id:d.id,x:c.x!=null?+c.x:50,y:c.y!=null?+c.y:50,z:+c.z>1?+c.z:1});render();return true;}
+  if(!g||g.kind!=='gaCadEd')return true;
+  if(a==='gaCadDef'){g.x=50;g.y=50;g.z=1;S._fiRedraw=true;render();return true;}
+  if(a==='gaCadOk'){const x=cadDoc(g.k,g.id);if(!cadCan(g.k,x))return true;const n=clone(x),c={x:Math.round(g.x*10)/10,y:Math.round(g.y*10)/10,z:Math.round(g.z*100)/100};
+    if(cadOk(c))n.cad=c;else delete n.cad;S.dlg=null;if(g.k==='jr')jrSave(n);else fiSave(n);toast('Cadrage enregistré');return true;}
+  return true;}
+/* Glisser et zoomer dans le cadre (sans redessiner la fenêtre) */
+(function(){if(typeof document==='undefined')return;let drag=null;
+  const paint=()=>{const g=S.dlg,fr=document.getElementById('cadFr');if(!g||!fr)return;const im=fr.querySelector('img');im.style.objectPosition=`${g.x}% ${g.y}%`;im.style.transformOrigin=`${g.x}% ${g.y}%`;im.style.transform=`scale(${g.z})`;const z=document.getElementById('cadZ');if(z&&+z.value!==g.z)z.value=g.z;};
+  document.addEventListener('pointerdown',e=>{const fr=e.target.closest&&e.target.closest('#cadFr');if(!fr||!S.dlg||S.dlg.kind!=='gaCadEd')return;e.preventDefault();fr.setPointerCapture&&fr.setPointerCapture(e.pointerId);drag={x0:e.clientX,y0:e.clientY,gx:S.dlg.x,gy:S.dlg.y,w:fr.clientWidth,h:fr.clientHeight};});
+  document.addEventListener('pointermove',e=>{if(!drag||!S.dlg||S.dlg.kind!=='gaCadEd')return;const g=S.dlg,k=100/Math.max(1,g.z);
+    g.x=Math.max(0,Math.min(100,drag.gx-(e.clientX-drag.x0)/drag.w*k*1.5));g.y=Math.max(0,Math.min(100,drag.gy-(e.clientY-drag.y0)/drag.h*k*1.5));paint();});
+  document.addEventListener('pointerup',()=>{drag=null;});document.addEventListener('pointercancel',()=>{drag=null;});
+  document.addEventListener('input',e=>{if(e.target&&e.target.id==='cadZ'&&S.dlg&&S.dlg.kind==='gaCadEd'){S.dlg.z=+e.target.value||1;paint();}});
+  document.addEventListener('wheel',e=>{const fr=e.target.closest&&e.target.closest('#cadFr');if(!fr||!S.dlg||S.dlg.kind!=='gaCadEd')return;e.preventDefault();const g=S.dlg;g.z=Math.max(1,Math.min(4,Math.round((g.z-e.deltaY*0.002)*100)/100));paint();},{passive:false});})();
+
+/* Lot 6 ter : listes de l'appli modifiables (meta/listes) : tailles des races [{nom, mod}], natures des fées [{id, nom, masque}],
+   catégories d'objet [{id, nom, rem}] (rem = rangé dans les possessions notables). Absent = valeurs de départ. Gestion, mode édition. */
+const OBJ_CAT0=[{id:'cour',nom:'Courant'},{id:'rem',nom:'Remarquable',rem:true}];
+let OBJ_CAT=OBJ_CAT0;
+const objCatOf=id=>OBJ_CAT.find(x=>x.id===id)||null;
+const objCatNom=id=>{const x=objCatOf(id);return x?x.nom:id==='rem'?'Remarquable':id==='cour'?'Courant':String(id||'');};
+const objCatRem=id=>{const x=objCatOf(id);return x?!!x.rem:id==='rem';};
+const lsTai=()=>(S.listes&&Array.isArray(S.listes.tai)?S.listes.tai:TAI_L0.map(([nom,mod])=>({nom,mod})));
+const lsNat=()=>(S.listes&&Array.isArray(S.listes.nat)?S.listes.nat:GA_NAT0);
+const lsCat=()=>(S.listes&&Array.isArray(S.listes.cat)?S.listes.cat:OBJ_CAT0);
+function listesApply(x){S.listes=x||null;TAI_L=lsTai().map(t=>[t.nom,+t.mod||0]);
+  const N=lsNat();GA_NAT=Object.fromEntries(N.map(n=>[n.id,n.nom]));if(!GA_NAT.fs)GA_NAT.fs='Faux-Semblant';GA_MASK=new Set(N.filter(n=>n.masque).map(n=>n.id));if(!N.some(n=>n.id==='fs'))GA_MASK.add('fs');
+  OBJ_CAT=lsCat();}
+const lsUseTai=nm=>Object.values(S.races||{}).filter(r=>r&&r.por&&nrm(r.por.tai||'')===nrm(nm)).length;
+const lsUseNat=id=>Object.values(S.chars||{}).filter(c=>c.type==='PNJ'&&gaNat(c)===id&&gaFee(c)).length;
+const lsUseCat=id=>fiAll().filter(f=>f.genre==='objet'&&f.cat===id).length;
+function lsView(){const E=canEdit(),dis=E?'':' disabled';if(!S.lsPd)S.lsPd={tai:clone(lsTai()).map(t=>({...t,_o:t.nom})),nat:clone(lsNat()),cat:clone(lsCat())};const P=S.lsPd;
+  const inp=(k,i,f,v,ph,ty)=>`<input type="${ty||'text'}" data-ls="${k}|${i}|${f}" value="${esc(v==null?'':String(v))}" placeholder="${esc(ph)}" aria-label="${esc(ph)}"${ty==='number'?' style="width:72px" inputmode="numeric"':''}${dis}>`;
+  const chk=(k,i,f,v,lab)=>`<label class="chk small"><input type="checkbox" data-ls="${k}|${i}|${f}"${v?' checked':''}${dis}> ${lab}</label>`;
+  const del=(k,i,n,lock)=>E?(n||lock?`<span class="muted small">${lock||n+' utilisation'+(n>1?'s':'')}</span>`:`<button type="button" class="ibtn" data-act="lsX" data-k="${k}" data-i="${i}" aria-label="Retirer">✕</button>`):'';
+  const sec=(t,k,rows,help)=>`<div class="card"><h3 class="rs" style="margin-top:0">${t} <span class="muted small">${P[k].length}</span></h3>${rows}${E?`<div class="radd"><button class="btn" data-act="lsAdd" data-k="${k}">+ Ajouter</button></div>`:''}<div class="muted small" style="margin-top:6px">${help}</div></div>`;
+  let h=sec('Tailles des races','tai',P.tai.map((t,i)=>`<div class="filvr lsr">${inp('tai',i,'nom',t.nom,'Nom')}${inp('tai',i,'mod',t.mod,'Modificateur','number')}${del('tai',i,t._o?lsUseTai(t._o):0)}</div>`).join(''),'Modificateur en Esquive (forme démasquée) et au SD des tirs qui visent. Renommer une taille met à jour les races qui l\'utilisent.');
+  h+=sec('Natures des fées (PNJ)','nat',P.nat.map((n,i)=>`<div class="filvr lsr">${inp('nat',i,'nom',n.nom,'Nom')}${chk('nat',i,'masque',n.masque||n.id==='fs','a un masque')}${del('nat',i,n.id?lsUseNat(n.id):0,n.id==='fs'?'par défaut':'')}</div>`).join(''),'Seules les natures « a un masque » ont une forme masquée et une identité masquée.');
+  h+=sec('Catégories d\'objet','cat',P.cat.map((c,i)=>`<div class="filvr lsr">${inp('cat',i,'nom',c.nom,'Nom')}${chk('cat',i,'rem',c.rem,'possession notable')}${del('cat',i,c.id?lsUseCat(c.id):0)}</div>`).join(''),'Range l\'objet dans les possessions courantes ou notables de son détenteur.');
+  if(E)h+=`${P.err?`<div class="pinerr" role="alert">${esc(P.err)}</div>`:''}<div class="actions"><button class="btn ghost" data-act="lsReset">Annuler</button><button class="btn pri" data-act="lsSave">Enregistrer</button></div>`;
+  return h;}
+function lsAct(a,d){if(!canEdit())return true;if(a==='lsReset'){S.lsPd=null;render();return true;}const P=S.lsPd;if(!P)return true;
+  if(a==='lsAdd'){const k=d.k;if(k==='tai')P.tai.push({nom:'',mod:0});else P[k].push({id:fiRid(k==='nat'?'na-':'oc-'),nom:''});P.err='';render();return true;}
+  if(a==='lsX'){P[d.k].splice(+d.i,1);render();return true;}
+  if(a==='lsSave'){const T=P.tai.map(t=>({nom:(t.nom||'').trim(),mod:Math.round(+t.mod||0),_o:t._o})).filter(t=>t.nom),N=P.nat.map(n=>({id:n.id,nom:(n.nom||'').trim(),...(n.masque||n.id==='fs'?{masque:true}:{})})).filter(n=>n.nom),C=P.cat.map(c=>({id:c.id,nom:(c.nom||'').trim(),...(c.rem?{rem:true}:{})})).filter(c=>c.nom);
+    for(const L of [T,N,C])if(new Set(L.map(x=>nrm(x.nom))).size<L.length){P.err='Deux valeurs d\'une même liste portent le même nom.';render();return true;}
+    if(!N.some(n=>n.id==='fs')){P.err='La nature Faux-Semblant (par défaut) ne peut pas être retirée.';render();return true;}
+    const ren=T.filter(t=>t._o&&nrm(t._o)!==nrm(t.nom));if(ren.length){const m={...S.races};let ch=false;for(const [id,r] of Object.entries(m)){const x=r&&r.por&&ren.find(t=>nrm(t._o)===nrm(r.por.tai||''));if(x){m[id]={...r,por:{...r.por,tai:x.nom}};ch=true;}}if(ch){S.races=m;persist('meta/races',{byId:m});}}
+    const doc={tai:T.map(({nom,mod})=>({nom,mod})),nat:N,cat:C};persist('meta/listes',doc);listesApply(doc);S.lsPd=null;render();toast('Enregistré');return true;}
+  return true;}
+document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.ls===undefined||!S.lsPd)return;const [k,i,f]=t.dataset.ls.split('|'),x=S.lsPd[k]&&S.lsPd[k][+i];if(x)x[f]=t.type==='checkbox'?t.checked:t.value;});
+document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.ls!==undefined&&t.type==='checkbox'&&S.lsPd){const [k,i,f]=t.dataset.ls.split('|'),x=S.lsPd[k]&&S.lsPd[k][+i];if(x)x[f]=t.checked;}});

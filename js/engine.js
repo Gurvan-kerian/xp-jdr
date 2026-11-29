@@ -20,14 +20,16 @@ function ref(c,key){
   if(k==='comp'){for(const p of c.profils||[])for(const x of p.comps||[])if(x.nom===n)return{kind:'comp',nom:n,o:x,max:maxFor(c,'comp',n,x)};return null;}
   if(k==='fut'){const x=(c.futiles||[]).find(f=>f.nom===n);return x?{kind:'fut',nom:n,o:x,max:maxFor(c,'fut',n,x)}:null;}
   if(k==='prof'){const x=(c.profils||[]).find(f=>f.nom===n);return x?{kind:'prof',nom:n,o:x,max:maxFor(c,'prof',n,x)}:null;}
-  if(k==='art'){const o=c.arts&&c.arts[n],f=typeof S!=='undefined'&&S.fiches&&S.fiches[n];return o&&f?{kind:'art',nom:f.nom,o,max:+f.max||7}:null;} /* arts obscurs */
+  if(k==='art'){const o=c.arts&&c.arts[n],f=typeof S!=='undefined'&&S.fiches&&S.fiches[n];return o&&f?{kind:'art',nom:f.nom,o,max:typeof aoMax==='function'?aoMax(f):(+f.max||7)}:null;} /* arts obscurs ; lot 6 ter : fin de la dernière tranche */
   return null;
 }
 function lv(c,key){const r=ref(c,key);return r?(r.o.cur||0):0;}
 function tricherie(c){return Math.floor((lv(c,'feerie')+lv(c,'masque'))/2);}
 /* Lot 6 : taille de la race (onglet Portrait de la race) : Esquive et SD des tirs en forme démasquée */
-const TAI_L=[['Petite',1],['Moyenne',0],['Grande',-1],['Très grande',-2]];
-function taiMod(t){const v=String(t||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(!v)return 0;if(/^tres grande/.test(v))return -2;if(/^grande/.test(v))return -1;if(/^petite/.test(v))return 1;return 0;}
+const TAI_L0=[['Petite',1],['Moyenne',0],['Grande',-1],['Très grande',-2]];
+let TAI_L=TAI_L0; /* lot 6 ter : liste modifiable (meta/listes.tai) */
+function taiMod(t){const n=x=>String(x||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),v=n(t);if(!v)return 0;let best=null;
+  for(const [nm,m] of TAI_L){const k=n(nm);if(k&&(v===k||v.startsWith(k+' '))&&(!best||k.length>best[0].length))best=[k,+m||0];}return best?best[1]:0;} /* lot 6 ter : d'après la liste des tailles */
 function taiOf(c){if(!c||!c.race||!S.creatures||!S.races)return '';const cr=S.creatures.find(x=>raceRec(x).sing===c.race);const p=cr&&S.races[cr.id]&&S.races[cr.id].por;return (p&&p.tai)||'';}
 function derivedBase(c,forme){
   const A=n=>lv(c,'carac:'+n)+fxSum(c,'car:'+n,forme)[0]+(forme==='d'&&isAcc(c,'carac:'+n)?1:0);
@@ -399,7 +401,7 @@ const PARAM_DEF={
  paliers:[['p1feerie','Profond : Féerie',7],['p1carac','Profond : une caractéristique à',6],['p1comp','Profond : une compétence à',6],['p1atout','Profond : atouts féeriques',4],['p2feerie','Légendaire : Féerie',8],['p2carac','Légendaire : une caractéristique à',7],['p2comp','Légendaire : une compétence à',7],['p2atout','Légendaire : atouts féeriques',5],['palierMax','Seuil des compétences comptées (niveau maximum d\'au moins)',7]],
  creation:[['carLib','Points libres au-dessus des minima',10],['carMax','Plafond des caractéristiques à la création',5],['feStart','Féerie de départ',3],['maStart','Masque de départ',4],['atStart','Atouts féeriques de départ',2],['profMaj','Rang du profil majeur',2],['profMin','Rang du profil mineur',1],['predBonus','Bonus de prédilection',2],['ptsUtil','Points de compétences utiles',15],['ptsFut','Points de compétences futiles',10],['compMaxN','Plafond des compétences',4],['compMaxP','Plafond des compétences de prédilection',5],['ptsSpec','Spécialité',1],['ptsMM','Mauvaise main',2],['espSeuil','Esprit au-dessus de',3],['ctcSeuil','Prestance et Entregent au-dessus de',3],['langCult','Langues offertes par rang de Culture',1],['ppMaj','Bonus de PP du profil majeur',8],['ppMin','Bonus de PP du profil mineur',4],['trPJ','Traits d\'un PJ',4],['trFeal','Traits d\'un féal',2],['xpStart','XP de départ',0]],
  feal:[['fealC3','Caractéristiques à 3',4],['fealC2','Caractéristiques à 2',4],['fealProf','Points de profils',5],['fealProfMax','Maximum par profil à la création',3]],
- arts:[['aoSort','Arts obscurs · coût d\'un sort (XP)',5],['aoMax','Arts obscurs · rang maximum',7],['aoReq','Arts obscurs · sorts requis pour monter (rangs 3, 5, 7)',2]],
+ arts:[['aoSort','Arts obscurs · coût d\'un sort (XP)',5],['aoMax','Arts obscurs · rang maximum (arts aux 4 niveaux d\'origine)',7],['aoReq','Arts obscurs · sorts requis pour monter (rangs 3, 5, 7)',2]],
  fief:[['fgCc','Caractéristique du fief · XP par score visé',4],['fgCr','Ressource du fief · XP',16]],
  table:[['creXP','XP de groupe par fiche de race complète',1],['secTitre','Secret : titre',1],['secVM','Secret : vérité majeure',3],['secVmin','Secret : vérité mineure',2],['secH','Secret : indice',1],['secBonus','Secret : bonus du secret complété',4]]};
 const PNJ_DEF=[{nom:'Larbin',car:20,prof:5}];

@@ -139,9 +139,9 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
     await E(page,()=>{S.dlg={kind:'b',id:'kerian',key:'fut:Musique',from:1,nom:''};render();});await page.waitForTimeout(200);
     ok(await E(page,()=>{const c=document.querySelector('.sheet .calc'),e=document.querySelector('[data-act=bEns]');return !c||!e?false:!!(c.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING);}),'enseignement sous le calcul, juste au-dessus des boutons');
     console.log('Lot 6 bis');
-    ok(await E(page,()=>{fiSave(clone(S.fiches['f-nca']),true);const R=S.fiches['f-nec'].rangs;return R.map(r=>r.m+':'+(r.niv||'')).join(',')==='Magister Maximus:,Magister:4,Dominus:3,Adeptus:2,Discipulus:1';}),'art → organisation : rangs créés depuis les niveaux (rang propre gardé)');
-    ok(await E(page,()=>{const o=clone(S.fiches['f-nec']);o.rangs.find(r=>r.niv===2).m='Adepte';fiSave(o,true);return S.fiches['f-nca'].niv[1]==='Adepte';}),'organisation → art : rang renommé = niveau renommé');
-    ok(await E(page,()=>{fiSave(clone(S.fiches['f-dru']),true);const R=S.fiches['f-drs'].rangs;return R.length===4&&R[0].niv===4&&R[0].pre===7&&R[3].niv===1;}),'Druides : rangs existants reliés par leur nom');
+    ok(await E(page,()=>{fiSave(clone(S.fiches['f-nca']),true);const R=S.fiches['f-nec'].rangs;return R.map(r=>r.m+':'+(r.niv||'')).join(',')==='Magister Maximus:,Magister:n4,Dominus:n3,Adeptus:n2,Discipulus:n1';}),'art → organisation : rangs créés depuis les niveaux (rang propre gardé)');
+    ok(await E(page,()=>{const o=clone(S.fiches['f-nec']);o.rangs.find(r=>r.niv==='n2').m='Adepte';fiSave(o,true);return aoLvs(S.fiches['f-nca'])[1].nom==='Adepte';}),'organisation → art : rang renommé = niveau renommé');
+    ok(await E(page,()=>{fiSave(clone(S.fiches['f-dru']),true);const R=S.fiches['f-drs'].rangs;return R.length===4&&R[0].niv==='n4'&&R[0].pre===7&&R[3].niv==='n1';}),'Druides : rangs existants reliés par leur nom');
     t=await go(page,"S.view='univers';S.uni='org';S.fi='f-nec'");ok(/Dominus/.test(t),'organisation : rangs visibles');
     t=await go(page,"S.view='univers';S.uni='pnj';S.fi=null;S.sel=null;S.pnF={}");
     ok(await E(page,()=>{const b=[...document.querySelectorAll('.pnli')].find(x=>/Caléïs/.test(x.textContent));return b&&/Duc de France/.test(b.textContent)&&/Monarchie/.test(b.textContent)&&/France$/.test(b.querySelector('small').textContent.trim());}),'liste PNJ : race · titre · organisation (déduite du titre) · lieu parent');
