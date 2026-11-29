@@ -25,13 +25,18 @@ function ref(c,key){
 }
 function lv(c,key){const r=ref(c,key);return r?(r.o.cur||0):0;}
 function tricherie(c){return Math.floor((lv(c,'feerie')+lv(c,'masque'))/2);}
+/* Lot 6 : taille de la race (onglet Portrait de la race) : Esquive et SD des tirs en forme démasquée */
+const TAI_L=[['Petite',1],['Moyenne',0],['Grande',-1],['Très grande',-2]];
+function taiMod(t){const v=String(t||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(!v)return 0;if(/^tres grande/.test(v))return -2;if(/^grande/.test(v))return -1;if(/^petite/.test(v))return 1;return 0;}
+function taiOf(c){if(!c||!c.race||!S.creatures||!S.races)return '';const cr=S.creatures.find(x=>raceRec(x).sing===c.race);const p=cr&&S.races[cr.id]&&S.races[cr.id].por;return (p&&p.tai)||'';}
 function derivedBase(c,forme){
   const A=n=>lv(c,'carac:'+n)+fxSum(c,'car:'+n,forme)[0]+(forme==='d'&&isAcc(c,'carac:'+n)?1:0);
   /* Règle fixe : la Constitution accrue compte pour les PdV sous les deux formes (les jets suivent la forme) */
   const pdv=()=>9+(A('Constitution')+(forme!=='d'&&isAcc(c,'carac:Constitution')?1:0))*3;
-  if(c.type==='PNJ'){const P=n=>lv(c,'prof:'+n);return [['PdV',pdv()],['Esquive',5+A('Agilité')+P('Aventurier')],['Parade',5+A('Agilité')+P('Combattant')],['Résistance physique',5+A('Constitution')+P('Aventurier')],['Résistance psychique',5+A('Esprit')+P('Erudit')],['Initiative',P('Combattant')+Math.max(A('Sang Froid'),A('Perception'))],['Base mêlée',A('Agilité')+P('Combattant')],['Base tir',A('Précision')+P('Combattant')]];}
+  if(c.type==='PNJ'){const P=n=>lv(c,'prof:'+n);const tm=forme==='d'?taiMod(taiOf(c)):0;return [['PdV',pdv()],['Esquive',5+A('Agilité')+P('Aventurier')+tm],['Parade',5+A('Agilité')+P('Combattant')],['Résistance physique',5+A('Constitution')+P('Aventurier')],['Résistance psychique',5+A('Esprit')+P('Erudit')],['Initiative',P('Combattant')+Math.max(A('Sang Froid'),A('Perception'))],['Base mêlée',A('Agilité')+P('Combattant')],['Base tir',A('Précision')+P('Combattant')]];}
   const C=n=>lv(c,'comp:'+n)+fxSum(c,'comp:'+n,forme)[0],mb=Math.max(0,lv(c,'masque')-5);
-  return [['PdV',pdv()],['Esquive',5+A('Agilité')+C('Mouvement')],['Parade',5+A('Agilité')+C('Mêlée')],['Résistance physique',5+A('Constitution')+C('Ressort')+mb],['Résistance psychique',5+A('Esprit')+C('Fortitude')+mb],['Initiative',C('Art de la guerre')+Math.max(A('Sang Froid'),A('Perception'))],['Base mêlée',A('Agilité')+C('Mêlée')],['Base tir',A('Précision')+C('Tir')]];
+  const tm=forme==='d'?taiMod(taiOf(c)):0;
+  return [['PdV',pdv()],['Esquive',5+A('Agilité')+C('Mouvement')+tm],['Parade',5+A('Agilité')+C('Mêlée')],['Résistance physique',5+A('Constitution')+C('Ressort')+mb],['Résistance psychique',5+A('Esprit')+C('Fortitude')+mb],['Initiative',C('Art de la guerre')+Math.max(A('Sang Froid'),A('Perception'))],['Base mêlée',A('Agilité')+C('Mêlée')],['Base tir',A('Précision')+C('Tir')]];
 }
 /* Lot 2 : détail du calcul d'une valeur dérivée (infobulle de la fiche complète) */
 const CAR_AB={'Agilité':'AGI','Constitution':'CON','Esprit':'ESP','Sang Froid':'SAN','Perception':'PER','Précision':'PRÉC','Force':'FOR','Présence':'PRES'};
@@ -43,7 +48,7 @@ function derFormula(c,forme,n){
   const ini=()=>{const s=A('Sang Froid'),p=A('Perception');return s>=p?a('Sang Froid'):a('Perception');};
   let t;
   if(n==='PdV'){const acc=isAcc(c,'carac:Constitution');t=['9',`${CAR_AB.Constitution} (${A('Constitution')+(forme!=='d'&&acc?1:0)}) × 3`];}
-  else if(n==='Esquive')t=['5',a('Agilité'),k(pnj?'Aventurier':'Mouvement')];
+  else if(n==='Esquive'){const tm=forme==='d'?taiMod(taiOf(c)):0;t=['5',a('Agilité'),k(pnj?'Aventurier':'Mouvement'),...(tm?[`Taille (${tm>0?'+':''}${tm})`]:[])];}
   else if(n==='Parade')t=['5',a('Agilité'),k(pnj?'Combattant':'Mêlée')];
   else if(n==='Résistance physique')t=['5',a('Constitution'),k(pnj?'Aventurier':'Ressort'),...mT];
   else if(n==='Résistance psychique')t=['5',a('Esprit'),k(pnj?'Erudit':'Fortitude'),...mT];
@@ -246,10 +251,10 @@ const ppFmt=v=>String(v).replace('.',',');
 const NOMRE=/^\s*(atouts?\s+f[ée]eriques?|sp[ée]cialit[ée]s?)\s*\((.+)\)\s*$/i;
 function nameList(c,kind){const out=[];for(const a of c.achats||[]){const m=NOMRE.exec(a.label||'');if(!m)continue;const k=/^atout/i.test(m[1])?'atout':'spec';const n=m[2].trim();if(k!==kind||/^\d+\s*(→|->)\s*\d+$/.test(n))continue;out.push(n);}return out.concat((c.noms&&c.noms[kind])||[]);}
 function normNoms(c){for(const k of ['atout','spec']){if(c[k]){const n=nameList(c,k).length;if((c[k].cur||0)<n)c[k].cur=n;}}return migrateAtouts(migrateSpecs(c));}
-function buy(c,key,to,today,nom){
-  const n=clone(c),r=ref(n,key),from=r.o.cur||0,cost=cum(r.kind,from,to);r.o.cur=to;
+function buy(c,key,to,today,nom,ens){
+  const n=clone(c),r=ref(n,key),from=r.o.cur||0;ens=+ens||0;const cost=Math.max(0,cum(r.kind,from,to)-ens);r.o.cur=to; /* lot 6 : enseignement (−1 / −2, 0 au minimum) */
   const label=nom?(r.kind==='atout'?`Atout féerique (${nom})`:`Spécialité (${nom})`):(r.kind==='atout'||r.kind==='spec')?`${r.nom} (${from}→${to})`:`${r.nom} ${to}`;
-  const aid='a'+Date.now().toString(36)+Math.floor(Math.random()*1e3);n.achats=n.achats||[];n.achats.push({id:aid,date:today,label,cout:cost,key,from,to});
+  const aid='a'+Date.now().toString(36)+Math.floor(Math.random()*1e3);n.achats=n.achats||[];n.achats.push({id:aid,date:today,label:label+(ens?' · enseignement −'+ens:''),cout:cost,key,from,to,...(ens?{ens}:{})});
   if(nom&&r.kind==='spec')n.specs=[...specsOf(n),{nom,cible:null,achat:aid}];
   if(nom&&r.kind==='atout'&&n.type==='PJ'){const nm=isTyp(nom)?TYP:nom,e={nom:nm,achat:aid};if(nm===TYP)grantTyp(n,e);n.atouts=[...atoutsOf(n),e];}
   if(n.plan&&n.plan[key]!==undefined&&n.plan[key]<=to)delete n.plan[key];

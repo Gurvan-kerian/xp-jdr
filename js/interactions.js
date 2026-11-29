@@ -203,7 +203,8 @@ document.addEventListener('click',ev=>{
   else if(a==='nameAdd'){const k=S.nameForm.kind,nom=S.nameForm.nom.trim(),c0=S.chars[S.sel];if(!k||!nom||!c0)return;const c=clone(c0);if(k==='atout'&&c.atout.max!=null&&(c.atout.cur||0)>=c.atout.max)return;c.noms=c.noms||{atout:[],spec:[]};c.noms[k]=c.noms[k]||[];c.noms[k].push(nom);c[k].cur=(c[k].cur||0)+1;S.nameForm.nom='';saveChar(c);return;}
   else if(a==='nameDel'){const c=clone(S.chars[S.sel]),k=d.kind;if(!c.noms||!c.noms[k])return;c.noms[k].splice(+d.i,1);c[k].cur=Math.max(0,(c[k].cur||0)-1);saveChar(c);return;}
   else if(a==='heart'){const c=clone(S.chars[S.sel]),r=ref(c,d.key);if(!r)return;const cu=r.o.cur||0;c.plan=c.plan||{};if((c.plan[d.key]||0)>cu)delete c.plan[d.key];else if(r.max==null||cu<r.max)c.plan[d.key]=cu+1;saveChar(c);return;}
-  else if(a==='quick'){const c=S.chars[S.sel],r=c&&ref(c,d.key);if(!r)return;const cu=r.o.cur||0;if(r.max!=null&&cu>=r.max)return;if(r.kind==='art'&&aoGate(c,d.key,cu+1))return;if(lvlCost(r.kind,cu+1)>summary(c,S.events).dispo)return;S.dlg={kind:'b',id:c.id,key:d.key,from:cu,nom:''};}
+  else if(a==='bEns'){if(S.dlg&&S.dlg.kind==='b')S.dlg.ens=+d.v||0;} /* lot 6 : enseignement */
+  else if(a==='quick'){const c=S.chars[S.sel],r=c&&ref(c,d.key);if(!r)return;const cu=r.o.cur||0;if(r.max!=null&&cu>=r.max)return;if(r.kind==='art'&&aoGate(c,d.key,cu+1))return;if(lvlCost(r.kind,cu+1)-(ENS_KINDS.has(r.kind)?2:0)>summary(c,S.events).dispo)return;S.dlg={kind:'b',id:c.id,key:d.key,from:cu,nom:''};}
   else if(a==='undoLvl'){const u=undoLevel(cur(),S.sheet.key);S.sheet=null;if(u)saveChar(u.c);return;}
   else if(a==='step'){S.sheet.to+= +d.d;}
   else if(a==='specToggle'){S.specOpen=S.specOpen||{};const k=S.sel+'|'+d.key;S.specOpen[k]=!S.specOpen[k];}
@@ -276,7 +277,7 @@ document.addEventListener('click',ev=>{
   else if(a==='ptrSave'){const g=S.dlg,im=window._ptrImg;if(!g||!im)return;const s2=g.base*g.z,cv=document.createElement('canvas');cv.width=cv.height=256;
     const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,256,256);cx.drawImage(im,(20-g.x)/s2,(20-g.y)/s2,220/s2,220/s2,0,0,256,256);
     let q=.82,data=cv.toDataURL('image/jpeg',q);while(data.length>60000&&q>.4){q-=.1;data=cv.toDataURL('image/jpeg',q);}
-    fiBigSave(g.cid,im);S.ptr={...(S.ptr||{}),[g.cid]:data};S.dlg=g.back||null;window._ptrImg=null;persist('portraits/'+g.cid,{img:data,t:Date.now()});S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});render();return;}
+    fiBigSave(g.cid,im);S.ptr={...(S.ptr||{}),[g.cid]:data};S.dlg=g.back||null;window._ptrImg=null;persist('portraits/'+g.cid,{img:data,t:Date.now()});S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});if(typeof gaAfterPtr==='function'){if(g.then)gaAfterPtr(g);else if(S.chars[g.cid])gaPtrPortrait(g.cid);}render();return;} /* lot 6 : galerie */
   else if(a==='ptrDel'){if(!S.ptr||!S.ptr[d.id])return;fiBigDel(d.id);const m={...S.ptr};delete m[d.id];S.ptr=m;persistDel('portraits/'+d.id);S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});}
   else if(a==='atBuy'||a==='atBuyO'){const c0=S.chars[S.sel];if(!c0)return;let nom=a==='atBuy'?d.nom:((S.spOther||{})[c0.id+'|atout']||'').trim();if(!nom)return;if(isTyp(nom))nom=TYP;
     if(atoutsOf(c0).some(x=>nrmA(x.nom)===nrmA(nom)))return;let c;
@@ -371,7 +372,7 @@ document.addEventListener('click',ev=>{
       if(g.nom==='Domaine'){A.label='Dépense · Fief (transfert)';A.dom=true;const fx=typeof fgDefOf==='function'?(g.fief&&fgFiefsOf(c).includes(g.fief)?g.fief:fgDefOf(c)):null;if(fx)A.fief=fx;} /* lot 7 : fief crédité */
       saveChar(n);return;}
     if(g.kind==='u'){const c=S.chars[g.id],l=c&&lastAutre(c,g.nom),u=c&&undoAutre(c,g.nom);if(u){saveChar(u.c);if(l&&l.xfer)saveEvents(S.events.filter(e=>e.id!==l.xfer));}else render();return;}
-    if(g.kind==='b'){const c=S.chars[g.id],r=c&&ref(c,g.key),nm=(g.nom||'').trim(),named=r&&(r.kind==='atout'||r.kind==='spec');if(r&&(!named||nm)&&(r.o.cur||0)===g.from&&lvlCost(r.kind,g.from+1)<=summary(c,S.events).dispo&&(r.max==null||g.from<r.max))saveChar(buy(c,g.key,g.from+1,today(),named?nm:undefined));else render();return;}if(g.kind==='c')removeChar(g.id);else if(g.kind==='p')removePlayer(g.id);else if(g.kind==='g')saveEvents(S.events.filter(e=>e.id!==g.id));return;}
+    if(g.kind==='b'){const c=S.chars[g.id],r=c&&ref(c,g.key),nm=(g.nom||'').trim(),named=r&&(r.kind==='atout'||r.kind==='spec');const ens=ENS_KINDS.has(r&&r.kind)?(+g.ens||0):0;if(r&&(!named||nm)&&(r.o.cur||0)===g.from&&Math.max(0,lvlCost(r.kind,g.from+1)-ens)<=summary(c,S.events).dispo&&(r.max==null||g.from<r.max))saveChar(buy(c,g.key,g.from+1,today(),named?nm:undefined,ens));else render();return;}if(g.kind==='c')removeChar(g.id);else if(g.kind==='p')removePlayer(g.id);else if(g.kind==='g')saveEvents(S.events.filter(e=>e.id!==g.id));return;}
   else if(a==='addP'){if(!isGest())return;const n=S.newP.nom.trim();if(n){const p={id:slug(n),nom:n,role:S.newP.role,parti:false,persos:[]};S.newP={nom:'',role:'Joueur'};S.dlg=null;savePlayer(p);return;}}
   render();
 });
@@ -462,8 +463,8 @@ document.addEventListener('change',ev=>{
   else if(t.dataset.rfpw!==undefined&&S.rf){S.rf.pw[+t.dataset.rfpw][0]=t.value;render();}
   else if(t.dataset.rfpwq!==undefined&&S.rf){S.rf.pw[+t.dataset.rfpwq][2]=t.value;render();}
   else if((t.dataset.rfk==='fam'||t.dataset.rfk==='pa'||t.dataset.rfk==='pb'||t.dataset.rft!==undefined)&&S.rf){if(t.dataset.rft!==undefined)S.rf.typ[+t.dataset.rft][+t.dataset.p]=t.value;else S.rf[t.dataset.rfk]=t.value;render();}
-  else if(t.dataset.ptrfile){const f=t.files&&t.files[0],cid=t.dataset.ptrfile,lab=t.dataset.plab||'',back=S.dlg&&S.dlg.kind!=='ptr'?S.dlg:null;t.value='';if(!f)return;const rd=new FileReader();
-    rd.onload=()=>{const im=new Image();im.onload=()=>{window._ptrImg=im;const w=im.naturalWidth,h=im.naturalHeight,base=Math.max(220/w,220/h);S.dlg={kind:'ptr',cid,lab,back,src:rd.result,w,h,base,z:1,x:130-w*base/2,y:130-h*base/2};S._force=true;render();};im.src=rd.result;};rd.readAsDataURL(f);}
+  else if(t.dataset.ptrfile){const f=t.files&&t.files[0],cid=t.dataset.ptrfile,lab=t.dataset.plab||'',then=t.dataset.ptrthen||'',back=S.dlg&&S.dlg.kind!=='ptr'&&!/^ga[A-Z]/.test(S.dlg.kind)?S.dlg:null;t.value='';if(!f)return;const rd=new FileReader();
+    rd.onload=()=>{const im=new Image();im.onload=()=>{window._ptrImg=im;const w=im.naturalWidth,h=im.naturalHeight,base=Math.max(220/w,220/h);S.dlg={kind:'ptr',cid,lab,back,then,src:rd.result,w,h,base,z:1,x:130-w*base/2,y:130-h*base/2};S._force=true;render();};im.src=rd.result;};rd.readAsDataURL(f);}
   else if(t.dataset.cf&&!canEditC(S.chars[t.dataset.id])){render();}
   else if(pfInput(t,'change')||riInput(t,'change')){}
   else if(t.dataset.cf==='race'){if(S.chars[t.dataset.id].race&&!canEdit()&&S.chars[t.dataset.id].type!=='PNJ')return;let c=clone(S.chars[t.dataset.id]);c.race=t.value||null;if(c.race&&c.creation&&!c.spPred)c=grantPredSp(c);saveChar(c);}

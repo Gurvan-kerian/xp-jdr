@@ -294,6 +294,7 @@ function fiParOpts(g,cur,self){const L=fiSort(fiAll().filter(x=>x.genre===g&&fiS
 function fiTypeField(g,val){const T=fiTypes(g,isGest()),v=(val||'').trim(),known=!v||T.some(t=>t[0]===v);
   return `<div class="field"><label for="fiTy">Type</label><input id="fiTy" type="text" list="fiTyL" data-fin="type" value="${esc(val||'')}" autocomplete="off"><datalist id="fiTyL">${T.map(t=>`<option value="${esc(t[0])}">`).join('')}</datalist><div class="muted small" id="fiTyN"${known?' hidden':''}>Nouveau type : il s'ajoutera à la liste de valeurs.</div></div>`;}
 function fiSheet(g){
+  if(/^ga[A-Z]/.test(g.kind)&&typeof gaSheet==='function')return gaSheet(g); /* lot 6 : galerie */
   if(/^ao[A-Z]/.test(g.kind))return aoSheet(g); /* arts obscurs */
   if(/^ct[A-Z]/.test(g.kind))return ctSheet(g); /* chronologies */
   if(/^rg[A-Z]/.test(g.kind))return rgSheet(g); /* règles en images */
@@ -449,6 +450,7 @@ document.addEventListener('focusout',ev=>{if(ev.target&&ev.target.id==='fiEd')se
 /* ---------- Clics ---------- */
 function fiAct(a,d){
   if(/^sr[A-Z]/.test(a)&&srAct(a,d))return true; /* recherche globale */
+  if(/^ga[A-Z]/.test(a)&&typeof gaAct==='function'&&gaAct(a,d))return true; /* lot 6 : galerie */
   if(/^ao[A-Z]/.test(a)){if(AO_PACT.has(a)){aoParamAct(a,d);render();return true;}if(aoAct(a,d))return true;} /* arts obscurs */
   if(/^ct[A-Z]/.test(a))return ctAct(a,d); /* chronologies */
   if(/^fg[A-Z]/.test(a)&&typeof fgAct==='function')return fgAct(a,d); /* lot 7 : fiefs */
@@ -499,7 +501,7 @@ function fiAct(a,d){
     else if(d.k==='item'){const it=(n.sait||[]).find(x=>x.id===d.i);if(!it)return true;open=!it.rev;if(!open&&!canEdit())return true;it.rev=open;}
     else if(d.k==='spec'){const it=(n.spec||[]).find(x=>x.id===d.i);if(!it)return true;open=!it.rev;if(!open&&!canEdit())return true;it.rev=open;}
     else return true;fiSave(n);return true;}
-  if(a==='fiHead'){if(!fiCanEd(f))return true;fiOpenDlg({kind:'fiHead',id:f.id,nom:f.nom,type:f.type||'',parent:f.parent||'',kanka:f.kanka||'',uniq:!!f.uniq,creaId:(f.crea||{}).id||'',creaNom:(f.crea||{}).id?'':((f.crea||{}).nom||''),devise:f.devise||'',race:f.race||'',speci:f.speci||'',suzT:f.suzT||'',lieu:f.lieu||''});render();return true;}
+  if(a==='fiHead'){if(!fiCanEd(f))return true;fiOpenDlg({kind:'fiHead',id:f.id,nom:f.nom,type:f.type||'',parent:f.parent||'',kanka:f.kanka||'',uniq:!!f.uniq,cat:f.cat||'',creaId:(f.crea||{}).id||'',creaNom:(f.crea||{}).id?'':((f.crea||{}).nom||''),devise:f.devise||'',race:f.race||'',speci:f.speci||'',suzT:f.suzT||'',lieu:f.lieu||''});render();return true;}
   if(a==='fiHeadSave'){const g=S.dlg,x=g&&S.fiches[g.id];if(!x||!fiCanEd(x))return true;const nom=(g.nom||'').trim(),kk=(g.kanka||'').trim();
     if(!nom)return true;if(kk&&!/^https?:\/\//.test(kk)){g.err='Le lien Kanka doit commencer par https://';S._fiRedraw=true;render();return true;}
     const n=clone(x);n.nom=nom;n.type=(g.type||'').trim();n.kanka=kk;if(x.genre==='objet')fi6HeadApply(n,g);
@@ -590,7 +592,8 @@ function jrCard(c,j){const n=(j.ent||[]).length,q=j.genre==='quete',st=j.statut|
   const cl=q?(j.type==='groupe'?'grp':'per'):'jou',bits=[];if(q)bits.push((JR_ST.find(x=>x[0]===st)||JR_ST[0])[1]);else if(j.type)bits.push(j.type);
   bits.push(n+' entrée'+(n>1?'s':''));if(q&&j.jauge)bits.push('jauge '+(j.jauge.cases||0)+' / '+j.jauge.taille);
   const A=jrAides(j).filter(id=>id!==c.id).map(id=>S.chars[id]).filter(x=>x&&vis(x)).map(x=>x.court);
-  return `<button type="button" class="crow jrrow" data-act="jrOpen" data-j="${esc(j.id)}"><span class="jdot ${cl}" aria-hidden="true"></span><span class="cmain"><span class="t">${esc(j.nom)}</span><span class="s">${esc(bits.join(' · '))}${A.length?' · aidée par '+esc(A.join(', ')):''}</span></span><span class="muted small">${j.pub?'Public':'Privé'}</span><span class="chev" aria-hidden="true">›</span></button>`;}
+  const th=S.ptr&&S.ptr['ill-jr-'+j.id]; /* lot 6 : vignette de l'image du journal */
+  return `<button type="button" class="crow jrrow" data-act="jrOpen" data-j="${esc(j.id)}"><span class="jdot ${cl}" aria-hidden="true"></span>${th?`<img class="jrth" src="${th}" alt="">`:''}<span class="cmain"><span class="t">${esc(j.nom)}</span><span class="s">${esc(bits.join(' · '))}${A.length?' · aidée par '+esc(A.join(', ')):''}</span></span><span class="muted small">${j.pub?'Public':'Privé'}</span><span class="chev" aria-hidden="true">›</span></button>`;}
 function jrBlkP(k,title,sum,body,plus){const fold=shFolded(k,false);return `<section class="rblk"><div class="rbh"><button type="button" class="rbt" data-act="shFold" data-k="${k}" aria-expanded="${!fold}"><span class="tt"><span class="t">${title}</span>${sum!==''?`<span class="n">${sum}</span>`:''}</span><span class="chev" aria-hidden="true">${fold?'›':'⌄'}</span></button>${plus||''}</div>${fold?'':`<div class="rbb">${body}</div>`}</section>`;}
 const jrAideOf=c=>jrAll().filter(j=>jrAides(j).includes(c.id)&&!jrParts(j).includes(c.id)&&jrCanRead(j));
 function jrView(c){const L=jrOf(c).concat(jrAideOf(c)),E=canEditC(c),open=S.jrOpen&&L.find(j=>j.id===S.jrOpen);
@@ -620,6 +623,7 @@ function jrOpenView(c,j){const q=j.genre==='quete',E=jrCanEd(j),k='jr-'+j.id,st=
   h+=`<div class="jrhd"><div class="ttlrow"><div class="jrnm" style="flex:1"><span class="jdot ${q?(j.type==='groupe'?'grp':'per'):'jou'}" aria-hidden="true"></span> ${esc(j.nom)}</div>${E?`<button type="button" class="ibtn" data-act="jrEd" data-j="${esc(j.id)}" aria-label="Modifier">${ICON.crayon}</button>`:''}</div><div class="jrmt"><span class="jrty">${q?jrQType(j):esc(j.type||'Sans type')}</span>${jrSw(j,E)}</div>${P}${A.length?`<div class="small">${H&&H.id!==c.id?'Quête de '+lk({t:'perso',id:H.id},H.court)+' · ':''}aidée par ${A.map(x=>lk({t:'perso',id:x.id},x.court)).join(', ')}</div>`:''}`
     +(q?(E?`<div class="seg sm jrst" role="group" aria-label="Statut de la quête">${JR_ST.map(([v,l])=>`<button type="button" data-act="jrStat" data-j="${esc(j.id)}" data-v="${v}" aria-pressed="${st===v}">${l}</button>`).join('')}</div>`
       :`<div class="jrmt"><span class="jrstx ${st}">${(JR_ST.find(x=>x[0]===st)||JR_ST[0])[1]}</span></div>`):'')+`</div>`;
+  {const ik='ill-jr-'+j.id,th=S.ptr&&S.ptr[ik];if(th)h+=`<button type="button" class="jrimg fibig" data-act="fiBig" data-id="${esc(ik)}" data-src="${esc(th)}" data-lab="${esc(j.nom)}" aria-label="Agrandir l'image"><img src="${bigSrc(ik,th)}" data-big="${esc(ik)}" alt=""></button>`;} /* lot 6 : image du journal */
   if(j.desc)h+=cBlk(k+'-d','Description','',fiRich(j.desc)); /* UX1 : bloc vide masqué */
   if(q){const J=j.jauge,F=j.jaugesFinies||[];
     const box=J?jaugeBox(c,E,{...J,diffShow:J.diff!=null&&J.diff!==''?+J.diff:null},`<div class="relh"><span><b>${esc(J.nom)}</b></span></div>`,{id:j.id,add:'jrJgAdd',del:'jrJgDel',val:'jrJgVal'}):'';
@@ -651,6 +655,7 @@ function jrSheet(g){const c=S.chars[g.cid];if(!c)return null;
       <div class="field"><label for="jrNm">Nom</label><input id="jrNm" type="text" data-fin="nom" value="${esc(g.nom)}" autocomplete="off"></div>
       ${q?seg('qt',g.qt,[['perso','Personnelle'],['groupe','De groupe']],'Type')
         :`<div class="field"><label for="jrTy">Type</label><input id="jrTy" type="text" list="jrTyL" data-fin="type" value="${esc(g.type)}" autocomplete="off"><datalist id="jrTyL">${sug.map(t=>`<option value="${esc(t)}">`).join('')}</datalist></div>`}
+      ${j?(()=>{const ik='ill-jr-'+j.id,th=S.ptr&&S.ptr[ik];return `<div class="field"><span class="flab">Image <span class="muted">— facultative</span></span><div style="display:flex;gap:12px;align-items:center">${th?`<img src="${th}" alt="" style="width:96px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`:''}<label class="btn ghost" style="cursor:pointer">${th?'Changer':'Ajouter une image'}<input type="file" accept="image/*" data-ptrfile="${esc(ik)}" data-plab="${esc(j.nom)}" hidden></label>${th?`<button type="button" class="btn ghost" data-act="ptrDel" data-id="${esc(ik)}">Retirer</button>`:''}</div></div>`;})():''}
       ${q&&!grp&&j?`<div class="field"><span class="flab">Aidants <span class="muted">— facultatif</span></span><div class="jrparts">${pjs.filter(x=>x.id!==(g.hold||c.id)).map(x=>{const on=(g.aides||[]).includes(x.id);return `<button type="button" class="jrpc${on?' on':''}" data-act="jrAide" data-v="${esc(x.id)}" aria-pressed="${on}">${esc(x.court||x.nom)}</button>`;}).join('')}</div><div class="muted small">L'aidant voit la quête dans ses Carnets et y ajoute ses entrées.</div></div>`:''}
       ${grp?`<div class="field"><span class="flab">Participants</span><div class="jrparts">${pjs.map(x=>{const on=g.parts.includes(x.id)||(g.aides||[]).includes(x.id),me=x.id===(g.hold||c.id);return `<button type="button" class="jrpc${on?' on':''}${me?' me':''}" data-act="jrPart" data-v="${esc(x.id)}" aria-pressed="${on}"${me?' disabled':''}>${esc(x.court||x.nom)}</button>`;}).join('')}</div><div class="muted small">${esc(c.court||c.nom)} en fait toujours partie. La quête s'affiche sur la fiche de chaque participant.</div></div>`:''}
       ${ed('Description <span class="muted">— facultative</span>')}
@@ -763,7 +768,7 @@ const pnMain=c=>c&&c.alias&&S.chars[c.alias]&&S.chars[c.alias].type==='PNJ'?S.ch
 const pnAkaTxt=c=>String((c&&c.aka)||'').split(',').map(x=>x.trim()).filter(Boolean); /* lot 4 : alias en texte libre, sans fiche */
 const pnAliases=c=>Object.values(S.chars).filter(x=>x.type==='PNJ'&&x.alias===c.id&&x.id!==c.id).sort((a,b)=>(a.court||'').localeCompare(b.court||'','fr'));
 const pnCanNew=()=>!S.visit&&(canEdit()||(!isGest()&&!!ME));
-const pnHasFm=c=>!!c.race&&c.race!==HUMAIN;
+const pnHasFm=c=>!!c.race&&c.race!==HUMAIN&&c.fs!==false; /* lot 6 : fée sans masque (fs:false) */
 const pnName=c=>c.court||c.nom||'?';
 const pnFeal=c=>isFeal(c)||(!!c.feal&&c.race===HUMAIN); /* féal : humain favorable aux fées (rattaché ou non) */
 const pnRaceTxt=c=>c.race?raceLabel(c)+(pnFeal(c)?' · féal':''):'';
@@ -799,8 +804,8 @@ function pnListBody(){const G=isGest(),F=S.pnF||{},q=nrm(S.pnQ||'');
   L.sort((a,b)=>pnName(a).localeCompare(pnName(b),'fr',{sensitivity:'base'}));
   const row=c=>{const m=pnMain(c),org=pnSitNames(c,'orgs')[0]||'',res=pnRes(c);
     const sub=G&&m?`<small class="pnreal">alias de ${esc(pnName(m))}${org?' · '+esc(org):''}</small>`:`<small>${esc([pnRaceTxt(c),isFeal(c)?'Féal de '+pnName(S.chars[c.pj]):org,res].filter(Boolean).join(' · '))}</small>`;
-    const rk=!actif(c)?`<span class="pndead">${c.statut==='mort'?'† '+(c.genre==='f'?'morte':'mort'):esc(STATUTS[c.statut]||'')}</span>`:!pnRev(c)?`<span class="ux2prep">${EYE_C}préparé</span>`:'';
-    return `<button type="button" class="pnli${pnRev(c)?'':' prep'}" data-act="sel" data-id="${esc(c.id)}">${pnAv(c)}<span class="pntx"><b>${esc(pnName(c))}${(c.surnom||'').trim()?` <i class="pnsur">« ${esc(c.surnom.trim())} »</i>`:''}${sigPicto('perso',c.id)}</b>${sub}</span>${rk}</button>`;};
+    const rk=!actif(c)&&c.statut!=='mort'?`<span class="pndead">${esc(STATUTS[c.statut]||'')}</span>`:!pnRev(c)?`<span class="ux2prep">${EYE_C}préparé</span>`:'';
+    return `<button type="button" class="pnli${pnRev(c)?'':' prep'}" data-act="sel" data-id="${esc(c.id)}">${pnAv(c)}<span class="pntx"><b>${esc(pnName(c))}${gaDead(c)?' '+GA_SKULL:''}${(c.surnom||'').trim()?` <i class="pnsur">« ${esc(c.surnom.trim())} »</i>`:''}${sigPicto('perso',c.id)}</b>${sub}</span>${rk}</button>`;};
   const fk=['familles','orgs','lieux','rang','race'].find(k=>F[k]);
   if(fk)return `<div class="pgrp">${esc(F[fk])} · ${L.length}</div><div class="plst pnlst">${L.map(row).join('')}</div>`;
   const grp={};for(const c of L){const k=(nrm(pnName(c))[0]||'#').toUpperCase();(grp[k]=grp[k]||[]).push(c);}
@@ -829,8 +834,9 @@ function pnHeadUX2(c){const G=isGest(),E=canEditC(c);
   const med=im?`<button type="button" class="ux2pnav" data-act="fiImg" data-cid="${esc(c.id)}" aria-label="Agrandir le portrait de ${esc(pnName(c))}">${inner}</button>`:canPortrait(c)?`<label class="ux2pnav" aria-label="Ajouter un portrait">${inner}<input type="file" accept="image/*" data-ptrfile="${esc(c.id)}" hidden></label>`:`<span class="ux2pnav">${inner}</span>`;
   const tit=pnSitNames(c,'titres')[0],fam=pnSitNames(c,'familles')[0],age=(typeof chAgeTxt==='function'&&chAgeTxt(c)||{}).age,occ=((c.por||{}).occ||'').trim();
   const aka=pnAkaTxt(c).concat(pnAliases(c).filter(a=>G||(vis(a)&&pnBlkSee(a,'idr'))).map(a=>pnName(a)));
-  const kv=[['Race',c.race?raceLk(c)+(pnFeal(c)?' · féal':''):''],['Titre',tit?esc(elid(tit)):''],['Famille',fam?esc(fam):''],['Occupation',occ?esc(occ):''],['Rang',esc(rangOf(c))],['Âge',age?esc(age):''],['Statut',(c.statut||'actif')!=='actif'?esc(STATUTS[c.statut]||''):'']].filter(x=>x[1]);
-  h+=`<section class="ux2pnid"><div class="ux2pnhd">${med}<div style="flex:1;min-width:0"><h2 class="finm">${esc(c.nom||c.court)}${(c.surnom||'').trim()?` <i class="pnsur">« ${esc(c.surnom.trim())} »</i>`:''}</h2>${aka.length?`<div class="muted small">Aussi connu sous : ${aka.map(esc).join(', ')}</div>`:''}${!pnRev(c)?`<span class="ux2prep">${EYE_C}préparé</span>`:''}</div></div><div class="pnkv ux2kv">${kv.map(([a,b])=>`<span>${a}</span><b>${b}</b>`).join('')}</div></section>`;
+  const kv=[['Race',c.race?raceLk(c)+(pnFeal(c)?' · féal':''):''],['Titre',tit?esc(elid(tit)):''],['Famille',fam?esc(fam):''],['Occupation',occ?esc(occ):''],['Rang',esc(rangOf(c))],['Âge',age?esc(age):''],['Statut',(c.statut||'actif')!=='actif'?esc(STATUTS[c.statut]||''):''],['Nature',gaFee(c)&&c.fs===false?'Sans masque':'']].filter(x=>x[1]); /* lot 6 */
+  const idm=pnHasFm(c)&&(S.pnFm||{})[c.id]&&(c.idm||'').trim();
+  h+=`<section class="ux2pnid"><div class="ux2pnhd">${med}<div style="flex:1;min-width:0"><h2 class="finm">${esc(idm||c.nom||c.court)}${gaDead(c)?' '+GA_SKULL:''}${(c.surnom||'').trim()?` <i class="pnsur">« ${esc(c.surnom.trim())} »</i>`:''}</h2>${idm?`<div class="muted small">${esc(c.nom||c.court)} · identité masquée</div>`:''}${aka.length?`<div class="muted small">Aussi connu sous : ${aka.map(esc).join(', ')}</div>`:''}${!pnRev(c)?`<span class="ux2prep">${EYE_C}préparé</span>`:''}</div></div><div class="pnkv ux2kv">${kv.map(([a,b])=>`<span>${a}</span><b>${b}</b>`).join('')}</div></section>`;
   return h;}
 /* PJ actif du joueur qui commente (le premier), pour la signature « Anne (Sloan) » */
 const pnComPc=()=>{const P=S.players[ME];const L=((P&&P.persos)||[]).map(i=>S.chars[i]).filter(x=>x&&x.type==='PJ'&&actif(x));return L.length?L[0].id:'';};
@@ -850,10 +856,12 @@ function pnPage(c){const G=isGest(),E=canEditC(c),comp=[];let h='';
   const CM=c.com||[],cmU=isUser();
   if(CM.length)h+=fiBlk('pn-com','Commentaires personnels',String(CM.length),CM.map(x=>pnComRow(x)).join(''),{plus:cmU?'pnCom':'',pa:' data-i=""'});else if(cmU)comp.push(['Commentaire personnel','pnCom',' data-i=""']);
   /* Forme : démasquée / masquée */
-  const fm=((c.por||{}).fm||'').trim(),im=portrait(c);
-  if(pnHasFm(c)&&fm){const msk=!!(S.pnFm||{})[c.id];
-    h+=fiBlk('pn-fm','Forme','',`<div class="seg ux2seg" role="group" aria-label="Forme"><button type="button" data-act="pnFmT" data-v="0" aria-pressed="${!msk}">Démasquée</button><button type="button" data-act="pnFmT" data-v="1" aria-pressed="${msk}">Masquée</button></div><div class="ux2fm">${msk?fiRich(fm):im?`<button type="button" class="ux2heroimg" data-act="fiImg" data-cid="${esc(c.id)}" aria-label="Agrandir"><img src="${im}" alt=""></button>`:'<div class="muted small">Pas de portrait.</div>'}</div>`,{edit:E?'pnTxt':'',ea:' data-b="fm"'});}
-  else if(E&&pnHasFm(c))comp.push(['Forme masquée','pnTxt',' data-b="fm"']);
+  /* Lot 6 : Faux-Semblant : images des rôles Forme démasquée / masquée de la galerie ; texte « Forme masquée » gardé sous l'image */
+  if(pnHasFm(c)){const msk=!!(S.pnFm||{})[c.id],role=msk?'fm':'fd',key=gaRole(c,role),src=gaSrc(key);
+    const fm=String((c.por||{}).fm||'').replace(new RegExp('@\\[img:'+String(key).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\|[^\\]]*\\]','g'),'').trim();
+    const img=src?`<button type="button" class="ux2heroimg" data-act="gaView" data-cid="${esc(c.id)}" data-k="${esc(key)}" aria-label="Agrandir"><img src="${src}" data-big="${S.ptr&&S.ptr[key]?'':esc(key)}" alt=""></button>`:gaEmpty(c,role);
+    h+=fiBlk('pn-fm','Forme','',`<div class="seg ux2seg" role="group" aria-label="Forme"><button type="button" data-act="pnFmT" data-v="0" aria-pressed="${!msk}">Démasquée</button><button type="button" data-act="pnFmT" data-v="1" aria-pressed="${msk}">Masquée</button></div><div class="ux2fm">${img}${msk&&fm?`<div style="margin-top:8px">${fiRich(fm)}</div>`:''}</div>`,{edit:E&&msk?'pnTxt':'',ea:' data-b="fm"'});}
+  else if(gaFee(c)){const k=gaRole(c,'pri'),src=gaSrc(k);if(src)h+=fiBlk('pn-img','Image','',`<div class="ux2fm"><button type="button" class="ux2heroimg" data-act="gaView" data-cid="${esc(c.id)}" data-k="${esc(k)}" aria-label="Agrandir"><img src="${src}" alt=""></button></div>`);} /* lot 6 : image principale (PNJ sans masque) */
   const PB=pnPwBlk(c,E,G,pnEye(c));if(PB&&!PB.e)h+=PB.h;else if(PB&&E)comp.push(['Pouvoirs et capacités','pnPw','']);
   /* Situation : organisations, titres, familles, lieux */
   const parts=[];for(const [k,l] of [['orgs','Organisations'],['titres','Titres'],['familles','Familles'],['lieux','Lieux']]){if(!pnBlkSee(c,k))continue;const OG=k==='orgs'||k==='titres'?ogSitRows(c,k):k==='familles'?faSitRows(c):null,R=OG||pnSitRows(c,k);if(!R.length)continue;
@@ -862,6 +870,7 @@ function pnPage(c){const G=isGest(),E=canEditC(c),comp=[];let h='';
   const adds=E?`<div class="ux2comp">${[['orgs','Organisation'],['titres','Titre'],['familles','Famille'],['lieux','Lieu']].map(([k,l])=>`<button type="button" class="ux2cb" data-act="situEd" data-k="${k}">+ ${l}</button>`).join('')}</div>`:'';
   if(parts.length)h+=fiBlk('pn-situ','Situation','',parts.join('')+adds);else if(E)comp.push(['Situation','situEd',' data-k="orgs"']);
   if(E&&!m&&!isFeal(c))comp.push(['Alias','pnAlias','']); /* rattacher un alias (identité secrète) */
+  h+=gaPnBlk(c); /* lot 6 : galerie */
   h+=caOnMap('perso',c.id);
   /* PJ liés */
   const fp=isFeal(c)&&vis(S.chars[c.pj])?S.chars[c.pj]:null;
@@ -1042,7 +1051,7 @@ const fi6ObjsOf=cid=>fiSort(fiAll().filter(o=>o.genre==='objet'&&fiBlkSee(o,'det
 const fi6Unlk=(m,o)=>`<button type="button" class="ibtn" data-act="fi6Unlk" data-m="${m}"${Object.entries(o).map(([k,v])=>` data-${k}="${esc(v)}"`).join('')} aria-label="Retirer ce lien">✕</button>`;
 const fi6Ref=(f,nom)=>{const x=f&&S.fiches[f];return x&&fiSee(x)?lk({t:'fiche',id:x.id},x.nom):`<b>${esc(x?x.nom:(nom||''))}</b>`;};
 const fi6Calc=()=>''; /* UX2 : « calculé » retiré */
-function fi6Sub(f){if(f.genre!=='objet')return [];const o=[];if(f.uniq)o.push('<span class="tag2 uq">Unique</span>');
+function fi6Sub(f){if(f.genre!=='objet')return [];const o=[];if(f.uniq)o.push('<span class="tag2 uq">Unique</span>');if(f.cat)o.push(`<span class="objcat">${f.cat==='rem'?'Remarquable':'Courant'}</span>`);
   const cr=f.crea||{},p=cr.id&&S.chars[cr.id];if(p||cr.nom)o.push('créé par '+(p&&vis(p)?lk({t:'perso',id:p.id},fiCN(p)):esc(p?fiCN(p):cr.nom)));return o;}
 /* Fief : onglets Fiche | Gestion (Gestion : lot 7) quand un PJ en est détenteur */
 function fi6Tabs(f){if(!fiIsFief(f)||!fiBlkSee(f,'fief')||!fi6CharLinks(f.id).some(x=>x.nat==='fief'&&x.c.type==='PJ'))return '';const t=S.fiTab==='gest'?'gest':'fiche';
@@ -1080,10 +1089,13 @@ function fi6Blocks(f){const G=isGest(),ed=fiCanEd(f),e=fiEyeOf(f),eye=(k,l)=>G?e
   return h;}
 /* Fenêtre « Nom, type… » d'un objet : Unique, créateur */
 function fi6HeadFields(g){const P=fi6CV().filter(c=>c.type==='PNJ');
-  return `<div class="field"><label class="chk"><input type="checkbox" data-fin="uniq"${g.uniq?' checked':''}> Objet unique (un seul détenteur)</label></div>
+  return `<div class="field"><span class="flab">Catégorie</span><div class="seg ux2seg" role="group" aria-label="Catégorie">${[['cour','Courant'],['rem','Remarquable']].map(([v,l])=>`<button type="button" data-act="pnSet" data-k="cat" data-v="${g.cat===v?'':v}" aria-pressed="${g.cat===v}">${l}</button>`).join('')}</div><div class="muted small">Range l'objet dans les possessions courantes ou notables de son détenteur.</div></div>
+    <div class="field"><label class="chk"><input type="checkbox" data-fin="uniq"${g.uniq?' checked':''}> Objet unique (un seul détenteur)</label></div>
     <div class="field"><label for="fi6Cr">Créateur</label><select id="fi6Cr" data-fin="creaId"><option value="">— texte libre ou aucun —</option>${P.map(c=>`<option value="${esc(c.id)}"${g.creaId===c.id?' selected':''}>${esc(fiCN(c))}</option>`).join('')}</select>
     <input type="text" data-fin="creaNom" value="${esc(g.creaNom||'')}" placeholder="ou en texte libre" aria-label="Créateur en texte libre" style="margin-top:6px" autocomplete="off"></div>`;}
-function fi6HeadApply(n,g){n.uniq=!!g.uniq;const id=g.creaId&&S.chars[g.creaId]?g.creaId:'',nom=(g.creaNom||'').trim();n.crea=id?{id,nom:fiCN(S.chars[id])}:nom?{nom}:null;
+function fi6HeadApply(n,g){n.uniq=!!g.uniq;if(g.cat)n.cat=g.cat;else delete n.cat;
+  if(n.cat)for(const c of Object.values(S.chars||{})){const s=c.situ||{},to=n.cat==='rem'?'possN':'poss',fr=to==='poss'?'possN':'poss',L=(s[fr]||[]).filter(e=>e.f===n.id);if(!L.length)continue; /* lot 6 : rangé dans le bon bloc du détenteur */
+    const x=clone(c);x.situ={...x.situ,[fr]:(s[fr]||[]).filter(e=>e.f!==n.id),[to]:[...(s[to]||[]),...L]};saveChar(x);}const id=g.creaId&&S.chars[g.creaId]?g.creaId:'',nom=(g.creaNom||'').trim();n.crea=id?{id,nom:fiCN(S.chars[id])}:nom?{nom}:null;
   if(n.uniq&&(n.det||[]).length>1)n.det=n.det.slice(-1);}
 /* ---------- Fenêtres ---------- */
 ['fi6Lk','fi6Org','fi6Car'].forEach(k=>FI_DLG.add(k));
@@ -1277,7 +1289,7 @@ function ogBlocks(f,t){const G=isGest(),ed=fiCanEd(f),e=fiEyeOf(f),eye=(k,l)=>G?
   const add=(act,lab,x)=>ed?`<div class="radd"><button class="btn" data-act="${act}"${x||''}>+ ${lab}</button></div>`:'';
   if(t==='pres'){
     if(fiBlkSee(f,'rangs')){const R=ogRangs(f);if(R.length||ed)h+=fiBlk('rangs','Rangs internes',R.length?String(R.length):'',
-      (R.length?`<div class="ux2q"><button type="button" class="qbtn" data-act="xpHelp" data-k="rangs" aria-label="Aide">?</button></div>${(S.xpHelp||{}).rangs?`<div class="qtip2">${f.titres?'Ordre de préséance, du plus haut au plus bas. Titres cumulables (Situation › Titres) : le plus haut l\'emporte.':'Du plus haut au plus bas niveau.'}</div>`:''}`+R.map((r,i)=>`<div class="srow"><span><span class="ogrk">${i+1}</span> <b>${esc(r.m)}</b>${(r.f||'').trim()&&r.f.trim()!==r.m?' / <b>'+esc(r.f.trim())+'</b>':''}${r.note?`<span class="d">${esc(r.note)}</span>`:''}</span></div>`).join(''):none('Aucun rang.')),
+      (R.length?`<div class="ux2q"><button type="button" class="qbtn" data-act="xpHelp" data-k="rangs" aria-label="Aide">?</button></div>${(S.xpHelp||{}).rangs?`<div class="qtip2">${f.titres?'Ordre de préséance, du plus haut au plus bas. Titres cumulables (Situation › Titres) : le plus haut l\'emporte.':'Du plus haut au plus bas niveau.'}</div>`:''}`+R.map((r,i)=>`<div class="srow"><span><span class="ogrk">${i+1}</span> <b>${esc(r.m)}</b>${(r.f||'').trim()&&r.f.trim()!==r.m?' / <b>'+esc(r.f.trim())+'</b>':''}${r.note?`<span class="d">${esc(r.note)}</span>`:''}${ogArtLine(f,r)}</span></div>`).join(''):none('Aucun rang.')),
       {edit:ed?'fiORangs':'',hid:G&&!e.rangs,eye:eye('rangs','Rangs internes')});}
     if(fiBlkSee(f,'prat')&&((f.prat||'').trim()||ed))h+=fiBlk('prat','Pratiques','',(f.prat||'').trim()?fiRich(f.prat):none('Rien pour l\'instant.'),{edit:ed?'fiEd':'',ea:' data-b="prat"',hid:G&&!e.prat,eye:eye('prat','Pratiques')});}
   if(t==='mem'){
@@ -1299,7 +1311,7 @@ function ogSitRows(c,k){const E=canEditC(c),btn=e=>E?`<button type="button" clas
     return T.map(x=>`<div class="srow"><span><b>${esc(ogRL(x.r,c))}</b>${x.t.dom&&ogDomN(x.t.dom)?' '+deN(ogDomN(x.t.dom)).replace(/(de |d')$|(d'|de ).*/,'$1$2')+ogDomH(x.t.dom):''}${x.t.suz&&ogPersN(x.t.suz)?` <span class="muted">· sous ${ogPers(x.t.suz)}</span>`:''}${ogTOrgs().length>1?` <span class="muted">· ${fi6Ref(x.o.id)}</span>`:''}${x.t.note?`<span class="d">${esc(x.t.note)}</span>`:''}</span>${btn(x.t)}</div>`)
       .concat(((c.situ||{}).titres||[]).filter(e=>!ids.has(e.id)).map(e=>`<div class="srow"><span><b>${esc(elid(e.nom))}</b>${e.note?`<span class="d">${esc(e.note)}</span>`:''}</span>${btn(e)}</div>`));}
   const L=(c.situ||{}).orgs||[],rows=L.map(e=>{const o=e.f&&S.fiches[e.f],r=o&&ogLineR(o,e),role=(e.role||'').trim(),showRole=role&&!(r&&(!e.rang||ogRFind(o,role)===r));
-    return `<div class="srow"><span>${situNm(e)}${r?` <span class="muted">· ${esc(ogRL(r,c))}</span>`:''}${showRole?` <span class="muted">· ${esc(role)}</span>`:''}${e.sup&&ogPersN(e.sup)?` <span class="muted">· sous ${ogPers(e.sup)}</span>`:''}${e.note?`<span class="d">${esc(e.note)}</span>`:''}</span>${btn(e)}</div>`;});
+    return `<div class="srow"><span>${situNm(e)}${r?` <span class="muted">· ${esc(ogRL(r,c))}</span>`:''}${showRole?` <span class="muted">· ${esc(role)}</span>`:''}${ogPreWarn(c,o,r)}${e.sup&&ogPersN(e.sup)?` <span class="muted">· sous ${ogPers(e.sup)}</span>`:''}${e.note?`<span class="d">${esc(e.note)}</span>`:''}</span>${btn(e)}</div>`;});
   const T=ogTitles(c),seen=new Set(L.map(e=>e.f).filter(Boolean));
   for(const o of [...new Set(T.map(x=>x.o))])if(!seen.has(o.id)&&fiSee(o)){const x=T.find(y=>y.o===o);rows.push(`<div class="srow"><span>${fi6Ref(o.id)} <span class="muted">· ${esc(ogRL(x.r,c))} (par ses titres)</span></span></div>`);}
   return rows;}
@@ -1319,10 +1331,10 @@ const ogSupOpts=(o,self)=>o?ogMembers(o,true).filter(m=>m.c&&m.key!==self).map(m
 function ogSheet(g){
   if(g.kind==='fiORangs'){const f=S.fiches[g.fid];if(!f||!fiCanEd(f))return null;
     return fiShell(g,'Rangs internes',`<h2>Rangs internes</h2><div class="muted small">${esc(f.nom)} · du plus haut au plus bas niveau</div>
-      ${g.R.map((r,i)=>`<div class="ogrr"><span class="ogrk">${i+1}</span><input type="text" data-ogr="${i}|m" value="${esc(r.m)}" placeholder="Rang (masculin)" aria-label="Rang ${i+1}, forme masculine" autocomplete="off"><input type="text" data-ogr="${i}|f" value="${esc(r.f||'')}" placeholder="Féminin" aria-label="Rang ${i+1}, forme féminine" autocomplete="off"><input type="text" data-ogr="${i}|note" value="${esc(r.note||'')}" placeholder="Note" aria-label="Rang ${i+1}, note" autocomplete="off"><span class="ogra"><button type="button" class="ibtn" data-act="fiORMv" data-i="${i}" data-d="-1" aria-label="Monter"${i?'':' disabled'}>↑</button><button type="button" class="ibtn" data-act="fiORMv" data-i="${i}" data-d="1" aria-label="Descendre"${i<g.R.length-1?'':' disabled'}>↓</button><button type="button" class="ibtn" data-act="fiORX" data-i="${i}" aria-label="Retirer le rang">✕</button></span></div>`).join('')}
+      ${g.R.map((r,i)=>`<div class="ogrr"><span class="ogrk">${i+1}</span><input type="text" data-ogr="${i}|m" value="${esc(r.m)}" placeholder="Rang (masculin)" aria-label="Rang ${i+1}, forme masculine" autocomplete="off"><input type="text" data-ogr="${i}|f" value="${esc(r.f||'')}" placeholder="Féminin" aria-label="Rang ${i+1}, forme féminine" autocomplete="off"><input type="text" data-ogr="${i}|note" value="${esc(r.note||'')}" placeholder="Note" aria-label="Rang ${i+1}, note" autocomplete="off">${ogArtOf(f)?`<input type="number" min="0" max="7" inputmode="numeric" data-ogr="${i}|pre" value="${esc(r.pre||'')}" placeholder="Prérequis" aria-label="Rang ${i+1}, prérequis en ${esc(ogArtOf(f).nom)}" title="Prérequis : rang minimum en ${esc(ogArtOf(f).nom)}" style="max-width:96px">`:''}<span class="ogra"><button type="button" class="ibtn" data-act="fiORMv" data-i="${i}" data-d="-1" aria-label="Monter"${i?'':' disabled'}>↑</button><button type="button" class="ibtn" data-act="fiORMv" data-i="${i}" data-d="1" aria-label="Descendre"${i<g.R.length-1?'':' disabled'}>↓</button><button type="button" class="ibtn" data-act="fiORX" data-i="${i}" aria-label="Retirer le rang">✕</button></span></div>`).join('')}
       <div class="radd"><button class="btn" data-act="fiORAdd">+ Un rang</button></div>
       <div class="field"><label class="chk"><input type="checkbox" data-fin="titres"${g.titres?' checked':''}> Titres cumulables (saisis dans Situation › Titres ; le plus haut l'emporte)</label></div>
-      <div class="muted small">La forme féminine s'affiche pour les personnages de genre féminin. Un rang retiré n'efface rien chez les personnages (le texte reste).</div>${ogFoot(g,'fiORSave')}`);}
+      <div class="muted small">La forme féminine s'affiche pour les personnages de genre féminin. Un rang retiré n'efface rien chez les personnages (le texte reste).${ogArtOf(f)?` Prérequis : rang minimum en ${esc(ogArtOf(f).nom)} (avertissement si un PJ ne l'a pas).`:''}</div>${ogFoot(g,'fiORSave')}`);}
   if(g.kind==='fiORel'){const f=S.fiches[g.fid];if(!f||!fiCanEd(f))return null;const L=ogOrgs().filter(x=>x.id!==f.id&&fiSee(x)).map(x=>[x.id,x.nom]);
     return fiShell(g,'Relation',`<h2>Relation</h2><div class="muted small">${esc(f.nom)}</div>${ogSel('oid',L,g.oid,'Organisation liée')}${ogTxt('lab',g.lab,'Étiquette','ex. ennemis')}
       <div class="chips" style="margin-top:-4px">${OG_LAB.map(l=>`<button type="button" class="chip" data-act="fiORelLab" data-v="${esc(l.toLowerCase())}" aria-pressed="${nrm(g.lab)===nrm(l)}">${l}</button>`).join('')}</div>
@@ -1364,6 +1376,13 @@ function ogSheet(g){
 /* Écrit une ligne de Situation d'un personnage */
 function ogSetSitu(cid,k,id,v){return fi6SetC(cid,n=>{const s=n.situ={...(n.situ||{})},L=(s[k]||[]).slice(),i=id?L.findIndex(e=>e.id===id):-1;
   if(v===null){if(i>=0)L.splice(i,1);}else if(i>=0)L[i]=v;else L.push(v);s[k]=L;});}
+/* Lot 6 : art obscur lié à l'organisation (champ org de l'art) : correspondance des rangs ≙ niveaux, prérequis d'un rang */
+const ogArtOf=o=>o&&fiAll().find(x=>x.genre==='art'&&x.org===o.id&&fiSee(x))||null;
+function ogArtLine(o,r){const a=ogArtOf(o);if(!a||!r)return '';let h='';const n=nrm(r.m||'');const i=[1,2,3,4].find(k=>nrm(aoNivName(a,k))===n&&(a.niv||[])[k-1]);
+  if(i)h+=`<span class="ogcorr">≙ ${esc(a.nom)} : ${AO_NIV[i-1]} · rang${AO_RG[i-1].length>1?'s':''} ${AO_RG[i-1]}</span>`;
+  if(+r.pre>0)h+=`<span class="ogcorr"><span class="lv6pre">Prérequis : ${esc(a.nom)} ${+r.pre}</span> · attribué à la main</span>`;return h;}
+function ogPreWarn(c,o,r){if(!c||c.type!=='PJ'||!o||!r||!(+r.pre>0))return '';const a=ogArtOf(o);if(!a)return '';const cur=((c.arts||{})[a.id]||{}).cur||0;
+  return cur>=+r.pre?'':` <span class="bad small">· ⚠ prérequis : ${esc(a.nom)} ${+r.pre} (a ${cur})</span>`;}
 const ogClean=v=>{for(const k of Object.keys(v))if(v[k]===''||v[k]==null)delete v[k];return v;};
 function ogAct(a,d){const f=S.fi&&S.fiches[S.fi],g=S.dlg;
   if(a==='fiOTab'){S.fiTab=d.v==='pres'?'':d.v;render();return true;}
@@ -1396,7 +1415,7 @@ function ogAct(a,d){const f=S.fi&&S.fiches[S.fi],g=S.dlg;
   if(a==='fiORAdd'||a==='fiORX'||a==='fiORMv'){if(!g||g.kind!=='fiORangs')return true;const R=g.R,i=+d.i;
     if(a==='fiORAdd')R.push({id:fiRid('r'),m:'',f:'',note:''});else if(a==='fiORX')R.splice(i,1);else{const j=i+(+d.d);if(j>=0&&j<R.length)[R[i],R[j]]=[R[j],R[i]];}
     S._fiRedraw=true;render();return true;}
-  if(a==='fiORSave'){const x=g&&S.fiches[g.fid];if(!x||!fiCanEd(x))return true;const R=g.R.map(r=>ogClean({id:r.id,m:(r.m||'').trim(),f:(r.f||'').trim(),note:(r.note||'').trim()})).filter(r=>r.m);
+  if(a==='fiORSave'){const x=g&&S.fiches[g.fid];if(!x||!fiCanEd(x))return true;const R=g.R.map(r=>ogClean({id:r.id,m:(r.m||'').trim(),f:(r.f||'').trim(),note:(r.note||'').trim(),pre:+r.pre>0?Math.min(7,Math.round(+r.pre)):''})).filter(r=>r.m);
     if(new Set(R.map(r=>nrm(r.m))).size<R.length)return err('Deux rangs portent le même nom.');const n=clone(x);n.rangs=R;n.titres=!!g.titres;if(!n.titres)delete n.titres;S.dlg=null;fiSave(n);return true;}
   if(a==='fiORel'){if(!fiCanEd(f))return true;const y=d.i&&(f.rel||[]).find(z=>z.id===d.i);fiOpenDlg({kind:'fiORel',fid:f.id,i:y?y.id:'',oid:y?y.f||'':'',lab:y?y.lab||'':'',note:y?y.note||'':'',recip:true,err:''});render();return true;}
   if(a==='fiORelLab'){if(g&&g.kind==='fiORel'){g.lab=d.v;S._fiRedraw=true;render();}return true;}
@@ -2052,7 +2071,7 @@ function srRun(q0){const q=srQ(q0),N=[],T=[],G=isGest();if(q.length<2)return {N,
   const nm=(g,o,noms,sub,img,prep)=>{const P=noms[0]||'';for(const x of noms.filter(Boolean)){const r=srIdx(x,q);if(r){N.push({g,o,nom:P,hi:x===P?srMark(x,r):esc(P),alt:x===P?'':'« '+srMark(x,r)+' » · ',sub,img,prep,st:r.a===0?0:1});return true;}}return false;};
   const tx=(g,o,nom,sub,where,txt)=>{const ex=srExtract(txt,q);if(ex)T.push({g,o,nom,sub,where,ex});return !!ex;};
   for(const c of Object.values(S.chars||{})){if(!vis(c))continue;const o={t:'perso',id:c.id},sub=c.type==='PJ'?'PJ':'PNJ'+(c.race?' · '+c.race:'');
-    nm('perso',o,[c.court||c.nom,c.nom!==c.court?c.nom:'',c.surnom,...(c.type==='PNJ'?pnAkaTxt(c):[])],sub,S.ptr&&S.ptr[c.id]);
+    nm('perso',o,[c.court||c.nom,c.nom!==c.court?c.nom:'',c.surnom,...(c.type==='PNJ'?pnAkaTxt(c):[])],sub,portrait(c));
     if(c.type==='PNJ')for(const [k,l] of PN_POR)if(pnBlkSee(c,k)&&tx('perso',o,fiCN(c),sub,'Portrait › '+l,(c.por||{})[k]))break;}
   for(const f of fiAll()){if(!fiSee(f)||!SR_LAB[f.genre])continue;const o={t:'fiche',id:f.id},ev=f.genre==='evenement',nom=ev&&(f.num||'').trim()?f.num.trim()+' · '+f.nom:f.nom;
     const sub=(f.type||cap1((FI_G[f.genre]||{}).un||(ev?'événement':f.genre==='carte'?'carte':'fiche')))+(f.parent&&S.fiches[f.parent]&&fiSee(S.fiches[f.parent])?' · '+S.fiches[f.parent].nom:'');
@@ -2147,6 +2166,11 @@ const aoPrm=(k,d)=>{const v=typeof PRM!=='undefined'?PRM[k]:null;return v!=null&
 const aoMax=f=>aoPrm('aoMax',7),aoCSort=f=>aoPrm('aoSort',5),aoReq=f=>aoPrm('aoReq',2);
 const aoSorts=f=>(f&&f.sorts)||[];
 const aoSortOf=(f,id)=>aoSorts(f).find(x=>x.id===id)||null;
+/* Lot 6 : rituels (Druidisme) : gagnés automatiquement et gratuitement, tous ceux des niveaux atteints */
+const aoRits=f=>(f&&f.rit)||[];
+const aoRitOf=(f,id)=>aoRits(f).find(x=>x.id===id)||null;
+const aoList=(f,r)=>r?aoRits(f):aoSorts(f),aoItemOf=(f,id,r)=>aoList(f,r).find(x=>x.id===id)||null;
+const aoRitsOf=(c,f)=>{const o=aoOwn(c,f.id);if(!o)return [];const nv=aoNivOf(o.cur||0);return aoRits(f).filter(x=>(+x.niv||1)<=nv);};
 const aoOwn=(c,id)=>(c&&c.arts&&c.arts[id])||null;
 const aoKnown=(c,id)=>((aoOwn(c,id)||{}).sorts)||[];
 /* Montée de niveau (rangs 3, 5, 7) : il faut nReq sorts du niveau inférieur ; renvoie le motif du refus ou '' */
@@ -2171,10 +2195,11 @@ function aoProgBlock(c,s,ir){if(!c||c.type!=='PJ')return '';const U=Object.keys(
     const nxt=cur<aoMax(f)?cur+1:0,gt=nxt?aoGate(c,'art:'+f.id,nxt):'';
     let b=row;
     if(nxt)b+=`<div class="muted small" style="padding-top:6px">Rang ${nxt}${aoNivOf(nxt)!==nv?` (<b>${esc(aoNivLab(f,aoNivOf(nxt)))}</b>)`:''} : <b class="num">${lvlCost('art',nxt)} XP</b>${gt?` · <span class="bad">${esc(gt)}</span>`:aoNivOf(nxt)!==nv&&nv>=1?` · sorts ${esc(aoNivName(f,nv))} ✓`:''}</div>`;
+    {const RT=aoRitsOf(c,f);if(RT.length)b+=`<div class="aorit" style="margin-top:8px"><div class="muted small" style="font-weight:700">Rituels (${RT.length})</div><div class="small">${RT.map(x=>`<button type="button" class="lk" data-act="aoSortOpen" data-f="${esc(f.id)}" data-s="${esc(x.id)}" data-r="1">${esc(x.nom)}</button>`).join(' · ')}</div></div>`;} /* lot 6 : rituels acquis */
     b+=`<div class="spx" style="margin-top:6px">${K.map(x=>`<div class="ln acqd"><span><button type="button" class="lk" data-act="aoSortOpen" data-f="${esc(f.id)}" data-s="${esc(x.id)}">${esc(x.nom)}</button><small>${esc(aoNivName(f,+x.niv))}</small></span><span class="muted small">connu</span></div>`).join('')}
       ${nv>=1?`<div class="ln${canL?' dispo':''}"><span>Apprendre un sort<small>${avail.length?avail.length+' sort'+(avail.length>1?'s':'')+' accessible'+(avail.length>1?'s':''):'aucun sort accessible pour l\'instant'}</small></span>${ed?`<button class="bb" data-act="aoLearn" data-id="${esc(c.id)}" data-f="${esc(f.id)}"${canL?'':' disabled'} aria-label="Apprendre un sort pour ${k} XP">+ ${k}</button>`:''}</div>`:`<div class="ln"><span class="muted small">Les sorts s'apprennent à partir du rang 1.</span></div>`}</div>`;
     if(G&&canEdit()&&!cur&&!K.length)b+=`<div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="lnk-bad" data-act="aoLock" data-id="${esc(c.id)}" data-f="${esc(f.id)}">Retirer l'art</button></div>`;
-    h+=`<div class="card" style="margin-bottom:10px"><div class="prof-head"><b>${lk({t:'fiche',id:f.id},f.nom)}</b><span style="display:flex;gap:6px;align-items:center"><span class="pill acc">${nv?esc(aoNivLab(f,nv)):'débloqué'}</span><span class="pill">Sorts ${K.length}</span></span></div>${b}</div>`;}
+    h+=`<div class="card" style="margin-bottom:10px"><div class="prof-head"><b>${lk({t:'fiche',id:f.id},f.nom)}</b><span style="display:flex;gap:6px;align-items:center"><span class="pill acc">${nv?esc(((f.niv||[])[nv-1]||'').trim()||'–')+' ('+AO_NIV[nv-1]+')':'débloqué'}</span><span class="pill">Sorts ${K.length}</span></span></div>${b}</div>`;}
   for(const f of L)h+=`<div class="card aounl" style="margin-bottom:10px"><div class="row2"><span><span class="pill plan">MJ</span> <b>${esc(f.nom)}</b> : prérequis atteints</span><button class="btn pri" data-act="aoUnlock" data-id="${esc(c.id)}" data-f="${esc(f.id)}">Débloquer</button></div><div class="muted small" style="margin-top:4px">Visible de la gestion seulement. La compétence apparaît au rang 0 ; le joueur achète ensuite les rangs.</div></div>`;
   return h?`<h2>Arts obscurs</h2>`+h:'';}
 /* ---------- Fiche d'art : sous-titre et blocs ---------- */
@@ -2186,6 +2211,10 @@ function aoBlocks(f,ed,G){if(!aoComp(f))return '';const e=fiEyeOf(f),E=canEdit()
     for(let i=1;i<=4;i++){const L=S0.filter(x=>+x.niv===i).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));b+=`<div class="fimg">${esc(aoNivLab(f,i))} · rangs ${AO_RG[i-1]}</div>`+(L.map(x=>`<div class="lrw">${illOf('sort',x.id)?illThumb('sort',x.id,32):`<span class="illslot" style="width:32px;height:32px"></span>`}<button class="lrow" data-act="aoSortOpen" data-f="${esc(f.id)}" data-s="${esc(x.id)}"><span class="lm"><span class="lt">${esc(x.nom)}</span><span class="ls">${esc([x.type==='actif'?'Actif':x.type==='passif'?'Passif':'',x.act].filter(Boolean).join(' · '))}</span></span><span class="muted small">${aoCSort(f)} XP</span></button></div>`).join('')||'<div class="muted small">Aucun sort.</div>');}
     if(E)b+=`<div class="radd"><button class="btn" data-act="aoSortEd" data-f="${esc(f.id)}" data-s="">+ Sort</button></div>`;
     h+=fiBlk('aosorts','Sorts',String(S0.length||''),b,{hid:G&&!e.sorts,eye:G?eyeBtn('fiEye','data-k="sorts"',!!e.sorts,'Sorts'):''});}
+  {const R0=aoRits(f),RE=fiCanEd(f);if(fiBlkSee(f,'rit')&&(R0.length||(RE&&canEdit()))){let b='';
+    for(let i=1;i<=4;i++){const L=R0.filter(x=>(+x.niv||1)===i).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));if(!L.length)continue;b+=`<div class="fimg">${esc(aoNivLab(f,i))}</div>`+L.map(x=>`<button class="lrow" data-act="aoSortOpen" data-f="${esc(f.id)}" data-s="${esc(x.id)}" data-r="1"><span class="lm"><span class="lt">${esc(x.nom)}</span><span class="ls">gagné à l'arrivée au niveau</span></span></button>`).join('');}
+    if(!b)b='<div class="muted small">Aucun rituel.</div>';
+    h+=fiBlk('aorit','Rituels',String(R0.length||''),b+'<div class="muted small" style="margin-top:6px">Gagnés automatiquement et gratuitement par les PJ qui atteignent le niveau.</div>',{plus:RE?'aoSortEd':'',pa:` data-f="${esc(f.id)}" data-s="" data-r="1"`});}} /* lot 6 */
   if(fiBlkSee(f,'prat')){const P=Object.values(S.chars||{}).filter(c=>vis(c)&&aoOwn(c,f.id)).sort((a,b)=>fiCN(a).localeCompare(fiCN(b),'fr'));
     h+=fiBlk('aoprat','Pratiquants',String(P.length||''),P.length?P.map(c=>{const o=aoOwn(c,f.id),nv=aoNivOf(o.cur||0);return `<div class="fiml">${lk({t:'perso',id:c.id},fiCN(c))}<span class="muted small"> · rang ${o.cur||0}${nv?' · '+esc(aoNivName(f,nv)):''} · ${aoKnown(c,f.id).length} sort${aoKnown(c,f.id).length>1?'s':''}</span></div>`;}).join(''):'<div class="muted small">Aucun personnage n\'a débloqué cet art.</div>',{hid:G&&!e.prat,eye:G?eyeBtn('fiEye','data-k="prat"',!!e.prat,'Pratiquants'):''});}
   return h;}
@@ -2193,57 +2222,60 @@ function aoBlocks(f,ed,G){if(!aoComp(f))return '';const e=fiEyeOf(f),E=canEdit()
 ['aoSortV','aoSortEd','aoNiv','aoLearn'].forEach(k=>FI_DLG.add(k));
 const AO_RL=[['act','Mise en œuvre'],['cib','Cible'],['dur','Durée'],['por','Portée'],['zon',"Zone d'effet"],['res','Résistance']];
 function aoSheet(g){const f=S.fiches[g.f];if(!f)return null;
-  if(g.kind==='aoSortV'){const x=aoSortOf(f,g.s);if(!x)return null;const R=AO_RL.filter(([k])=>(x[k]||'').trim()),who=Object.values(S.chars||{}).filter(c=>vis(c)&&aoKnown(c,f.id).includes(x.id));
+  if(g.kind==='aoSortV'){const x=aoItemOf(f,g.s,g.rit);if(!x)return null;const R=AO_RL.filter(([k])=>(x[k]||'').trim()),who=Object.values(S.chars||{}).filter(c=>vis(c)&&(g.rit?aoRitsOf(c,f).some(y=>y.id===x.id):aoKnown(c,f.id).includes(x.id)));
     return fiShell(g,x.nom,`<div class="shd"><h2 class="rhd" style="margin:0"><span>${esc(x.nom)}</span></h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div>
       ${illOf('sort',x.id)?`<div class="fibigw">${bigImg(illId('sort',x.id),illOf('sort',x.id),x.nom)}</div>`:''}
-      <div class="tg3"><span>${esc(f.nom)}</span><span>${esc(aoNivLab(f,+x.niv||1))}</span>${x.type?`<span>${x.type==='actif'?'Actif':'Passif'}</span>`:''}<span>${aoCSort(f)} XP</span></div>
+      <div class="tg3"><span>${esc(f.nom)}</span><span>${esc(aoNivLab(f,+x.niv||1))}</span>${x.type?`<span>${x.type==='actif'?'Actif':'Passif'}</span>`:''}<span>${g.rit?'Rituel · gratuit':aoCSort(f)+' XP'}</span></div>
       ${x.desc?`<div class="small" style="white-space:pre-line">${esc(x.desc)}</div>`:''}
       ${R.length?`<div class="rg2">${R.map(([k,l])=>`<div><small>${l}</small>${esc(x[k])}</div>`).join('')}</div>`:''}
       ${(x.fx||[]).length?`<div class="lab2">Effets</div><div class="fxl">${x.fx.map(e=>fxChip(e)).join('')}</div>`:''}
-      <div class="lab2">Connu par</div><div class="small">${who.length?who.map(c=>lk({t:'perso',id:c.id},fiCN(c))).join(', '):'<span class="muted">personne pour l\'instant</span>'}</div>
-      <div class="actions" style="margin-top:12px">${canEdit()?`<button class="btn" data-act="aoSortEd" data-f="${esc(f.id)}" data-s="${esc(x.id)}">${ICON.crayon} Modifier</button>`:''}<button class="btn pri" data-act="closeSheet">Fermer</button></div>`);}
-  if(g.kind==='aoSortEd'){const req='<span style="color:var(--bad)">*</span>',arm=S.confirm==='aosd:'+g.s,used=g.s&&Object.values(S.chars||{}).some(c=>aoKnown(c,f.id).includes(g.s));
-    return fiShell(g,'Sort',`<div class="shd"><h2>${g.s?'Modifier le sort':'Nouveau sort'}</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="muted small">${esc(f.nom)}</div>
+      <div class="lab2">${g.rit?'Acquis par':'Connu par'}</div><div class="small">${who.length?who.map(c=>lk({t:'perso',id:c.id},fiCN(c))).join(', '):'<span class="muted">personne pour l\'instant</span>'}</div>
+      <div class="actions" style="margin-top:12px">${(g.rit?fiCanEd(f):canEdit())?`<button class="btn" data-act="aoSortEd" data-f="${esc(f.id)}" data-s="${esc(x.id)}"${g.rit?' data-r="1"':''}>${ICON.crayon} Modifier</button>`:''}<button class="btn pri" data-act="closeSheet">Fermer</button></div>`);}
+  if(g.kind==='aoSortEd'){const req='<span style="color:var(--bad)">*</span>',arm=S.confirm==='aosd:'+g.s,used=!g.rit&&g.s&&Object.values(S.chars||{}).some(c=>aoKnown(c,f.id).includes(g.s));
+    return fiShell(g,g.rit?'Rituel':'Sort',`<div class="shd"><h2>${g.rit?(g.s?'Modifier le rituel':'Nouveau rituel'):g.s?'Modifier le sort':'Nouveau sort'}</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="muted small">${esc(f.nom)}</div>
       <div class="field"><label for="aoN">Nom ${req}</label><input id="aoN" type="text" data-aoe="nom" value="${esc(g.nom)}"></div>
       <div class="field"><label>Niveau ${req}</label><div class="seg" role="group">${[1,2,3,4].map(i=>`<button data-act="aoSeg" data-k="niv" data-v="${i}" aria-pressed="${+g.niv===i}">${esc(aoNivName(f,i))}</button>`).join('')}</div></div>
       <div class="field"><label>Type</label><div class="seg" role="group">${[['actif','Actif'],['passif','Passif']].map(([v,l])=>`<button data-act="aoSeg" data-k="type" data-v="${v}" aria-pressed="${g.type===v}">${l}</button>`).join('')}</div></div>
       <div class="field"><label>Illustration <span class="muted small">(facultatif)</span></label>${illEdit('sort',g.s,g.nom)}</div>
       <div class="field"><label for="aoD">Description</label><textarea id="aoD" data-aoe="desc" rows="3">${esc(g.desc)}</textarea></div>
       <div class="lab2">Règles <span class="muted small" style="text-transform:none;letter-spacing:0">(facultatives)</span></div><div class="elrg">${AO_RL.map(([k,l])=>`<label><span>${l}</span><input type="text" data-aoe="${k}" value="${esc(g[k]||'')}" aria-label="${l}"></label>`).join('')}</div>
-      <div class="lab2">Effets</div>${fxBox('dlg',g)}
+      ${g.rit?'':`<div class="lab2">Effets</div>${fxBox('dlg',g)}`}
       ${g.err?`<div class="pinerr" role="alert">${esc(g.err)}</div>`:''}
       <div class="actions" style="margin-top:10px"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="aoSortSave">Enregistrer</button></div>
-      ${g.s?`<div class="danger2"><span>Zone sensible</span>${used?'<span class="muted small">Suppression impossible : sort connu d\'un personnage</span>':arm?'<button class="lnk-bad" data-act="aoSortDelOk">Confirmer la suppression</button>':'<button class="lnk-bad" data-act="aoSortDel">Supprimer le sort</button>'}</div>`:''}`);}
+      ${g.s?`<div class="danger2"><span>Zone sensible</span>${used?'<span class="muted small">Suppression impossible : sort connu d\'un personnage</span>':arm?'<button class="lnk-bad" data-act="aoSortDelOk">Confirmer la suppression</button>':`<button class="lnk-bad" data-act="aoSortDel">Supprimer le ${g.rit?'rituel':'sort'}</button>`}</div>`:''}`);}
   if(g.kind==='aoNiv')return fiShell(g,'Noms des niveaux',`<div class="shd"><h2>Noms des niveaux</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="muted small">${esc(f.nom)} · laisser vide pour le nom commun</div>
       ${[1,2,3,4].map(i=>`<div class="field"><label for="aoNv${i}">${AO_NIV[i-1]} <span class="muted small">(rangs ${AO_RG[i-1]})</span></label><input id="aoNv${i}" type="text" data-aoe="n${i}" value="${esc(g['n'+i]||'')}" placeholder="${AO_NIV[i-1]}"></div>`).join('')}
       <div class="actions" style="margin-top:10px"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="aoNivSave">Enregistrer</button></div>`);
   if(g.kind==='aoLearn'){const c=S.chars[g.c];if(!c)return null;const nv=aoNivOf((aoOwn(c,f.id)||{}).cur||0),L=aoSorts(f).filter(x=>+x.niv>=1&&+x.niv<=Math.max(1,nv)&&!aoKnown(c,f.id).includes(x.id)).sort((a,b)=>a.niv-b.niv||a.nom.localeCompare(b.nom,'fr')),k=aoCSort(f),dispo=summary(c,S.events).dispo;
     return fiShell(g,'Apprendre un sort',`<div class="shd"><h2>Apprendre un sort</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="muted small">${esc(fiCN(c))} · ${esc(f.nom)} · ${k} XP le sort · ${dispo} XP disponibles</div>
       ${L.map(x=>`<label class="kkrad"><input type="radio" name="aoL" data-act="aoPick" data-s="${esc(x.id)}"${g.pick===x.id?' checked':''}> <b>${esc(x.nom)}</b> <span class="muted small">· ${esc(aoNivName(f,+x.niv))}${x.act?' · '+esc(x.act):''}</span></label>`).join('')||'<div class="muted small">Aucun sort accessible.</div>'}
-      <div class="actions" style="margin-top:10px"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="aoLearnOk"${g.pick&&k<=dispo?'':' disabled'}>Apprendre · ${k} XP</button></div>`);}
+      ${ensSeg(g.ens||0,'aoEns')}
+      <div class="actions" style="margin-top:10px"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="aoLearnOk"${g.pick&&Math.max(0,k-(g.ens||0))<=dispo?'':' disabled'}>Apprendre · ${Math.max(0,k-(g.ens||0))} XP</button></div>`);}
   return null;}
 function aoAct(a,d){const g=S.dlg;
-  if(a==='aoSortOpen'){const f=S.fiches[d.f];if(!f||!aoSortOf(f,d.s))return true;fiOpenDlg({kind:'aoSortV',f:d.f,s:d.s});render();return true;}
-  if(a==='aoSortEd'){if(!canEdit())return true;const f=S.fiches[d.f];if(!f)return true;const x=d.s?aoSortOf(f,d.s):null;S.confirm=null;
-    fiOpenDlg({kind:'aoSortEd',f:d.f,s:x?x.id:'',nom:x?x.nom:'',niv:x?+x.niv:1,type:x?x.type||'':'',desc:x?x.desc||'':'',fx:clone((x&&x.fx)||[]),fxEd:null,...Object.fromEntries(AO_RL.map(([k])=>[k,x?x[k]||'':'']))});render();return true;}
+  if(a==='aoSortOpen'){const f=S.fiches[d.f],r=d.r==='1';if(!f||!aoItemOf(f,d.s,r))return true;fiOpenDlg({kind:'aoSortV',f:d.f,s:d.s,rit:r});render();return true;}
+  if(a==='aoSortEd'){const f=S.fiches[d.f],r=d.r==='1';if(!f||!(r?fiCanEd(f):canEdit()))return true;const x=d.s?aoItemOf(f,d.s,r):null;S.confirm=null;
+    fiOpenDlg({kind:'aoSortEd',rit:r,f:d.f,s:x?x.id:'',nom:x?x.nom:'',niv:x?+x.niv:1,type:x?x.type||'':'',desc:x?x.desc||'':'',fx:clone((x&&x.fx)||[]),fxEd:null,...Object.fromEntries(AO_RL.map(([k])=>[k,x?x[k]||'':'']))});render();return true;}
   if(a==='aoSeg'&&g&&g.kind==='aoSortEd'){g[d.k]=d.k==='niv'?+d.v:(g[d.k]===d.v?'':d.v);S._fiRedraw=true;render();return true;}
-  if(a==='aoSortSave'&&g&&g.kind==='aoSortEd'){const f=S.fiches[g.f],nom=(g.nom||'').trim();if(!f||!canEdit())return true;
+  if(a==='aoSortSave'&&g&&g.kind==='aoSortEd'){const f=S.fiches[g.f],nom=(g.nom||'').trim(),r=!!g.rit;if(!f||!(r?fiCanEd(f):canEdit()))return true;
     if(!nom){g.err='Le nom est obligatoire.';S._fiRedraw=true;render();return true;}
-    if(aoSorts(f).some(x=>x.id!==g.s&&nrm(x.nom)===nrm(nom))){g.err='Un autre sort de cet art porte déjà ce nom.';S._fiRedraw=true;render();return true;}
-    const n=clone(f),id=g.s||fiRid('so-'),x={id,nom,niv:+g.niv||1,type:g.type||'',desc:(g.desc||'').trim(),fx:clone(g.fx||[]),...Object.fromEntries(AO_RL.map(([k])=>[k,(g[k]||'').trim()]))};
-    n.sorts=g.s?aoSorts(n).map(y=>y.id===id?{...y,...x}:y):[...aoSorts(n),x];fiSave(n,true);S.dlg=null;fiOpenDlg({kind:'aoSortV',f:g.f,s:id});render();toast('Enregistré');return true;}
+    if(aoList(f,r).some(x=>x.id!==g.s&&nrm(x.nom)===nrm(nom))){g.err=r?'Un autre rituel de cet art porte déjà ce nom.':'Un autre sort de cet art porte déjà ce nom.';S._fiRedraw=true;render();return true;}
+    const n=clone(f),id=g.s||fiRid(r?'ri-':'so-'),x={id,nom,niv:+g.niv||1,type:g.type||'',desc:(g.desc||'').trim(),...(r?{}:{fx:clone(g.fx||[])}),...Object.fromEntries(AO_RL.map(([k])=>[k,(g[k]||'').trim()]))};
+    if(r)n.rit=g.s?aoRits(n).map(y=>y.id===id?{...y,...x}:y):[...aoRits(n),x];else n.sorts=g.s?aoSorts(n).map(y=>y.id===id?{...y,...x}:y):[...aoSorts(n),x];
+    fiSave(n,true);S.dlg=null;fiOpenDlg({kind:'aoSortV',f:g.f,s:id,rit:r});render();toast('Enregistré');return true;}
   if(a==='aoSortDel'&&g){S.confirm='aosd:'+g.s;S._fiRedraw=true;render();return true;}
-  if(a==='aoSortDelOk'&&g&&g.kind==='aoSortEd'){const f=S.fiches[g.f];if(!f||!canEdit())return true;if(Object.values(S.chars||{}).some(c=>aoKnown(c,f.id).includes(g.s)))return true;
-    const n=clone(f);n.sorts=aoSorts(n).filter(x=>x.id!==g.s);fiSave(n,true);S.dlg=null;S.confirm=null;render();return true;}
+  if(a==='aoSortDelOk'&&g&&g.kind==='aoSortEd'){const f=S.fiches[g.f];if(!f||!(g.rit?fiCanEd(f):canEdit()))return true;if(!g.rit&&Object.values(S.chars||{}).some(c=>aoKnown(c,f.id).includes(g.s)))return true;
+    const n=clone(f);if(g.rit)n.rit=aoRits(n).filter(x=>x.id!==g.s);else n.sorts=aoSorts(n).filter(x=>x.id!==g.s);fiSave(n,true);S.dlg=null;S.confirm=null;render();return true;}
   if(a==='aoNiv'){const f=S.fi&&S.fiches[S.fi];if(!f||!fiCanEd(f))return true;fiOpenDlg({kind:'aoNiv',f:f.id,n1:(f.niv||[])[0]||'',n2:(f.niv||[])[1]||'',n3:(f.niv||[])[2]||'',n4:(f.niv||[])[3]||''});render();return true;}
   if(a==='aoNivSave'&&g&&g.kind==='aoNiv'){const f=S.fiches[g.f];if(!f||!fiCanEd(f))return true;const n=clone(f);n.niv=[1,2,3,4].map(i=>(g['n'+i]||'').trim());fiSave(n,true);S.dlg=null;render();toast('Enregistré');return true;}
   if(a==='aoUnlock'){const c0=S.chars[d.id],f=S.fiches[d.f];if(!c0||!f||!isGest()||S.visit||aoOwn(c0,f.id))return true;const c=clone(c0);c.arts={...(c.arts||{}),[f.id]:{cur:0,d:today(),sorts:[]}};saveChar(c);toast(f.nom+' débloqué');return true;}
   if(a==='aoLock'){const c0=S.chars[d.id],o=aoOwn(c0,d.f);if(!o||!canEdit()||(o.cur||0)||(o.sorts||[]).length)return true;const c=clone(c0);delete c.arts[d.f];saveChar(c);return true;}
   if(a==='aoLearn'){const c=S.chars[d.id];if(!c||!canEditC(c))return true;fiOpenDlg({kind:'aoLearn',c:d.id,f:d.f,pick:''});render();return true;}
   if(a==='aoPick'&&g&&g.kind==='aoLearn'){g.pick=d.s;S._fiRedraw=true;render();return true;}
+  if(a==='aoEns'&&g&&g.kind==='aoLearn'){g.ens=+d.v||0;S._fiRedraw=true;render();return true;} /* lot 6 : enseignement */
   if(a==='aoLearnOk'&&g&&g.kind==='aoLearn'){const c0=S.chars[g.c],f=S.fiches[g.f],x=f&&aoSortOf(f,g.pick);if(!c0||!x||!canEditC(c0))return true;const o0=aoOwn(c0,f.id);if(!o0||o0.sorts.includes(x.id))return true;
-    const k=aoCSort(f);if(k>summary(c0,S.events).dispo)return true;
-    const c=clone(c0),o=c.arts[f.id];o.sorts=[...(o.sorts||[]),x.id];c.achats=c.achats||[];c.achats.push({id:'a'+Date.now().toString(36)+Math.floor(Math.random()*1e3),date:today(),label:`${f.nom} · sort « ${x.nom} »`,cout:k,key:'aosort:'+f.id+':'+x.id});
+    const ens=+g.ens||0,k=Math.max(0,aoCSort(f)-ens);if(k>summary(c0,S.events).dispo)return true;
+    const c=clone(c0),o=c.arts[f.id];o.sorts=[...(o.sorts||[]),x.id];c.achats=c.achats||[];c.achats.push({id:'a'+Date.now().toString(36)+Math.floor(Math.random()*1e3),date:today(),label:`${f.nom} · sort « ${x.nom} »${ens?' · enseignement −'+ens:''}`,cout:k,key:'aosort:'+f.id+':'+x.id,...(ens?{ens}:{})});
     S.dlg=null;saveChar(c);toast('Sort appris');return true;}
   return false;}
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.aoe===undefined)return;const g=S.dlg;if(g&&/^ao/.test(g.kind))g[t.dataset.aoe]=t.value;});

@@ -54,7 +54,8 @@ function emptyState(){
   return `<div class="card empty">${esc(msg)}</div>`;
 }
 const PORTRAITS=['kerian','maral','massetoc','rowen','sloan','theodule'];
-function portrait(c){if(S.ptr&&c&&S.ptr[c.id])return S.ptr[c.id];const k=String(c.court||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');return PORTRAITS.includes(k)?'portraits/'+k+'.jpg':null;}
+function portrait(c){{const g=typeof gaPortrait==='function'?gaPortrait(c):undefined;if(g!==undefined)return g;} /* lot 6 : rôle Portrait de la galerie */
+  if(S.ptr&&c&&S.ptr[c.id])return S.ptr[c.id];const k=String(c.court||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');return PORTRAITS.includes(k)?'portraits/'+k+'.jpg':null;}
 /* Pictogrammes des valeurs dérivées (nom complet en infobulle) */
 const DER_ICO={'PdV':'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
 'Esquive':'<circle cx="15.5" cy="4" r="2"/><path d="M10 21l3-6 3 2v4"/><path d="M13 15l1.5-6 3.5 3 3 .5"/><path d="M14.5 9L11 10l-2 3"/><path d="M2.5 9h4M1.5 12.5h4.5M2.5 16h4"/>',
@@ -398,7 +399,7 @@ function pcSheet(g){const c=S.chars[g.id];if(!c)return null;const ed=canEditC(c)
     <div class="frow"><div class="field"><label for="cc-${c.id}">Nom court</label>${ed?`<input id="cc-${c.id}" type="text" data-cf="court" data-id="${c.id}" value="${esc(c.court)}">`:ro(esc(c.court))}</div><div class="field"><label for="cn-${c.id}">Nom complet</label>${ed?`<input id="cn-${c.id}" type="text" data-cf="nom" data-id="${c.id}" value="${esc(c.nom)}">`:ro(esc(c.nom||'—'))}</div>
     <div class="field"><label for="csu-${c.id}">Surnom</label>${ed?`<input id="csu-${c.id}" type="text" data-cf="surnom" data-id="${c.id}" value="${esc(c.surnom||'')}" placeholder="La rose de velours" autocomplete="off">`:ro(esc(c.surnom||'—'))}</div>
     ${c.type==='PNJ'?`<div class="field" style="grid-column:1/-1"><label for="cak-${c.id}">Aussi connu sous</label>${ed?`<input id="cak-${c.id}" type="text" data-cf="aka" data-id="${c.id}" value="${esc(c.aka||'')}" autocomplete="off"><div class="muted small">Noms sans fiche, séparés par des virgules. Pour relier un autre PNJ : « + Alias » sur la fiche.</div>`:ro(esc(c.aka||'—'))}</div>`:''}
-    ${c.type==='PJ'&&!isHum(c)?`<div class="field"><label for="cim-${c.id}">Identité masquée</label>${ed?`<input id="cim-${c.id}" type="text" data-cf="idm" data-id="${c.id}" value="${esc(c.idm||'')}" placeholder="Nom parmi les humains" autocomplete="off">`:ro(esc(c.idm||'—'))}</div>`:''}
+    ${(c.type==='PJ'&&!isHum(c))||(c.type==='PNJ'&&pnHasFm(c))?`<div class="field"><label for="cim-${c.id}">Identité masquée</label>${ed?`<input id="cim-${c.id}" type="text" data-cf="idm" data-id="${c.id}" value="${esc(c.idm||'')}" placeholder="Nom parmi les humains" autocomplete="off">`:ro(esc(c.idm||'—'))}</div>`:''}
     <div class="field"><label for="cs-${c.id}">Statut</label>${ed?`<select id="cs-${c.id}" data-cf="statut" data-id="${c.id}">${Object.entries(STATUTS).map(([k,v])=>`<option value="${k}"${(c.statut||'actif')===k?' selected':''}>${v}</option>`).join('')}</select>`:ro(STATUTS[c.statut||'actif'])}</div>
     <div class="field"><label for="cr-${c.id}">Race</label>${ed&&(c.type==='PNJ'||!c.race)?`<select id="cr-${c.id}" data-cf="race" data-id="${c.id}"><option value="">— à préciser —</option>${(c.type==='PNJ'?pnRaces():Object.keys(RACES).sort((a,b)=>a.localeCompare(b,'fr'))).map(r=>`<option${r===c.race?' selected':''}>${esc(r)}</option>`).join('')}</select>`:ro(esc(c.race?raceLabel(c):'—'))}</div>
     <div class="field"><label for="cgn-${c.id}">Genre</label>${ed?`<select id="cgn-${c.id}" data-cf="genre" data-id="${c.id}">${[['','— à préciser —'],['m','Masculin'],['f','Féminin']].map(([v,l])=>`<option value="${v}"${(c.genre||'')===v?' selected':''}>${l}</option>`).join('')}</select>`:ro(c.genre==='f'?'Féminin':c.genre==='m'?'Masculin':'—')}</div>
@@ -407,6 +408,7 @@ function pcSheet(g){const c=S.chars[g.id];if(!c)return null;const ed=canEditC(c)
     ${c.type==='PJ'?`<div class="field" style="grid-column:1/-1"><label for="co-${c.id}">Joué par</label>${ed?`<select id="co-${c.id}" data-owner="${c.id}"><option value="">— personne —</option>${playersSorted().filter(p=>!p.parti||ow.some(o=>o.id===p.id)).map(p=>`<option value="${p.id}"${ow[0]&&ow[0].id===p.id?' selected':''}>${esc(p.nom)}</option>`).join('')}</select>`:ro(ow.map(p=>esc(p.nom)).join(', ')||'—')}</div>`:`<div class="field" style="grid-column:1/-1"><label for="cp-${c.id}">Rattaché au PJ</label>${ed?`<select id="cp-${c.id}" data-cf="pj" data-id="${c.id}"><option value="">— aucun —</option>${Object.values(S.chars).filter(x=>x.type==='PJ').sort((a,b)=>(a.court||'').localeCompare(b.court||'')).map(x=>`<option value="${x.id}"${c.pj===x.id?' selected':''}>${esc(x.court)}</option>`).join('')}</select>`:ro(c.pj&&S.chars[c.pj]?esc(S.chars[c.pj].court):'—')}</div>`}</div>`;
   if(g.own!==undefined){const np=S.players[g.own];h+=`<div class="confirm2"><div><b>Confier ${esc(c.court)} à ${np?esc(np.nom):'personne'} ?</b></div><div class="muted small">${ow.length?esc(ow.map(p=>p.nom).join(', '))+' ne le verra plus dans ses personnages.':''}${np?' '+esc(np.nom)+' pourra le modifier.':' Le personnage n\'aura plus de joueur.'}</div><div class="actions"><button class="btn ghost" data-act="ownNo">Annuler</button><button class="btn pri" data-act="ownOk">Confirmer</button></div></div>`;}
   let o='';
+  if(ed&&c.type==='PNJ'&&gaFee(c))o+=opt('Faux-Semblant',`<button class="tgb" data-act="gaFs" data-id="${c.id}" role="switch" aria-checked="${c.fs!==false}" aria-label="Faux-Semblant : deux formes, masquée et démasquée"><span class="tg${c.fs!==false?' on':''}"></span></button>`); /* lot 6 */
   if(ed&&c.type==='PJ')o+=opt('Masquer aux autres',`<button class="tgb" data-act="cHide" data-id="${c.id}" role="switch" aria-checked="${!!c.cache}" aria-label="Masquer aux autres"><span class="tg${c.cache?' on':''}"></span></button>`);
   if(ed&&c.type==='PJ')o+=opt('Exclure de la moyenne d\'XP',`<button class="tgb" data-act="cMoy" data-id="${c.id}" role="switch" aria-checked="${!!c.horsMoyenne}" aria-label="Exclure de la moyenne d'XP"><span class="tg${c.horsMoyenne?' on':''}"></span></button>`);
   if(canPortrait(c))o+=opt('Portrait',`<span style="display:flex;gap:6px"><label class="btn ghost" style="cursor:pointer">Changer<input type="file" accept="image/*" data-ptrfile="${c.id}" hidden></label>${own?`<button class="btn ghost" data-act="ptrDel" data-id="${c.id}">Retirer</button>`:''}</span>`);
@@ -502,8 +504,8 @@ const evTypeL=e=>{const t=evType(e);return t===CRE_TYPE?"Race de l'univers":t;};
    Progrès = l'ancien onglet Progression, inchangé. Les ajouts en jeu (Relations, Situation, Journaux)
    sont des actions de jeu : joueur du personnage et gestion (canEditC), hors mode édition.
    ========================================================================== */
-const SH_ICO={por:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6"/>',prog:'<path d="M4 18l5-5 4 3 7-8"/><path d="M15 8h5v5"/>',fiche:'<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',feer:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',rel:'<circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="10" r="2.5"/><path d="M3.5 19c.8-3 3-4.5 5-4.5s4.2 1.5 5 4.5M14 15.2c2.6-.4 4.6.9 5.5 3.8"/>',situ:'<path d="M4 20V10l8-5 8 5v10"/><path d="M9.5 20v-5h5v5"/>',jour:'<path d="M6 3.5h10a2 2 0 0 1 2 2v15H8a2 2 0 0 1-2-2z"/><path d="M6 17.5a2 2 0 0 1 2-2h10"/>'};
-const SH_TABS=[['prog','Progrès'],['fiche','Fiche'],['feer','Féerie'],['rel','Relations'],['situ','Situation'],['jour','Carnets']]; /* UX1 : « Chronique » devient « Carnets » ; lot 2 : l'onglet Journaux devient « Chronique » (Quêtes / Journaux ; Feuilleton au lot 3) */
+const SH_ICO={por:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6"/>',prog:'<path d="M4 18l5-5 4 3 7-8"/><path d="M15 8h5v5"/>',fiche:'<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',feer:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',rel:'<circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="10" r="2.5"/><path d="M3.5 19c.8-3 3-4.5 5-4.5s4.2 1.5 5 4.5M14 15.2c2.6-.4 4.6.9 5.5 3.8"/>',situ:'<path d="M4 20V10l8-5 8 5v10"/><path d="M9.5 20v-5h5v5"/>',jour:'<path d="M6 3.5h10a2 2 0 0 1 2 2v15H8a2 2 0 0 1-2-2z"/><path d="M6 17.5a2 2 0 0 1 2-2h10"/>',gal:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/>'};
+const SH_TABS=[['prog','Progrès'],['fiche','Fiche'],['feer','Féerie'],['rel','Relations'],['situ','Situation'],['jour','Carnets'],['gal','Galerie']]; /* lot 6 : galerie */ /* UX1 : « Chronique » devient « Carnets » ; lot 2 : l'onglet Journaux devient « Chronique » (Quêtes / Journaux ; Feuilleton au lot 3) */
 const shHasFee=c=>c.type==='PJ'&&!isHum(c);
 const PN_TABS=[['por','Portrait'],['situ','Situation'],['rel','Relations']]; /* lot 4 : fiche PNJ ; féal : + Progression */
 const shTabsOf=c=>c.type==='PNJ'?(isFeal(c)?[['prog','Progrès']].concat(PN_TABS):PN_TABS):SH_TABS.filter(([k])=>k!=='feer'||shHasFee(c));
@@ -530,16 +532,18 @@ function ppLinesOf(c,r){const E=canEditC(c),L=ppBought(c).filter(a=>a.ppel.rub==
    PJ fée : une illustration par forme, selon le sélecteur, distinctes du portrait (cartes, médaillons) ; autres personnages : le portrait seul.
    Illustration manquante : cadre vide (avec « Ajouter » pour le joueur du personnage et la gestion). */
 const illMasqId=c=>'ill-masque-'+c.id,illDemId=c=>'ill-demasque-'+c.id;
-function shIllu(c,fm){const two=c.type==='PJ'&&!isHum(c),mq=two&&fm!=='d',id=two?(mq?illMasqId(c):illDemId(c)):c.id,src=two?((S.ptr&&S.ptr[id])||null):portrait(c);
-  const lab=two?(mq?'forme masquée':'forme démasquée'):'',full=c.court+(lab?' · '+lab:''),can=canPortrait(c);
-  const inp=`<input type="file" accept="image/*" data-ptrfile="${esc(id)}" data-plab="${esc(full)}" hidden>`;
-  if(src)return `<div class="fibigw shill">${bigImg(id,src,full)}${can?`<div style="margin-top:6px"><label class="edl" style="cursor:pointer">${ICON.crayon} Changer l'illustration${lab?' ('+esc(lab)+')':''}${inp}</label></div>`:''}</div>`;
-  return `<div class="fibigw shill">${can?`<label class="addimg" aria-label="Ajouter l'illustration${lab?' ('+esc(lab)+')':''}">+ Image${lab?' <span class="muted small">('+esc(lab)+')</span>':''}${inp}</label>`:''}</div>`;}
+function shIllu(c,fm){const two=c.type==='PJ'&&!isHum(c),mq=two&&fm!=='d';
+  if(!two){const src=portrait(c);return src?`<div class="fibigw shill">${bigImg(c.id,src,c.court)}</div>`:'';}
+  /* lot 6 : image du rôle Forme masquée / démasquée de la galerie ; vide → choisir dans la galerie */
+  const role=mq?'fm':'fd',id=gaRole(c,role),src=gaSrc(id),full=c.court+' · '+(mq?'forme masquée':'forme démasquée');
+  if(src)return `<div class="fibigw shill">${bigImg(id,src,full)}</div>`;
+  return `<div class="fibigw shill">${gaEmpty(c,role)}</div>`;}
 /* ---------- onglets Fiche et Féerie : reprise de l'ancienne « Fiche complète », en blocs ---------- */
 function viewSheetTab(c,tab){
   if(tab==='rel')return viewRelations(c);
   if(tab==='situ')return viewSituation(c);
   if(tab==='jour')return jrView(c); /* lot 2 (fiches.js) */
+  if(tab==='gal')return gaView(c); /* lot 6 */
   const fm=S.forme||'d',fxl=fxOf(c),x=raceRecOf(c),fee=shHasFee(c);let h='';
   const val=n=>`<b class="num">${n}</b>`,row=(a,b)=>`<div class="fr"><span>${a}</span>${val(b)}</div>`;
   const fxLines=(k,nom)=>fxl.filter(e=>e.kind===k&&nrmA(e.src)===nrmA(nom)).map(e=>`<div class="fxs${fxOn(e,fm)?'':' off'}">Effet : ${esc(fxLabel(e))}${fxQ(e.quand)==='d'?' · démasqué seulement':''}${e.t!=='rap'&&e.txt?' · '+esc(e.txt):''}</div>`).join('');
