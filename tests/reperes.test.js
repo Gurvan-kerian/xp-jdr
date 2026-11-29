@@ -128,6 +128,20 @@ const wait=(page,n)=>page.waitForTimeout(n||200);
       const m=await page.evaluate(()=>{const w=document.querySelector('.wrap').getBoundingClientRect().width,c=document.getElementById('caMap').getBoundingClientRect();return {w,cw:c.width,ch:c.height};});
       ok(m.w>1300&&m.cw>900&&m.ch>=420,'appli élargie et carte large ('+Math.round(m.w)+' / '+Math.round(m.cw)+' × '+Math.round(m.ch)+')');
       ok(await page.evaluate(()=>{const b=document.getElementById('edBtn');return !!b&&b.dataset.ic==='cle'&&/gestion/.test(b.title);}),'mode édition : clé à molette');
+      console.log('Lot 5 ter : outils de la carte et volet');
+      ok(await page.evaluate(()=>!S.edit&&!!document.querySelector('.catl [data-act=caAdd]')),'MJ hors mode édition : « + Repère » visible');
+      await page.click('.catl [data-act=caRegle]');await wait(page,300);ok(await page.evaluate(()=>S.caMode==='regle'),'vrai clic sur « Règle » : mode règle');
+      await page.click('.caban [data-act=caCancel]');await wait(page,300);
+      const cats=await page.evaluate(()=>[...document.querySelectorAll('[data-act=caCatOnly]')].map(b=>b.dataset.id));ok(cats.length>=1,'liste groupée par catégorie ('+cats.length+')');
+      const k=cats[0];await page.click(`[data-act=caCatOnly][data-id="${k}"]`,{force:true});await wait(page,300);
+      const st=await page.evaluate(k=>{const n=document.querySelectorAll('#caMap [data-capin]').length,m=document.querySelectorAll('.ca5r').length,exp=caReps(S.fi).filter(r=>caRepCat(r)===k).length;return {n,m,exp,mem:!!(JSON.parse(localStorage.getItem('xp.caHid')||'{}')[S.fi])};},k);
+      ok(st.n===st.exp&&st.m===st.exp&&st.mem,'« Seulement » : carte et liste filtrées ensemble, mémorisé ('+st.n+'/'+st.m+'/'+st.exp+')');
+      await page.click('[data-act=caCatAll][data-v="0"]');await wait(page,300);ok(await page.evaluate(()=>document.querySelectorAll('#caMap [data-capin]').length===0),'« Aucun » : carte vide');
+      await page.click('[data-act=caCatAll][data-v="1"]');await wait(page,300);
+      const nm=await page.evaluate(()=>caReps(S.fi)[0].nom);await page.fill('[data-caq]',nm.slice(0,5));await wait(page,300);
+      ok(await page.evaluate(q=>{const v=[...document.querySelectorAll('#caMap [data-capin]')].filter(p=>p.style.display!=='none').length,exp=caReps(S.fi).filter(caQOk).length;return v===exp&&document.querySelectorAll('.ca5r').length===exp;},nm),'recherche : carte et liste');
+      await page.fill('[data-caq]','');await wait(page,200);
+      ok(await page.evaluate(()=>!!document.querySelector('[data-act=caInfo]')&&!!document.getElementById('caInfo')&&!document.querySelector('[data-act=caPt][data-v=fiche]')),'« Description » dans l’en-tête, onglet Fiche retiré');
       await click(page,'[data-act="caFull"]');await wait(page,300);ok(await page.evaluate(()=>S.caFull&&document.body.classList.contains('cafull')),'plein écran toujours disponible');
       ok(errs.length===0,'grand écran : aucune erreur'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}
   }catch(e){fails++;console.log('  ✗ '+e.message);}

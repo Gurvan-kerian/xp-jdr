@@ -43,7 +43,7 @@ const fiEyeOf=f=>(f&&f.eye)||{};
 const fiBlkSee=(f,k)=>fiSee(f); /* UX2 : un seul œil par fiche (vis) ; les clés eye restent en base */
 const fiItSee=(f,it)=>!!it&&fiSee(f)&&(isGest()||!!it.rev);
 const fiCanEd=f=>!!f&&isUser()&&(isGest()||f.vis==='rev'); /* UX1 : contenu visible modifiable sans mode édition */
-const fiCanNew=()=>!S.visit&&(canEdit()||(!isGest()&&!!ME));
+const fiCanNew=()=>!S.visit&&!!ME; /* lot 5 ter : MJ et gestion créent aussi sans mode édition */
 const fiSort=L=>L.sort((a,b)=>(a.nom||'').localeCompare(b.nom||'','fr',{sensitivity:'base'}));
 const fiKidsOf=(id,L)=>(L||fiAll()).filter(x=>x.parent===id);
 function fiPath(f){const p=[];let x=f,n=0;while(x&&x.parent&&n++<30){x=S.fiches[x.parent];if(x)p.unshift(x);}return p;}
@@ -217,7 +217,7 @@ function fiHeadUX2(f,crumbs,opt){opt=opt||{};const G=isGest(),ed=fiCanEd(f);
   const eye=G?(f.vis==='rev'?`<button type="button" class="ibtn" data-act="fiEye" data-k="fiche" aria-label="Fiche révélée : la préparer (masquer)" title="Fiche révélée">${EYE_O}</button>`:`<button type="button" class="ibtn prepi" data-act="fiEye" data-k="fiche" aria-label="Fiche préparée : la révéler" title="Fiche préparée">${EYE_C}</button>`):'';
   const pen=ed&&!opt.noPen?`<button type="button" class="ibtn" data-act="${opt.penAct||'fiHead'}" aria-label="Modifier la fiche">${ICON.crayon}</button>`:'';
   const del=canEdit()&&!opt.noDel?`<button type="button" class="ibtn del" data-act="fiDelAsk" aria-label="Supprimer la fiche">${ICON.corbeille}</button>`:'';
-  let h=`<div class="ux2top">${crumb(...crumbs)}<span class="ux2sp"></span>${eye}${ed&&!opt.noComp?compBtn():''}${pen}${del}</div>`;
+  let h=`<div class="ux2top">${crumb(...crumbs)}<span class="ux2sp"></span>${opt.extra||''}${eye}${ed&&!opt.noComp?compBtn():''}${pen}${del}</div>`;
   if(S.fiRevAsk===f.id)h+=`<div class="delconf ux2conf"><div><b>Révéler la fiche ?</b> Elle devient visible de toute la table, avec tous ses blocs. « À révéler » reste caché.</div><div class="acts"><button class="btn" data-act="fiRevNo">Annuler</button><button class="btn pri" data-act="fiRevOk">Révéler</button></div></div>`;
   if(S.fiDelAsk===f.id)h+=`<div class="delconf"><div><b>Supprimer « ${esc(f.nom)} » ?</b> Ses sous-éléments sont rattachés à son parent.</div><div class="acts"><button class="btn" data-act="fiDelNo2">Annuler</button><button class="btn danger" data-act="fiDelOk2">Supprimer</button></div></div>`;
   return h;}
@@ -228,7 +228,7 @@ function fiSpecBlk(f,ed,G){const A=f.spec||[],V=A.filter(fiSpecSee),nr=A.filter(
   return fiBlk('spec','Spécimens connus',G?`${nr} / ${A.length} révélé${nr>1?'s':''}`:String(V.length||''),(rows||'<div class="muted small">Aucun spécimen connu.</div>')+(ed?`<div class="radd"><button class="btn" data-act="fiSpec" data-i="">+ Un spécimen</button></div>`:''));}
 function fiFicheView(f){
   const G=isGest(),E=canEdit(),ed=fiCanEd(f),Gm=FI_G[f.genre]||FI_G.lieu;
-  let h=fiHeadUX2(f,[CR_UNI,[Gm.pl,'data-act="fiBack"']],{noComp:f.genre==='carte'||(S.fiTab==='gest'&&!!fi6Tabs(f))}); /* lot 4 : « + » de Compléter */
+  let h=fiHeadUX2(f,[CR_UNI,[Gm.pl,'data-act="fiBack"']],{noComp:f.genre==='carte'||(S.fiTab==='gest'&&!!fi6Tabs(f)),extra:f.genre==='carte'?`<button type="button" class="pbtn ca5ib" data-act="caInfo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Description</span></button>`:''}); /* lot 5 ter : Description de la carte */ /* lot 4 : « + » de Compléter */
   const img=f.genre==='carte'?'':illOf('fiche',f.id),path=fiPath(f); /* UX2 : la carte n'est pas répétée en tête */
   const sub=[f.type?esc(f.type):'',...fi6Sub(f),...(f.genre==='famille'?faSub(f):[]),...(f.genre==='art'?aoSub(f):[]),path.length&&f.genre!=='famille'?path.map(x=>fiSee(x)?lk({t:'fiche',id:x.id},x.nom):`<span class="nolk">${esc(x.nom)}</span>`).join(' › '):''].filter(Boolean).join(' · ');
   const prep=f.vis!=='rev'?` <span class="ux2prep">${EYE_C}préparée</span>`:'';
@@ -1655,14 +1655,26 @@ function caView(c){let v=CA_V[c.id];const F=caFit(c);if(!v||v.full!==S.caFull){v
   if(S.caFocus&&S.caFocus.cid===c.id){const z=Math.max(F.z*2.5,v.z);v.z=Math.min(z,4);v.x=F.W/2-S.caFocus.x*caIW(c)*v.z;v.y=F.H/2-S.caFocus.y*caIH(c)*v.z;S.caSel=S.caFocus.rid||S.caSel;S.caFocus=null;}
   return {v,F};}
 function caBar(c,z){const mpp=caMpp(c);if(!mpp)return '';const m=110/z*mpp,p=Math.pow(10,Math.floor(Math.log10(m))),n=[1,2,5,10].map(k=>k*p).filter(k=>k<=m).pop()||p,px=n/mpp*z;return `<div class="cabar" aria-hidden="true"><span style="width:${Math.round(px)}px"></span>${caDist(n)}</div>`;}
+/* Lot 5 ter (29/11/2026) : catégories affichées et replis par carte, mémorisés sur l'appareil (xp.caHid, xp.caFold) */
+const caMemG=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{};}catch(e){return {};}};
+const caMemS=(k,cid,o)=>{try{const m=caMemG(k);m[cid]=o;localStorage.setItem(k,JSON.stringify(m));}catch(e){}};
+function caHidOf(cid){S.caHidM=S.caHidM||{};if(!S.caHidM[cid])S.caHidM[cid]=caMemG('xp.caHid')[cid]||{};return S.caHidM[cid];}
+function caHidSet(cid,o){S.caHidM=S.caHidM||{};S.caHidM[cid]=o;caMemS('xp.caHid',cid,o);}
+function caFoldOf(cid){S.caFoldM=S.caFoldM||{};if(!S.caFoldM[cid])S.caFoldM[cid]=caMemG('xp.caFold')[cid]||{};return S.caFoldM[cid];}
+function caFoldSet(cid,o){S.caFoldM=S.caFoldM||{};S.caFoldM[cid]=o;caMemS('xp.caFold',cid,o);}
+const caRepCat=r=>caCat(r.cat).id;
+const caQOk=r=>{const q=nrm(S.caQ||'');return !q||nrm(r.nom).includes(q)||nrm(caCibNom(r)).includes(q);};
+const CA5_CHV='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+/* survol d'une ligne : le repère s'allume sur la carte */
+document.addEventListener('mouseover',ev=>{const r=ev.target&&ev.target.closest?ev.target.closest('[data-carow]'):null,id=r?r.dataset.carow:'';document.querySelectorAll('.capin.ca5hl').forEach(p=>{if(p.dataset.capin!==id)p.classList.remove('ca5hl');});if(id)document.querySelectorAll('#caMap [data-capin]').forEach(p=>{if(p.dataset.capin===id)p.classList.add('ca5hl');});});
 function caMapHtml(c,tools){const {v,F}=caView(c),iw=caIW(c),ih=caIH(c),ill=illId('fiche',c.id),src=illOf('fiche',c.id),M=S.caMode&&S.caTmp&&S.caTmp.cid===c.id?S.caMode:null,T=S.caTmp||{};
-  const R=caReps(c.id).filter(r=>!S.caHid[r.cat||caCfg().cats[0].id]),L=caTrajs(c.id),sel=R.find(r=>r.id===S.caSel);
+  const H=caHidOf(c.id),R=caReps(c.id).filter(r=>!H[caRepCat(r)]),L=caTrajs(c.id),sel=R.find(r=>r.id===S.caSel&&caQOk(r)); /* lot 5 ter : catégories par carte, recherche */
   const pl=(P,col,cls,dash)=>P.length>1?`<polyline points="${P.map(p=>(p[0]*iw).toFixed(1)+','+(p[1]*ih).toFixed(1)).join(' ')}" fill="none" stroke="${esc(col)}" stroke-width="${cls?3:4}" stroke-linecap="round" stroke-linejoin="round"${dash?' stroke-dasharray="8 6"':''} vector-effect="non-scaling-stroke"/>`:'';
   let svg=L.filter(t=>!(M==='traj'&&T.tid===t.id)).map(t=>pl(t.pts||[],t.coul||'#1d6b66','',true)).join('');
   if(M==='traj'||M==='regle'||M==='ech')svg+=pl(T.pts||[],M==='ech'?'#8a4d12':M==='regle'?'#2a2017':(T.coul||'#1d6b66'),'x',M==='regle');
   const e=c.ech;if(canEdit()&&e&&M!=='ech'&&S.caEchSee)svg+=pl([[e.ax,e.ay],[e.bx,e.by]],'#8a4d12','x');
   const pts=(M==='traj'||M==='regle'||M==='ech')?(T.pts||[]).map((p,i)=>`<span class="capt${M==='ech'?' ech':''}" style="left:${(p[0]*iw).toFixed(1)}px;top:${(p[1]*ih).toFixed(1)}px">${M==='ech'?'AB'[i]||'':M==='traj'?i+1:''}</span>`).join(''):'';
-  const pins=R.map(r=>`<button type="button" class="capin${r.id===S.caSel?' on':''}${r.vis!=='rev'?' prep':''}" data-capin="${esc(r.id)}" style="left:${(r.x*iw).toFixed(1)}px;top:${(r.y*ih).toFixed(1)}px;background:${esc(caCat(r.cat).coul)}" aria-label="${esc(r.nom)}">${caPinSvg(caRepTyp(r).pic)}</button>`).join('');
+  const pins=R.map(r=>`<button type="button" class="capin${r.id===S.caSel?' on':''}${r.vis!=='rev'?' prep':''}" data-capin="${esc(r.id)}" style="${caQOk(r)?'':'display:none;'}left:${(r.x*iw).toFixed(1)}px;top:${(r.y*ih).toFixed(1)}px;background:${esc(caCat(r.cat).coul)}" aria-label="${esc(r.nom)}">${caPinSvg(caRepTyp(r).pic)}</button>`).join('');
   const bub=sel&&!M?caBubble(c,sel):'';
   const bar=caBar(c,v.z);
   const img=src?`<img class="caimg" src="${bigSrc(ill,src)}" data-big="${esc(ill)}" alt="" draggable="false" style="width:${iw}px;height:${ih}px">`:`<div class="caimg vide" style="width:${iw}px;height:${ih}px"></div>`;
@@ -1693,19 +1705,18 @@ function caTrPanel(c){const T=S.caTmp||{};if(S.caMode!=='traj'||T.cid!==c.id)ret
 function caPage(f){const ed=fiCanEd(f),N=fiCanNew(),R=caReps(f.id),L=caTrajs(f.id),mpp=caMpp(f),M=S.caMode;
   const tools=M?'':`<div class="catl">${N?`<button type="button" class="catb pri" data-act="caAdd">+ Repère</button><button type="button" class="catb" data-act="caTrNew">Trajet</button>`:''}<button type="button" class="catb" data-act="caRegle">Règle</button>${canEdit()?`<button type="button" class="catb" data-act="caEchGo">Échelle${mpp?' ✓':''}</button>`:''}</div>`;
   let h=`<div class="calay"><div class="camw">${caModeBar(f)}${caMapHtml(f,tools)}${caTrPanel(f)}</div>`;
-  const used=new Set(R.map(r=>r.cat||caCfg().cats[0].id)),C=caCfg().cats.filter(c=>used.has(c.id));
-  const aff=C.length?`<div class="caaff"><span class="muted small">Afficher :</span>${C.map(c=>`<button type="button" class="chip${S.caHid[c.id]?' off':''}" data-act="caCatTog" data-id="${esc(c.id)}" aria-pressed="${!S.caHid[c.id]}"><span class="cadotc" style="background:${esc(c.coul)}"></span>${esc(c.nom)}</button>`).join('')}</div>`:'';
-  const op=S.caPan!==false&&S.caPan!==undefined?!!S.caPan:(window.innerWidth||390)>=1024,pt=S.caPt||'rep';
-  let body='';
-  if(op){body+=`<div class="seg capseg" role="group" aria-label="Panneau">${[['rep','Repères'],['traj','Trajets'],['fiche','Fiche']].map(([v,l])=>`<button type="button" data-act="caPt" data-v="${v}" aria-pressed="${pt===v}">${l}</button>`).join('')}</div>`;
-    if(pt==='fiche'){const comp=[],lieu=f.lieu&&S.fiches[f.lieu];
-      if((f.desc||'').trim())body+=fiBlk('desc','Description','',fiClamp(f.id+':desc',fiRich(f.desc)),{edit:ed?'fiEd':'',ea:' data-b="desc"'});else if(ed)comp.push(['Description','fiEd',' data-b="desc"']);
-      if(lieu)body+=`<div class="srow"><span class="muted small">Lieu associé</span><span>${lk({t:'fiche',id:lieu.id},lieu.nom)}</span></div>`;
-      body+=`<div class="srow"><span class="muted small">Échelle</span><span>${mpp?'réglée':'<span class="muted">non réglée</span>'}</span></div>`;
-      const Mn=fiMentDedup(fiMentions('fiche',f.id),body);if(Mn.length)body+=fiBlk('ment','Mentions',String(Mn.length),fiMentionsHtml(Mn));
-      body+=fiComp(comp);}
-    else body+=`<div class="fisrch"><input type="search" data-caq="1" value="${esc(S.caQ)}" placeholder="Filtrer" aria-label="Filtrer" autocomplete="off"></div><div id="caRes">${caLists(f)}</div>`;}
-  h+=`<div class="capan${op?' open':''}"><button type="button" class="capanh" data-act="caPan" aria-expanded="${op}"><span class="capgrip" aria-hidden="true"></span><span>Repères · ${R.length} · Trajets · ${L.length}</span><span class="chev" aria-hidden="true">${op?'⌄':'⌃'}</span></button>${aff}${body}</div></div>`;
+  const op=S.caPan!==false&&S.caPan!==undefined?!!S.caPan:(window.innerWidth||390)>=1024,pt=S.caPt==='traj'?'traj':'rep';
+  /* Lot 5 ter (29/11/2026) : volet = onglets Repères | Trajets, recherche, liste par catégorie (filtre unique carte + liste) */
+  const tabs=`<div class="ca5top">${[['rep','Repères',R.length],['traj','Trajets',L.length]].map(([v,l,n])=>`<button type="button" class="ca5tab" data-act="caPt" data-v="${v}" aria-pressed="${op&&pt===v}">${l} <b>${n}</b></button>`).join('')}<button type="button" class="ibtn sm ca5chev" data-act="caPan" aria-expanded="${op}" aria-label="${op?'Replier':'Déplier'} le volet">${op?'⌄':'⌃'}</button></div>`;
+  const body=op?`<div class="ca5s">${SR_IC}<input type="search" data-caq="1" value="${esc(S.caQ)}" placeholder="${pt==='traj'?'Rechercher un trajet':'Rechercher un repère'}" aria-label="${pt==='traj'?'Rechercher un trajet':'Rechercher un repère'}" autocomplete="off"></div><div id="caRes">${caLists(f)}</div>`:'';
+  h+=`<div class="capan ca5${op?' open':''}">${tabs}${body}</div></div>`;
+  /* Lot 5 ter : informations de la carte sous la carte (ex-onglet Fiche), bouton « Description » dans l'en-tête */
+  {const comp=[],lieu=f.lieu&&S.fiches[f.lieu];let inf='';
+    if((f.desc||'').trim())inf+=fiBlk('desc','Description','',fiClamp(f.id+':desc',fiRich(f.desc)),{edit:ed?'fiEd':'',ea:' data-b="desc"'});else if(ed)comp.push(['Description','fiEd',' data-b="desc"']);
+    if(lieu)inf+=`<div class="srow"><span class="muted small">Lieu associé</span><span>${lk({t:'fiche',id:lieu.id},lieu.nom)}</span></div>`;
+    inf+=`<div class="srow"><span class="muted small">Échelle</span><span>${mpp?'réglée':'<span class="muted">non réglée</span>'}</span></div>`;
+    const Mn=fiMentDedup(fiMentions('fiche',f.id),inf);if(Mn.length)inf+=fiBlk('ment','Mentions',String(Mn.length),fiMentionsHtml(Mn));
+    inf+=fiComp(comp);h+=`<div id="caInfo" class="ca5info">${inf}</div>`;}
   return h;}
 function caFicheBlocks(f){if(!caIsMap(f))return '';const ed=fiCanEd(f),N=fiCanNew(),C=caCfg().cats,R=caReps(f.id),L=caTrajs(f.id),mpp=caMpp(f);
   let h=caModeBar(f)+caMapHtml(f)+caTrPanel(f);
@@ -1713,13 +1724,22 @@ function caFicheBlocks(f){if(!caIsMap(f))return '';const ed=fiCanEd(f),N=fiCanNe
   h+=`<div class="chips cachips" role="group" aria-label="Catégories affichées">${C.map(c=>`<button type="button" class="chip" data-act="caCatTog" data-id="${esc(c.id)}" aria-pressed="${!S.caHid[c.id]}"><span class="cadotc" style="background:${esc(c.coul)}"></span>${esc(c.nom)}</button>`).join('')}</div>`;
   h+=`<div class="fisrch"><input type="search" data-caq="1" value="${esc(S.caQ)}" placeholder="Rechercher un repère ou un trajet" aria-label="Rechercher un repère ou un trajet" autocomplete="off"></div><div id="caRes">${caLists(f)}</div>`;
   return h;}
-function caLists(f){const q=nrm(S.caQ),R=caReps(f.id).filter(r=>!q||nrm(r.nom).includes(q)||nrm(caCibNom(r)).includes(q)),L=caTrajs(f.id).filter(t=>!q||nrm(t.nom).includes(q));
+function caLists(f){const q=nrm(S.caQ),L=caTrajs(f.id).filter(t=>!q||nrm(t.nom).includes(q));
   const who=()=>''; /* UX2 : lignes sans l'auteur */
   const rr=r=>{const ty=caCibTy(r),o=caCibO(r);return `<div class="srow carow${r.vis!=='rev'?' fihid':''}">${caDot(r)}<button type="button" class="cali" data-act="caSel" data-id="${esc(r.id)}"><b>${esc(r.nom)}</b><small>${esc(caRepTyp(r).nom)}${o&&caCibNom(r)!==r.nom?' · '+esc(caCibNom(r)):''} · ${esc(caCat(r.cat).nom)}${who(r)}${r.vis!=='rev'?' · préparé':''}</small></button>${o&&ty!=='carte'?`<button type="button" class="ibtn sm" ${lnkAttrs(o)} aria-label="Fiche de ${esc(caCibNom(r))}">›</button>`:''}</div>`;};
   const tr=t=>{const m=caLen(f,t.pts),D=m!=null?caDurs(m):[],best=D.length?D[D.length-1]:null;
     return `<div class="srow carow${t.vis!=='rev'?' fihid':''}"><svg width="24" height="10" aria-hidden="true"><line x1="1" y1="5" x2="23" y2="5" stroke="${esc(t.coul||'#1d6b66')}" stroke-width="3" stroke-dasharray="5 3"/></svg><button type="button" class="cali" data-act="caTrSel" data-id="${esc(t.id)}"><b>${esc(t.nom)}</b><small>${m!=null?caDist(m)+(D.length?' · '+esc(D[0][0].toLowerCase())+' '+D[0][2]+(best&&best!==D[0]?' · '+esc(best[0].toLowerCase())+' '+best[2]:''):''):'distance inconnue (carte sans échelle)'}${(t.note||'').trim()?' · '+esc(t.note):''}${who(t)}</small></button>${caCanEd(t)?`<button type="button" class="ibtn" data-act="caTrEd" data-id="${esc(t.id)}" aria-label="Modifier ${esc(t.nom)}">✎</button>`:''}</div>`;};
   if((S.caPt||'rep')==='traj')return `<div class="calst">${L.length?L.map(tr).join(''):'<div class="muted small">Aucun trajet'+(q?' ne correspond':'')+'.</div>'}</div>`;
-  return `<div class="calst">${R.length?R.map(rr).join(''):'<div class="muted small">Aucun repère'+(q?' ne correspond':'')+'.</div>'}</div>`;}
+  /* Lot 5 ter : repères groupés par catégorie ; case = affiché sur la carte et dans la liste ; repli ; Tout · Aucun · Seulement */
+  const H=caHidOf(f.id),Fo=caFoldOf(f.id),A=caReps(f.id),by={};A.forEach(r=>{const k=caRepCat(r);(by[k]=by[k]||[]).push(r);});
+  const C=caCfg().cats.filter(k=>by[k.id]);if(!A.length)return '<div class="calst"><div class="muted small">Aucun repère sur cette carte.</div></div>';
+  const row=(r,k)=>{const t=caRepTyp(r),ty=caCibTy(r),o=caCibO(r);return `<div class="ca5r${r.id===S.caSel?' sl':''}${r.vis!=='rev'?' fihid':''}" data-carow="${esc(r.id)}"><button type="button" class="ca5b" data-act="caSel" data-id="${esc(r.id)}">${caPinHtml(t.pic,k.coul,26)}<span class="t"><b>${esc(r.nom)}</b><small>${esc(t.nom)}${r.vis!=='rev'?' · préparé':''}</small></span></button>${o&&ty!=='carte'?`<button type="button" class="ibtn sm ca5go" ${lnkAttrs(o)} aria-label="Fiche de ${esc(caCibNom(r))}">›</button>`:''}</div>`;};
+  let h=`<div class="ca5all"><span>Catégories</span><span class="sp"></span><button type="button" data-act="caCatAll" data-v="1">Tout</button><span aria-hidden="true">·</span><button type="button" data-act="caCatAll" data-v="0">Aucun</button></div>`,n=0;
+  C.forEach(k=>{const L2=by[k.id].filter(caQOk).sort((x,y)=>nrm(x.nom).localeCompare(nrm(y.nom)));if(q&&!L2.length)return;n++;
+    const off=!!H[k.id],cl=off||(!q&&!!Fo[k.id]);
+    h+=`<div class="ca5g${off?' off':''}${cl?' cl':''}"><div class="ca5gh"><button type="button" class="ca5fold" data-act="caCatFold" data-id="${esc(k.id)}" aria-expanded="${!cl}" aria-label="${cl?'Déplier':'Replier'} ${esc(k.nom)}">${CA5_CHV}</button><button type="button" class="ca5ck" role="checkbox" aria-checked="${!off}" data-act="caCatTog" data-id="${esc(k.id)}"><span class="box" aria-hidden="true">${off?'':'✓'}</span><span class="dot" style="background:${esc(k.coul)}"></span><span class="nm">${esc(k.nom)}</span><small>${q?L2.length:by[k.id].length}</small></button><button type="button" class="ca5only" data-act="caCatOnly" data-id="${esc(k.id)}">Seulement</button></div>${cl?'':L2.map(r=>row(r,k)).join('')}</div>`;});
+  if(!n)h+='<div class="muted small">Aucun repère ne correspond.</div>';
+  return `<div class="calst ca5l">${h}</div>`;}
 /* ---------- « Sur la carte » : fiches visées par un repère (et cartes d'un lieu) ---------- */
 function caThumb(c,x,y){const iw=caIW(c),ih=caIH(c),src=illOf('fiche',c.id),ill=illId('fiche',c.id),s=Math.max(.35,260/Math.max(iw,ih)*1.6);
   return `<span class="cathumb" aria-hidden="true">${src?`<img src="${bigSrc(ill,src)}" data-big="${esc(ill)}" alt="" style="width:${(iw*s).toFixed(0)}px;height:${(ih*s).toFixed(0)}px;left:calc(50% - ${(x*iw*s).toFixed(0)}px);top:calc(50% - ${(y*ih*s).toFixed(0)}px)">`:''}</span>`;}
@@ -1796,7 +1816,7 @@ function caSheet(g){
       ${g.err?`<div class="small" role="alert" style="color:var(--bad)">${esc(g.err)}</div>`:''}
       <div class="actions">${t?(g.confirm?`<button class="btn" style="color:var(--bad);margin-right:auto" data-act="caTrDelOk">Confirmer la suppression</button>`:`<button class="btn ghost" style="color:var(--bad);margin-right:auto" data-act="caTrDel">Supprimer</button>`):''}<button class="btn" data-act="caTrRedo">${t?'Retracer':'Reprendre le tracé'}</button><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="caTrSave">Enregistrer</button></div>`);}
   if(g.kind==='caEch'){const c=S.fiches[g.cid];if(!c||!canEdit())return null;
-    return fiShell(g,'Échelle',`<div><h2>Échelle de ${esc(c.nom)}</h2><div class="muted small">Réglée une fois : elle sert à toutes les distances et durées de la carte.</div></div>
+    return fiShell(g,'Échelle',`<div><h2>Échelle de ${esc(c.nom)}</h2><div class="muted small">Elle sert à toutes les distances et durées de la carte. La gestion peut la corriger à tout moment, en mode édition (« Échelle ✓ »).</div></div>
       <div style="display:flex;gap:8px;align-items:flex-end"><div class="field" style="flex:1"><label for="caEl">Longueur de A à B</label><input id="caEl" type="number" min="0" step="any" data-fin="l" value="${esc(g.l||'')}"></div>
       <div class="field" style="width:130px"><label for="caEu">Unité</label><select id="caEu" data-fin="u">${Object.entries(CA_UNIT).map(([k,[l]])=>`<option value="${k}"${g.u===k?' selected':''}>${l}</option>`).join('')}</select></div></div>
       <div class="muted small">Une lieue = 4 km.</div>
@@ -1831,13 +1851,17 @@ function caRepOpen(c,r,x,y,pre){
   render();}
 function caAct(a,d){if(/^caPd/.test(a))return caParamAct(a,d);const f=S.fi&&S.fiches[S.fi],c=caIsMap(f)?f:null,g=S.dlg;
   if(a==='caGo'){caGo(d.id,d.rid);return true;}
-  if(a==='caSel'){S.caSel=d.id||null;const r=d.id&&S.fiches[d.id];if(r&&c&&d.id&&CA_V[c.id]){const v=CA_V[c.id],el=document.getElementById('caMap');if(v&&el){const sx=r.x*caIW(c)*v.z+v.x,sy=r.y*caIH(c)*v.z+v.y;if(sx<40||sy<80||sx>el.clientWidth-40||sy>el.clientHeight-20){v.x=el.clientWidth/2-r.x*caIW(c)*v.z;v.y=el.clientHeight*.6-r.y*caIH(c)*v.z;}}if(el)el.scrollIntoView({block:'nearest'});}render();return true;}
+  if(a==='caSel'){S.caSel=d.id||null;const r=d.id&&S.fiches[d.id];if(r&&c&&d.id&&CA_V[c.id]){const v=CA_V[c.id],el=document.getElementById('caMap');if(v&&el){const sx=r.x*caIW(c)*v.z+v.x,sy=r.y*caIH(c)*v.z+v.y;v.x=el.clientWidth/2-r.x*caIW(c)*v.z;v.y=el.clientHeight*.6-r.y*caIH(c)*v.z; /* lot 5 ter : clic = carte centrée */}if(el)el.scrollIntoView({block:'nearest'});}render();return true;}
   if(a==='caTrSel'){const t=S.fiches[d.id];if(t&&c&&(t.pts||[]).length){const xs=t.pts.map(p=>p[0]),ys=t.pts.map(p=>p[1]);S.caFocus={cid:c.id,x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2};const el=document.getElementById('caMap');if(el)el.scrollIntoView({block:'nearest'});}render();return true;}
   if(a==='caZoom'){if(c)caZoomBy(c,+d.v>0?1.4:1/1.4);return true;}
   if(a==='caFull'){S.caFull=!S.caFull;document.body.classList.toggle('cafull',S.caFull);render();return true;}
   if(a==='caPan'){const op=S.caPan!==false&&S.caPan!==undefined?!!S.caPan:(window.innerWidth||390)>=1024;S.caPan=!op;render();return true;}
   if(a==='caPt'){S.caPt=d.v||'rep';S.caPan=true;render();return true;}
-  if(a==='caCatTog'){S.caHid={...S.caHid,[d.id]:!S.caHid[d.id]};render();return true;}
+  if(a==='caCatTog'){if(c){const H={...caHidOf(c.id)};H[d.id]=!H[d.id];caHidSet(c.id,H);}render();return true;}
+  if(a==='caCatAll'){if(c){const H={};if(d.v==='0')caCfg().cats.forEach(k=>H[k.id]=true);caHidSet(c.id,H);}render();return true;} /* lot 5 ter */
+  if(a==='caCatOnly'){if(c){const H={};caCfg().cats.forEach(k=>{if(k.id!==d.id)H[k.id]=true;});caHidSet(c.id,H);const F={...caFoldOf(c.id)};delete F[d.id];caFoldSet(c.id,F);}render();return true;}
+  if(a==='caCatFold'){if(c){const H=caHidOf(c.id),F={...caFoldOf(c.id)};if(H[d.id]){const H2={...H};delete H2[d.id];caHidSet(c.id,H2);delete F[d.id];}else F[d.id]=!F[d.id];caFoldSet(c.id,F);}render();return true;}
+  if(a==='caInfo'){const el=document.getElementById('caInfo');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return true;}
   if(a==='caRegle'){if(c)caStart('regle',c);return true;}
   if(a==='caCancel'){S.caMode=null;S.caTmp=null;render();return true;}
   if(S.visit)return true;
@@ -1911,7 +1935,7 @@ function caUnlink(t,id){const f=t==='fiche'?S.fiches[id]:null;
 const CA_G={pts:new Map(),pin:null,moved:false,d0:0,z0:1,mid:null,lp:null,t0:0};
 function caFromEv(el,ev){const c=S.fiches[el.dataset.cid],v=c&&CA_V[c.id];if(!v)return null;const b=el.getBoundingClientRect();return {c,v,px:ev.clientX-b.left,py:ev.clientY-b.top,fx:(ev.clientX-b.left-v.x)/v.z/caIW(c),fy:(ev.clientY-b.top-v.y)/v.z/caIH(c)};}
 function caEnd(){CA_BUSY=false;if(CA_PEND){CA_PEND=false;render();}}
-document.addEventListener('pointerdown',ev=>{const el=ev.target.closest&&ev.target.closest('#caMap');if(!el||ev.target.closest('.cactl,.cabub'))return;
+document.addEventListener('pointerdown',ev=>{const el=ev.target.closest&&ev.target.closest('#caMap');if(!el||ev.target.closest('.cactl,.cabub,.catl'))return; /* lot 5 ter : outils posés sur la carte cliquables */
   const p=caFromEv(el,ev);if(!p)return;CA_BUSY=true;el.setPointerCapture&&el.setPointerCapture(ev.pointerId);
   CA_G.pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(CA_G.pts.size===1){CA_G.moved=false;CA_G.s0={x:ev.clientX,y:ev.clientY};}CA_G.t0=Date.now();
   const pin=ev.target.closest('[data-capin]');CA_G.pin=pin?pin.dataset.capin:null;
@@ -1931,7 +1955,7 @@ function caUp(ev){if(!CA_G.pts.has(ev.pointerId))return;const el=document.getEle
 document.addEventListener('pointerup',caUp);document.addEventListener('pointercancel',caUp);
 document.addEventListener('wheel',ev=>{const el=ev.target.closest&&ev.target.closest('#caMap');if(!el)return;const p=caFromEv(el,ev);if(!p)return;ev.preventDefault();caZoomBy(p.c,ev.deltaY<0?1.15:1/1.15,p.px,p.py);},{passive:false});
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset)return;
-  if(t.dataset.caq!==undefined){S.caQ=t.value;const f=S.fi&&S.fiches[S.fi],r=document.getElementById('caRes');if(r&&caIsMap(f))r.innerHTML=caLists(f);return;}
+  if(t.dataset.caq!==undefined){S.caQ=t.value;const f=S.fi&&S.fiches[S.fi],r=document.getElementById('caRes');if(r&&caIsMap(f)){r.innerHTML=caLists(f);document.querySelectorAll('#caMap [data-capin]').forEach(p=>{const x=S.fiches[p.dataset.capin];p.style.display=x&&caQOk(x)?'':'none';});}return;}
   if(t.dataset.cap!==undefined&&S.caPd){caPdInput(t);}
   if(t.dataset.capq!==undefined){const q=nrm(t.value),root=t.closest('.sheet')||document;root.querySelectorAll('[data-n]').forEach(b=>{b.hidden=!!q&&!b.dataset.n.includes(q);});root.querySelectorAll('.cafilt').forEach(x=>{x.hidden=![...x.querySelectorAll('[data-n]')].some(b=>!b.hidden);});}}); /* lot 5 : recherche de type ou de picto */
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.caFull&&!S.dlg){S.caFull=false;document.body.classList.remove('cafull');render();}});
