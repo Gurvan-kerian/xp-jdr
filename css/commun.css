@@ -1071,3 +1071,13 @@ textarea[data-hmtx]{width:100%;box-sizing:border-box;margin-top:6px}
 .ux4cpi{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--surface2);padding:11px 14px;font:inherit;font-size:15px;color:var(--accent);cursor:pointer}
 .ux4cpi:hover{background:var(--surface2)}
 .lpath .lk::after{content:none}
+
+/* ===== Lot 5 (29/11/2026) : types de repère, bibliothèque de pictos ; infobulle des dérivées en thème sombre ===== */
+.capin.capk{position:static;transform:none;flex:0 0 auto;cursor:inherit;border-width:2px;margin:0}
+.catypb{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;min-height:40px}
+.capicg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.capk2{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:10px;padding:7px 2px 5px;font:inherit;min-height:56px;cursor:pointer}
+.capk2 small{font-size:10px;line-height:1.1;text-align:center;color:var(--muted)}
+.capk2[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}.capk2[aria-pressed="true"] small{color:var(--accent-fg)}
+.capk2[hidden],.caty[hidden],.cafilt[hidden]{display:none}
+.dtip{background:var(--fg);color:var(--bg)}

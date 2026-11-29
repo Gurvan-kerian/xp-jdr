@@ -246,7 +246,7 @@ function fiFicheView(f){
     else if(ed)comp.push(["Ce que l'on sait",'fiItem',' data-i="" data-h="0"']);
     if(G){if(Hd.length)h+=fiBlk('arev','À révéler',String(Hd.length),`<div class="ux2arh">${EYE_C}Invisible des joueurs · un élément révélé passe dans « Ce que l'on sait »</div>`+Hd.map(it=>fiItRow(f,it,ed,true)).join(''),{plus:'fiItem',pa:' data-i="" data-h="1"',cls:'ux2arev'});
       else comp.push(['À révéler','fiItem',' data-i="" data-h="1"']);}}
-  if(['lieu','org','objet'].includes(f.genre)&&pres)h+=caOnMap('fiche',f.id); /* lot Cartes */
+  if(['lieu','org','objet','famille'].includes(f.genre)&&pres)h+=caOnMap('fiche',f.id); /* lot Cartes ; lot 5 : familles */
   if(f.genre==='bete')h+=fiSpecBlk(f,ed,G); /* lot 8 b : spécimens connus */
   if(f.genre==='art'){h+=aoBlocks(f,ed,G);if(canEdit())h+=aoParams(f);} /* arts obscurs ; UX3 : réglages sur la fiche */
   if(f.genre==='chrono')h+=ctBlocks(f,ed,G); /* chronologies */
@@ -1548,8 +1548,69 @@ document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.d
    Principe du 25/11 : visible = modifiable (repères et trajets supprimés par qui les voit, Visiteur exclu) ; œil (préparer) : gestion ; échelle et Paramètres : gestion en mode édition. */
 FI_G.carte={pl:'Cartes',un:'carte',nv:'Nouvelle carte',cnt:n=>n+' carte'+(n>1?'s':''),arbo:true,par:'Carte mère',sub:'sous-carte',tl:'Types de carte'};
 FI_IC.carte='<path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3z"/><path d="M9 3.5v14M15 6.5v14"/>';
-const CA_SVG={lieu:FI_IC.lieu,pnj:FI_IC.perso,org:FI_IC.org,evenement:'<path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.8L12 16.4l-5.1 2.9 1.1-5.8-4.3-4 5.8-.7z"/>',objet:FI_IC.objet,carte:FI_IC.carte,libre:'<circle cx="12" cy="12" r="4"/>'};
-const CA_TY=[['lieu','Lieu'],['pnj','PNJ'],['org','Organisation'],['evenement','Événement'],['objet','Objet'],['carte','Sous-carte'],['libre','Libre']];
+const CA_SVG={lieu:FI_IC.lieu,pnj:FI_IC.perso,org:FI_IC.org,evenement:'<path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.8L12 16.4l-5.1 2.9 1.1-5.8-4.3-4 5.8-.7z"/>',objet:FI_IC.objet,carte:FI_IC.carte,famille:FI_IC.famille,libre:'<circle cx="12" cy="12" r="4"/>'};
+const CA_TY=[['lieu','Lieu'],['pnj','PNJ'],['org','Organisation'],['evenement','Événement'],['objet','Objet'],['carte','Sous-carte'],['famille','Famille'],['libre','Libre']]; /* lot 5 : Famille */
+/* Lot 5 (29/11/2026) : bibliothèque de pictos (validée le 29/11) et types de repère (meta/cartes.types ; repère : typ, absent = type de la fiche rattachée) */
+const CA_PICS={lieu:["Lieu",CA_SVG.lieu],
+  pnj:["Personnage",CA_SVG.pnj],
+  org:["Organisation",CA_SVG.org],
+  evenement:["Événement",CA_SVG.evenement],
+  objet:["Objet",CA_SVG.objet],
+  carte:["Carte",CA_SVG.carte],
+  famille:["Blason",CA_SVG.famille],
+  libre:["Point",CA_SVG.libre],
+  chateau:["Château","<path d=\"M4 20V9h3v2h2V9h2v2h2V9h2v2h2V9h3v11z\"/><path d=\"M10 20v-4a2 2 0 0 1 4 0v4\"/>"],
+  manoir:["Manoir","<path d=\"M3 11l9-6 9 6\"/><path d=\"M5 10v10h14V10\"/><path d=\"M10 20v-5h4v5\"/><path d=\"M7.5 13h1M15.5 13h1\"/>"],
+  maison:["Maison","<path d=\"M5 11l7-6 7 6\"/><path d=\"M7 10v10h10V10\"/><path d=\"M11 20v-4h2v4\"/>"],
+  eglise:["Église","<path d=\"M12 2v4M10 4h4\"/><path d=\"M8 20V10l4-4 4 4v10\"/><path d=\"M4 20v-6l4-2M20 20v-6l-4-2\"/><path d=\"M11 20v-3a1 1 0 0 1 2 0v3\"/><path d=\"M3 20h18\"/>"],
+  taverne:["Taverne","<path d=\"M6 8h9v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z\"/><path d=\"M15 10h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2\"/><path d=\"M6 8a2 2 0 0 1 2-3 3 3 0 0 1 5 0 2 2 0 0 1 2 3\"/><path d=\"M9 11v6M12 11v6\"/>"],
+  boutique:["Boutique","<path d=\"M4 9l1.5-5h13L20 9\"/><path d=\"M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9\"/><path d=\"M5 11v9h14v-9\"/><path d=\"M10 20v-5h4v5\"/>"],
+  theatre:["Théâtre","<path d=\"M3 5h8v5a4 4 0 0 1-8 0z\"/><path d=\"M5.5 8h.5M8 8h.5M5.5 11.5a2 2 0 0 0 3 0\"/><path d=\"M13 9h8v5a4 4 0 0 1-8 0\"/><path d=\"M15.5 12h.5M18 12h.5M15.5 16a2 2 0 0 1 3 0\"/>"],
+  gare:["Gare","<path d=\"M5 16V7a2 2 0 0 1 2-2h7v11\"/><path d=\"M14 9h3l2 3v4\"/><path d=\"M3 16h18\"/><circle cx=\"8\" cy=\"18.5\" r=\"1.5\"/><circle cx=\"16\" cy=\"18.5\" r=\"1.5\"/>"],
+  usine:["Usine","<path d=\"M3 20V10l5 3V10l5 3V10l5 3V4h3v16z\"/><path d=\"M7 17h2M12 17h2\"/>"],
+  tour:["Tour","<path d=\"M8 21V8M16 21V8\"/><path d=\"M7 8h10V4h-2v2h-2V4h-2v2H9V4H7z\"/><path d=\"M11 21v-3a1 1 0 0 1 2 0v3\"/><path d=\"M5 21h14\"/>"],
+  ecole:["École","<path d=\"M2 9l10-5 10 5-10 5z\"/><path d=\"M6 11v5c3 2 9 2 12 0v-5\"/><path d=\"M22 9v5\"/>"],
+  atelier:["Atelier","<path d=\"M10 4h6l2 2-3 3-5-5z\"/><path d=\"M12.5 6.5l-8 8 3 3 8-8\"/>"],
+  hopital:["Hôpital","<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M12 8v8M8 12h8\"/>"],
+  pont:["Pont","<path d=\"M2 10h20\"/><path d=\"M4 10v8M20 10v8\"/><path d=\"M4 18a8 6 0 0 1 16 0\"/>"],
+  palais:["Palais (pouvoir)","<path d=\"M3 9l9-5 9 5z\"/><path d=\"M5 9v9M9.5 9v9M14.5 9v9M19 9v9\"/><path d=\"M3 18h18M2 21h20\"/>"],
+  mairie:["Mairie","<path d=\"M12 2v4\"/><path d=\"M12 2h4l-1 1.5 1 1.5h-4\"/><path d=\"M8 10a4 4 0 0 1 8 0\"/><path d=\"M4 10h16v10H4z\"/><path d=\"M8 13v4M12 13v4M16 13v4\"/><path d=\"M2 20h20\"/>"],
+  tribunal:["Tribunal","<path d=\"M12 4v16M8 20h8\"/><path d=\"M5 7h14\"/><path d=\"M5 7l-3 6a3 3 0 0 0 6 0z\"/><path d=\"M19 7l-3 6a3 3 0 0 0 6 0z\"/>"],
+  police:["Police","<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7l1.5 3 3.3.5-2.4 2.3.6 3.2-3-1.6-3 1.6.6-3.2-2.4-2.3 3.3-.5z\"/>"],
+  prison:["Prison","<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"1\"/><path d=\"M8 4v16M12 4v16M16 4v16\"/>"],
+  foret:["Forêt","<path d=\"M12 3l-5 7h3l-4 6h12l-4-6h3z\"/><path d=\"M12 16v5\"/>"],
+  montagne:["Montagne","<path d=\"M2 20l7-12 4 6 3-4 6 10z\"/><path d=\"M7.5 11l1.5 1.5 1.5-1.5\"/>"],
+  eau:["Eau","<path d=\"M2 9c2-2 4-2 5 0s3 2 5 0 4-2 5 0 3 2 5 0\"/><path d=\"M2 14c2-2 4-2 5 0s3 2 5 0 4-2 5 0 3 2 5 0\"/><path d=\"M2 19c2-2 4-2 5 0s3 2 5 0 4-2 5 0 3 2 5 0\"/>"],
+  grotte:["Grotte","<path d=\"M2 20c1-8 5-14 10-14s9 6 10 14z\"/><path d=\"M8 20c0-4 2-7 4-7s4 3 4 7\"/>"],
+  jardin:["Jardin","<circle cx=\"12\" cy=\"8\" r=\"2\"/><circle cx=\"12\" cy=\"4.5\" r=\"1.5\"/><circle cx=\"15.5\" cy=\"8\" r=\"1.5\"/><circle cx=\"8.5\" cy=\"8\" r=\"1.5\"/><path d=\"M12 10v11M12 18c-2.5 0-4-1.5-4-3.5M12 18c2.5 0 4-1.5 4-3.5\"/>"],
+  port:["Port","<circle cx=\"12\" cy=\"5\" r=\"2\"/><path d=\"M12 7v14\"/><path d=\"M8 11h8\"/><path d=\"M5 14a7 7 0 0 0 14 0\"/>"],
+  portail:["Portail","<path d=\"M6 21V9a6 6 0 0 1 12 0v12\"/><path d=\"M4 21h16\"/><path d=\"M12 14.5a2.5 2.5 0 1 1 2.5-2.5 1 1 0 0 1-1 1\"/>"],
+  pierres:["Cercle de pierres","<path d=\"M4 20v-7h3v7M10.5 20v-9h3v9M17 20v-7h3v7\"/><path d=\"M3 13h5M16 13h5M9.5 11h5\"/><path d=\"M2 20h20\"/>"],
+  arbre:["Arbre ancien","<path d=\"M12 21v-6M12 15l-3-3M12 15l3-2\"/><path d=\"M8 12a4 4 0 0 1-1-7.5A4 4 0 0 1 14 3a4 4 0 0 1 4 4 3.5 3.5 0 0 1-2 6.5\"/><path d=\"M9 21h6\"/>"],
+  lune:["Lune","<path d=\"M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z\"/>"],
+  etincelle:["Magie","<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z\"/><path d=\"M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z\"/>"],
+  champignon:["Champignon","<path d=\"M3 11a9 7 0 0 1 18 0z\"/><path d=\"M9 11v7a3 3 0 0 0 6 0v-7\"/>"],
+  cristal:["Cristal","<path d=\"M7 3h10l4 6-9 12L3 9z\"/><path d=\"M3 9h18M9 3l3 18 3-18\"/>"],
+  crane:["Crâne","<path d=\"M5 11a7 7 0 0 1 14 0v3l-2 1v3h-2v-2h-2v2h-2v-2H9v2H7v-3l-2-1z\"/><circle cx=\"9\" cy=\"11\" r=\"1.5\"/><circle cx=\"15\" cy=\"11\" r=\"1.5\"/>"],
+  epees:["Combat","<path d=\"M4 4l11 11M20 4L9 15\"/><path d=\"M13 17l4-4M11 17l-4-4\"/><path d=\"M16 18l2 2M8 18l-2 2\"/>"],
+  feu:["Feu","<path d=\"M12 21c-4 0-7-2.5-7-6.5C5 10 9 8 9.5 3c3 2 5 5 5 8 1-1 1.5-2 1.5-3.5 2 1.5 3 4 3 6.5 0 4-3 7-7 7z\"/>"],
+  alerte:["Alerte","<path d=\"M12 3l10 18H2z\"/><path d=\"M12 10v5M12 18v.01\"/>"],
+  tombe:["Cimetière","<path d=\"M7 21V10a5 5 0 0 1 10 0v11\"/><path d=\"M12 10v6M10 12h4\"/><path d=\"M4 21h16\"/>"],
+  cle:["Clé","<circle cx=\"8\" cy=\"8\" r=\"4\"/><path d=\"M11 11l9 9M16 16l2-2M18 18l2-2\"/>"],
+  livre:["Livre","<path d=\"M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 21a2 2 0 0 1 2-2h13v2H6\"/><path d=\"M9 7h6\"/>"],
+  couronne:["Couronne","<path d=\"M3 8l4 4 5-7 5 7 4-4-2 11H5z\"/><path d=\"M5 19h14\"/>"],
+  tente:["Campement","<path d=\"M3 20L12 4l9 16z\"/><path d=\"M12 4v16M9 20l3-6 3 6\"/>"],
+  lanterne:["Lanterne","<path d=\"M9 3h6M12 3v2\"/><path d=\"M8 7h8l-1 10H9z\"/><path d=\"M7 7h10M7 17h10\"/><path d=\"M10 20h4\"/>"],
+  des:["Jeu","<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3\"/><path d=\"M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01\" stroke-width=\"2.6\"/>"],
+  coeur:["Rendez-vous","<path d=\"M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z\"/>"],
+  cible:["Objectif","<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>"]};
+const CA_PIC_TH=[["Types de départ", ["lieu", "pnj", "org", "evenement", "objet", "carte", "famille", "libre"]], ["Bâtiments", ["chateau", "manoir", "maison", "eglise", "taverne", "boutique", "theatre", "gare", "usine", "tour", "ecole", "atelier", "hopital", "pont"]], ["Administration", ["palais", "mairie", "tribunal", "police", "prison"]], ["Nature", ["foret", "montagne", "eau", "grotte", "jardin", "port"]], ["Féerie", ["portail", "pierres", "arbre", "lune", "etincelle", "champignon", "cristal"]], ["Danger", ["crane", "epees", "feu", "alerte", "tombe"]], ["Divers", ["cle", "livre", "couronne", "tente", "lanterne", "des", "coeur", "cible"]]];
+const CA_TYP0=CA_TY.map(([id,nom])=>({id,nom,pic:id}));
+const caIsBaseTyp=id=>CA_TY.some(x=>x[0]===id);
+const caPic=k=>(CA_PICS[k]||CA_PICS.libre)[1];
+function caTypes(){const L=S.caCfg&&Array.isArray(S.caCfg.types)&&S.caCfg.types.length?S.caCfg.types.slice():CA_TYP0.slice();for(const b of CA_TYP0)if(!L.some(t=>t.id===b.id))L.push(b);return L;}
+const caTyp=id=>caTypes().find(t=>t.id===id)||CA_TYP0.find(t=>t.id===id)||CA_TYP0[CA_TYP0.length-1];
+const caRepTyp=r=>{const t=r&&r.typ&&caTypes().find(x=>x.id===r.typ);return t||caTyp(caCibTy(r));};
 const CA_CATS0=[{id:'pub',nom:'Lieu public',coul:'#2f5f9e'},{id:'dem',nom:'Demeure',coul:'#7a4a12'},{id:'fee',nom:'Féerie',coul:'#6b3fa0'},{id:'dan',nom:'Danger',coul:'#b23a2a'},{id:'jou',nom:'Repère de joueur',coul:'#c26a00'}];
 const CA_MOY0=[{id:'pied',nom:'À pied',v:5},{id:'cheval',nom:'À cheval',v:12},{id:'fiacre',nom:'Fiacre',v:15},{id:'auto',nom:'Automobile',v:25}];
 const CA_COUL=['#1d6b66','#2f5f9e','#c26a00','#b23a2a','#2a2017','#6b3fa0','#7a4a12','#4d7a2a'];
@@ -1557,7 +1618,7 @@ const CA_UNIT={m:['mètres',1],km:['kilomètres',1000],lieue:['lieues',4000]};
 ['caRep','caTraj','caEch','caPlace'].forEach(k=>FI_DLG.add(k));FI_ED.add('caRep');
 S.caMode=null;S.caTmp=null;S.caSel=null;S.caHid={};S.caQ='';S.caFull=false;S.caFocus=null;S.caPre=null;S.caPd=null;
 S.fiFold={...(S.fiFold||{}),caon0:true};const CA_V={};let CA_BUSY=false,CA_PEND=false;
-const caCfg=()=>({cats:(S.caCfg&&S.caCfg.cats&&S.caCfg.cats.length?S.caCfg.cats:CA_CATS0),moy:(S.caCfg&&Array.isArray(S.caCfg.moy)?S.caCfg.moy:CA_MOY0)});
+const caCfg=()=>({cats:(S.caCfg&&S.caCfg.cats&&S.caCfg.cats.length?S.caCfg.cats:CA_CATS0),moy:(S.caCfg&&Array.isArray(S.caCfg.moy)?S.caCfg.moy:CA_MOY0),types:caTypes()});
 const caCat=id=>{const C=caCfg().cats;return C.find(c=>c.id===id)||C[0]||{id:'',nom:'',coul:'#666'};};
 const caIW=c=>(c&&c.iw)||1000,caIH=c=>(c&&c.ih)||1000;
 /* ---------- Visibilité et droits ---------- */
@@ -1577,8 +1638,9 @@ const caDist=m=>m==null?'':m<1000?Math.max(10,Math.round(m/10)*10)+' m':(Math.ro
 function caDur(m,v){if(m==null||!(+v>0))return '';const n=Math.max(1,Math.round(m/1000/(+v)*60));return n<60?n+' min':Math.floor(n/60)+' h'+(n%60?' '+String(n%60).padStart(2,'0'):'');}
 const caDurs=m=>caCfg().moy.filter(x=>+x.v>0).map(x=>[x.nom,x.v,caDur(m,x.v)]);
 /* ---------- Pastille d'un repère ---------- */
-const caPinSvg=(ty,sz)=>`<svg width="${sz||15}" height="${sz||15}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CA_SVG[ty]||CA_SVG.libre}</svg>`;
-const caDot=(r,cls)=>`<span class="capin ${cls||'mini'}${r.vis!=='rev'?' prep':''}" style="background:${esc(caCat(r.cat).coul)}" aria-hidden="true">${caPinSvg(caCibTy(r),12)}</span>`;
+const caPinSvg=(pic,sz)=>`<svg width="${sz||15}" height="${sz||15}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${caPic(pic)}</svg>`; /* lot 5 : clé de picto */
+const caPinHtml=(pic,col,sz)=>`<span class="capin capk" style="background:${esc(col)};width:${sz}px;height:${sz}px;min-width:${sz}px" aria-hidden="true">${caPinSvg(pic,Math.round(sz*.52))}</span>`;
+const caDot=(r,cls)=>`<span class="capin ${cls||'mini'}${r.vis!=='rev'?' prep':''}" style="background:${esc(caCat(r.cat).coul)}" aria-hidden="true">${caPinSvg(caRepTyp(r).pic,12)}</span>`;
 const caTyLab=ty=>(CA_TY.find(x=>x[0]===ty)||[,''])[1];
 /* ---------- Liste des cartes (sous-titre) et accueil d'Univers ---------- */
 function caListSub(f,K){const n=fiAll().filter(x=>x.genre==='rep'&&x.carte===f.id&&caRepSee(x)).length,t=fiAll().filter(x=>x.genre==='traj'&&x.carte===f.id&&caTrSee(x)).length;
@@ -1597,7 +1659,7 @@ function caMapHtml(c,tools){const {v,F}=caView(c),iw=caIW(c),ih=caIH(c),ill=illI
   if(M==='traj'||M==='regle'||M==='ech')svg+=pl(T.pts||[],M==='ech'?'#8a4d12':M==='regle'?'#2a2017':(T.coul||'#1d6b66'),'x',M==='regle');
   const e=c.ech;if(canEdit()&&e&&M!=='ech'&&S.caEchSee)svg+=pl([[e.ax,e.ay],[e.bx,e.by]],'#8a4d12','x');
   const pts=(M==='traj'||M==='regle'||M==='ech')?(T.pts||[]).map((p,i)=>`<span class="capt${M==='ech'?' ech':''}" style="left:${(p[0]*iw).toFixed(1)}px;top:${(p[1]*ih).toFixed(1)}px">${M==='ech'?'AB'[i]||'':M==='traj'?i+1:''}</span>`).join(''):'';
-  const pins=R.map(r=>`<button type="button" class="capin${r.id===S.caSel?' on':''}${r.vis!=='rev'?' prep':''}" data-capin="${esc(r.id)}" style="left:${(r.x*iw).toFixed(1)}px;top:${(r.y*ih).toFixed(1)}px;background:${esc(caCat(r.cat).coul)}" aria-label="${esc(r.nom)}">${caPinSvg(caCibTy(r))}</button>`).join('');
+  const pins=R.map(r=>`<button type="button" class="capin${r.id===S.caSel?' on':''}${r.vis!=='rev'?' prep':''}" data-capin="${esc(r.id)}" style="left:${(r.x*iw).toFixed(1)}px;top:${(r.y*ih).toFixed(1)}px;background:${esc(caCat(r.cat).coul)}" aria-label="${esc(r.nom)}">${caPinSvg(caRepTyp(r).pic)}</button>`).join('');
   const bub=sel&&!M?caBubble(c,sel):'';
   const bar=caBar(c,v.z);
   const img=src?`<img class="caimg" src="${bigSrc(ill,src)}" data-big="${esc(ill)}" alt="" draggable="false" style="width:${iw}px;height:${ih}px">`:`<div class="caimg vide" style="width:${iw}px;height:${ih}px"></div>`;
@@ -1608,7 +1670,7 @@ function caMapHtml(c,tools){const {v,F}=caView(c),iw=caIW(c),ih=caIH(c),ill=illI
 function caBubble(c,r){const ty=caCibTy(r),o=caCibO(r),cat=caCat(r.cat),ed=caCanEd(r);
   return `<div class="cabub" style="left:${(r.x*caIW(c)).toFixed(1)}px;top:${(r.y*caIH(c)).toFixed(1)}px"><div class="cabin">
     <div class="cabh"><b>${esc(r.nom)}</b><button type="button" class="cabx" data-act="caSel" data-id="" aria-label="Fermer">✕</button></div>
-    <div class="muted small">${esc(caTyLab(ty))} · <span class="cadotc" style="background:${esc(cat.coul)}"></span>${esc(cat.nom)}${r.vis!=='rev'?' · <i>préparé</i>':''}</div>
+    <div class="muted small">${esc(caRepTyp(r).nom)} · <span class="cadotc" style="background:${esc(cat.coul)}"></span>${esc(cat.nom)}${r.vis!=='rev'?' · <i>préparé</i>':''}</div>
     ${(r.note||'').trim()?`<div class="small" style="margin-top:4px">${fiRich(r.note)}</div>`:''}
     <div class="cabact">${o?(ty==='carte'?`<button type="button" class="btn" data-act="caGo" data-id="${esc(o.id)}">Ouvrir la sous-carte</button>`:lk(o,'Ouvrir la fiche')):''}${ed?`<button type="button" class="ibtn" data-act="caRepEd" data-id="${esc(r.id)}" aria-label="Modifier ${esc(r.nom)}">✎</button><button type="button" class="ibtn" data-act="caMove" data-id="${esc(r.id)}" aria-label="Déplacer ${esc(r.nom)}" title="Déplacer">✥</button>`:''}</div></div></div>`;}
 /* Bandeau des modes (pose d'un repère, trajet, règle, échelle) */
@@ -1650,7 +1712,7 @@ function caFicheBlocks(f){if(!caIsMap(f))return '';const ed=fiCanEd(f),N=fiCanNe
   return h;}
 function caLists(f){const q=nrm(S.caQ),R=caReps(f.id).filter(r=>!q||nrm(r.nom).includes(q)||nrm(caCibNom(r)).includes(q)),L=caTrajs(f.id).filter(t=>!q||nrm(t.nom).includes(q));
   const who=()=>''; /* UX2 : lignes sans l'auteur */
-  const rr=r=>{const ty=caCibTy(r),o=caCibO(r);return `<div class="srow carow${r.vis!=='rev'?' fihid':''}">${caDot(r)}<button type="button" class="cali" data-act="caSel" data-id="${esc(r.id)}"><b>${esc(r.nom)}</b><small>${esc(caTyLab(ty))}${o&&caCibNom(r)!==r.nom?' · '+esc(caCibNom(r)):''} · ${esc(caCat(r.cat).nom)}${who(r)}${r.vis!=='rev'?' · préparé':''}</small></button>${o&&ty!=='carte'?`<button type="button" class="ibtn sm" ${lnkAttrs(o)} aria-label="Fiche de ${esc(caCibNom(r))}">›</button>`:''}</div>`;};
+  const rr=r=>{const ty=caCibTy(r),o=caCibO(r);return `<div class="srow carow${r.vis!=='rev'?' fihid':''}">${caDot(r)}<button type="button" class="cali" data-act="caSel" data-id="${esc(r.id)}"><b>${esc(r.nom)}</b><small>${esc(caRepTyp(r).nom)}${o&&caCibNom(r)!==r.nom?' · '+esc(caCibNom(r)):''} · ${esc(caCat(r.cat).nom)}${who(r)}${r.vis!=='rev'?' · préparé':''}</small></button>${o&&ty!=='carte'?`<button type="button" class="ibtn sm" ${lnkAttrs(o)} aria-label="Fiche de ${esc(caCibNom(r))}">›</button>`:''}</div>`;};
   const tr=t=>{const m=caLen(f,t.pts),D=m!=null?caDurs(m):[],best=D.length?D[D.length-1]:null;
     return `<div class="srow carow${t.vis!=='rev'?' fihid':''}"><svg width="24" height="10" aria-hidden="true"><line x1="1" y1="5" x2="23" y2="5" stroke="${esc(t.coul||'#1d6b66')}" stroke-width="3" stroke-dasharray="5 3"/></svg><button type="button" class="cali" data-act="caTrSel" data-id="${esc(t.id)}"><b>${esc(t.nom)}</b><small>${m!=null?caDist(m)+(D.length?' · '+esc(D[0][0].toLowerCase())+' '+D[0][2]+(best&&best!==D[0]?' · '+esc(best[0].toLowerCase())+' '+best[2]:''):''):'distance inconnue (carte sans échelle)'}${(t.note||'').trim()?' · '+esc(t.note):''}${who(t)}</small></button>${caCanEd(t)?`<button type="button" class="ibtn" data-act="caTrEd" data-id="${esc(t.id)}" aria-label="Modifier ${esc(t.nom)}">✎</button>`:''}</div>`;};
   if((S.caPt||'rep')==='traj')return `<div class="calst">${L.length?L.map(tr).join(''):'<div class="muted small">Aucun trajet'+(q?' ne correspond':'')+'.</div>'}</div>`;
@@ -1660,10 +1722,10 @@ function caThumb(c,x,y){const iw=caIW(c),ih=caIH(c),src=illOf('fiche',c.id),ill=
   return `<span class="cathumb" aria-hidden="true">${src?`<img src="${bigSrc(ill,src)}" data-big="${esc(ill)}" alt="" style="width:${(iw*s).toFixed(0)}px;height:${(ih*s).toFixed(0)}px;left:calc(50% - ${(x*iw*s).toFixed(0)}px);top:calc(50% - ${(y*ih*s).toFixed(0)}px)">`:''}</span>`;}
 function caOnMap(t,id){const R=fiAll().filter(r=>r.genre==='rep'&&r.cib&&r.cib.id===id&&(t==='perso'?r.cib.s==='perso':r.cib.s!=='perso')&&caRepSee(r));
   const own=t==='fiche'?fiSort(fiAll().filter(c=>caIsMap(c)&&c.lieu===id&&fiSee(c))):[];
-  const anyMap=fiAll().some(c=>caIsMap(c)&&fiSee(c)),N=fiCanNew()&&anyMap&&(t!=='fiche'||['lieu','org','objet','evenement'].includes((S.fiches[id]||{}).genre));
+  const anyMap=fiAll().some(c=>caIsMap(c)&&fiSee(c)),N=fiCanNew()&&anyMap&&(t!=='fiche'||['lieu','org','objet','evenement','famille'].includes((S.fiches[id]||{}).genre));
   if(!R.length&&!own.length&&!N)return '';
   const rows=own.map(c=>`<div class="caon"><button type="button" class="caonb" data-act="caGo" data-id="${esc(c.id)}" aria-label="Ouvrir la carte ${esc(c.nom)}">${caThumb(c,.5,.5)}</button><div class="srow"><span>${lk({t:'fiche',id:c.id},c.nom)} <span class="muted small">· carte de ce lieu</span></span><button type="button" class="btn" data-act="caGo" data-id="${esc(c.id)}">Ouvrir la carte</button></div></div>`).join('')
-    +R.map(r=>{const c=S.fiches[r.carte];return `<div class="caon"><button type="button" class="caonb" data-act="caGo" data-id="${esc(c.id)}" data-rid="${esc(r.id)}" aria-label="Ouvrir ${esc(c.nom)} sur ce repère">${caThumb(c,r.x,r.y)}<span class="capin" style="background:${esc(caCat(r.cat).coul)}">${caPinSvg(caCibTy(r))}</span></button><div class="srow"><span>${lk({t:'fiche',id:c.id},c.nom)} <span class="muted small">· ${esc(caCat(r.cat).nom)}</span></span><button type="button" class="btn" data-act="caGo" data-id="${esc(c.id)}" data-rid="${esc(r.id)}">Ouvrir la carte</button></div></div>`;}).join('');
+    +R.map(r=>{const c=S.fiches[r.carte];return `<div class="caon"><button type="button" class="caonb" data-act="caGo" data-id="${esc(c.id)}" data-rid="${esc(r.id)}" aria-label="Ouvrir ${esc(c.nom)} sur ce repère">${caThumb(c,r.x,r.y)}<span class="capin" style="background:${esc(caCat(r.cat).coul)}">${caPinSvg(caRepTyp(r).pic)}</span></button><div class="srow"><span>${lk({t:'fiche',id:c.id},c.nom)} <span class="muted small">· ${esc(caCat(r.cat).nom)}</span></span><button type="button" class="btn" data-act="caGo" data-id="${esc(c.id)}" data-rid="${esc(r.id)}">Ouvrir la carte</button></div></div>`;}).join('');
   const n=R.length+own.length;
   return fiBlk(n?'caon':'caon0','Sur la carte'+fi6Calc(),n?String(n):'',(rows||'<div class="muted small">Pas encore placé sur une carte.</div>')+(N?`<div class="radd"><button class="btn" data-act="caPlace" data-t="${t}" data-id="${esc(id)}">+ Placer sur une carte</button></div>`:''),{});}
 const caLieuHasMap=id=>fiAll().some(c=>caIsMap(c)&&c.lieu===id&&fiSee(c));
@@ -1675,14 +1737,47 @@ function caCibOpts(ty,cur,cid){let L=[];
   L.sort((a,b)=>a[1].localeCompare(b[1],'fr',{sensitivity:'base'}));
   const canNew=['lieu','org','objet','pnj'].includes(ty);
   return `<option value="">— choisir —</option>${canNew?`<option value="__new"${cur==='__new'?' selected':''}>＋ Créer une fiche du nom du repère</option>`:''}`+L.map(([v,t])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`).join('');}
+/* Lot 5 : choix du type de repère et nouveau type (dans la fenêtre du repère) */
+function caPicGrid(sel,act){return CA_PIC_TH.filter(th=>th[0]!=='Types de départ').map(([n,L])=>`<div class="field cafilt"><span class="lab2">${esc(n)}</span><div class="capicg">${L.map(k=>`<button type="button" class="capk2" data-act="${act}" data-k="${k}" data-n="${esc(nrm(CA_PICS[k][0]))}" aria-pressed="${k===sel}" aria-label="${esc(CA_PICS[k][0])}">${FI_SVG(caPic(k),22)}<small>${esc(CA_PICS[k][0])}</small></button>`).join('')}</div></div>`).join('');}
+function caTypPick(g){const col=caCat(g.cat).coul,back=`<button type="button" class="ibtn" data-act="caTypBack" aria-label="Retour">←</button>`;
+  if(g.pick==='new'){const pic=g.tpic||'maison';
+    return fiShell(g,'Nouveau type',`<div class="blkhd">${back}<div style="flex:1;min-width:0"><h2 style="margin:0">Nouveau type de repère</h2><div class="muted small">Choisis un nom et un picto dans la bibliothèque.</div></div></div>
+      <div class="field"><label for="caTn2">Nom du type</label><input id="caTn2" type="text" data-fin="tnom" value="${esc(g.tnom||'')}" autocomplete="off"></div>
+      <div class="field"><span class="lab2">Picto choisi</span><div style="display:flex;align-items:center;gap:10px">${caPinHtml(pic,col,36)}<span class="muted small">${esc(CA_PICS[pic]?CA_PICS[pic][0]:'')} · sur la carte, la couleur vient de la catégorie du repère.</span></div></div>
+      <div class="field"><input type="search" data-capq="1" placeholder="Chercher un picto (église, forêt, crâne…)" aria-label="Chercher un picto" autocomplete="off"></div>
+      ${caPicGrid(pic,'caTypPic')}
+      ${g.err?`<div class="small" role="alert" style="color:var(--bad)">${esc(g.err)}</div>`:''}
+      <div class="actions"><button class="btn" data-act="caTypBack">Retour</button><button class="btn pri" data-act="caTypMake">Créer le type</button></div>`);}
+  const cur=g.typ||g.ty,L=caTypes(),tile=t=>`<button type="button" class="caty" data-act="caTypSet" data-id="${esc(t.id)}" data-n="${esc(nrm(t.nom))}" aria-pressed="${cur===t.id}">${FI_SVG(caPic(t.pic),20)}<span>${esc(t.nom)}</span></button>`;
+  const B=L.filter(t=>caIsBaseTyp(t.id)),M=L.filter(t=>!caIsBaseTyp(t.id));
+  return fiShell(g,'Type de repère',`<div class="blkhd">${back}<div style="flex:1;min-width:0"><h2 style="margin:0">Type de repère</h2><div class="muted small">${g.nom?esc(g.nom)+' · ':''}le type donne le picto</div></div></div>
+    <div class="field"><input type="search" data-capq="1" placeholder="Chercher un type" aria-label="Chercher un type" autocomplete="off"></div>
+    <div class="field cafilt"><span class="lab2">Types de départ</span><div class="catys">${B.map(tile).join('')}</div><div class="muted small">Par défaut, le repère prend le type de la fiche rattachée.</div></div>
+    ${M.length?`<div class="field cafilt"><span class="lab2">Créés à la table</span><div class="catys">${M.map(tile).join('')}</div></div>`:''}
+    <div><button type="button" class="chip add" data-act="caTypNew">＋ Nouveau type</button></div>
+    <div class="actions"><button class="btn" data-act="caTypBack">Retour</button></div>`);}
+/* Lot 5 : fenêtre d'un type de repère (Paramètres › Cartes, brouillon S.caPd) */
+const caTypUsed=()=>{const u={};for(const r of fiAll())if(r.genre==='rep'){const k=caRepTyp(r).id;u[k]=(u[k]||0)+1;}return u;};
+function caTypSheet(g){const P=S.caPd,t=P&&P.types&&P.types[g.i];if(!t||!canEdit())return '';const n=caTypUsed()[t.id]||0,bs=caIsBaseTyp(t.id);
+  return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Type ${esc(t.nom)}"><div class="in"><div class="blkhd"><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(t.nom)}</h2><div class="muted small">Type de repère${bs?' de départ':''} · ${n} repère${n>1?'s':''}</div></div>${n||bs?'':`<button type="button" class="ibtn del" data-act="caPdTypDel" aria-label="Supprimer le type">${ICON.corbeille}</button>`}</div>
+    <div class="field"><label for="caTyN">Nom</label><input id="caTyN" type="text" data-cap="tnom" data-i="${g.i}" value="${esc(t.nom)}" autocomplete="off"></div>
+    <div class="field"><span class="lab2">Picto</span><div style="display:flex;align-items:center;gap:10px">${caPinHtml(t.pic,'#6f6253',36)}<button type="button" class="btn" data-act="caPdPicGo" aria-expanded="${!!g.pick}">${g.pick?'Fermer la bibliothèque':'Changer de picto'}</button></div></div>
+    ${g.pick?`<div class="field"><input type="search" data-capq="1" placeholder="Chercher un picto" aria-label="Chercher un picto" autocomplete="off"></div>${caPicGrid(t.pic,'caPdPic')}`:''}
+    ${!bs&&P.types.length>1?`<div class="field"><label for="caTyI">Fusionner dans…</label><select id="caTyI" data-cap="tinto" data-i="${g.i}"><option value="">— choisir un type —</option>${P.types.filter(x=>x.id!==t.id).map(x=>`<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join('')}</select><div class="muted small">${n?`Les ${n} repère${n>1?'s':''} passent dans le type choisi ; celui-ci disparaît.`:'Ce type disparaît.'}</div></div>`:''}
+    <div class="field"><label>Ordre</label><span style="display:flex;gap:6px"><button type="button" class="ibtn" data-act="caPdMv" data-v="-1" aria-label="Monter"${g.i?'':' disabled'}>↑</button><button type="button" class="ibtn" data-act="caPdMv" data-v="1" aria-label="Descendre"${g.i<P.types.length-1?'':' disabled'}>↓</button></span></div>
+    <div class="muted small">${bs?'Un type de départ suit la fiche rattachée : il ne se fusionne ni ne se supprime.':n?'Corbeille : seulement quand aucun repère n\'utilise le type.':''}</div>
+    <div class="muted small">Les changements s'appliquent avec « Enregistrer » en bas de la page.</div>
+    <div class="actions"><button class="btn pri" data-act="closeSheet">OK</button></div></div></div>`;}
 function caSheet(g){
   if(g.kind==='caRep'){const c=S.fiches[g.cid];if(!c)return null;const r=g.id&&S.fiches[g.id];if(g.id&&(!r||!caCanEd(r)))return null;if(!g.id&&!fiCanNew())return null;
-    const C=caCfg().cats;
+    if(g.pick)return caTypPick(g); /* lot 5 */
+    const C=caCfg().cats,TY=g.typ?caTyp(g.typ):caTyp(g.ty);
     return fiShell(g,r?'Repère':'Nouveau repère',`<div><h2>${r?'Repère':'Nouveau repère'}</h2><div class="muted small">${esc(c.nom)}</div></div>
       <div class="field"><span class="lab2">Rattacher à</span><div class="catys">${CA_TY.map(([k,l])=>`<button type="button" class="caty" data-act="caTy" data-v="${k}" aria-pressed="${g.ty===k}">${FI_SVG(CA_SVG[k],18)}<span>${l}</span></button>`).join('')}</div></div>
       ${g.ty!=='libre'?`<div class="field"><label for="caCib">${esc(caTyLab(g.ty))}</label><select id="caCib" data-fin="cid2">${caCibOpts(g.ty,g.cid2,c.id)}</select></div>`:''}
       <div class="field"><label for="caNm">Nom affiché sur la carte</label><input id="caNm" type="text" data-fin="nom" value="${esc(g.nom||'')}" autocomplete="off">${g.ty!=='libre'?'<div class="muted small">Vide : le nom de la fiche.</div>':''}</div>
-      <div class="field"><span class="lab2">Catégorie</span><div class="cachips2">${C.map(x=>`<button type="button" class="chip" data-act="caCatPick" data-id="${esc(x.id)}" aria-pressed="${g.cat===x.id}"><span class="cadotc" style="background:${esc(x.coul)}"></span>${esc(x.nom)}</button>`).join('')}<button type="button" class="chip add" data-act="caCatNew" aria-pressed="${!!g.nc}">＋ Nouvelle catégorie</button></div>
+      <div class="field"><span class="lab2">Type de repère</span><button type="button" class="chip catypb" data-act="caTypOpen" aria-haspopup="dialog" aria-label="Type de repère : ${esc(TY.nom)}. Changer">${caPinHtml(TY.pic,caCat(g.cat).coul,28)}<b>${esc(TY.nom)}</b><span class="muted" aria-hidden="true">▾</span></button><div class="muted small">${g.typ?'Le type donne le picto, la catégorie la couleur.':'Par défaut : le type de la fiche rattachée.'}</div></div>
+      <div class="field"><span class="lab2">Catégorie <span class="muted small" style="font-weight:400">· couleur</span></span><div class="cachips2">${C.map(x=>`<button type="button" class="chip" data-act="caCatPick" data-id="${esc(x.id)}" aria-pressed="${g.cat===x.id}"><span class="cadotc" style="background:${esc(x.coul)}"></span>${esc(x.nom)}</button>`).join('')}<button type="button" class="chip add" data-act="caCatNew" aria-pressed="${!!g.nc}">＋ Nouvelle catégorie</button></div>
         ${g.nc?`<div class="canc"><input type="text" data-fin="ncn" value="${esc(g.ncn||'')}" placeholder="Nom de la catégorie" aria-label="Nom de la nouvelle catégorie" autocomplete="off"><input type="color" data-fin="ncc" value="${esc(g.ncc||'#4d7a2a')}" aria-label="Couleur de la nouvelle catégorie"></div>`:''}</div>
       <div class="field"><span class="lab2">Note</span><div class="fiedw"><div id="fiEd" class="fied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note du repère" spellcheck="true">${fiEdHtml(g.txt||'')}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div><div class="muted small">Tape <b>@</b> pour lier une fiche.</div></div>
       ${isGest()?`<div class="field"><span class="lab2">Visibilité</span><div class="seg" role="group" aria-label="Visibilité">${[['prep','Préparé'],['rev','Visible']].map(([v,l])=>`<button type="button" data-act="caVis" data-v="${v}" aria-pressed="${g.vis===v}">${l}</button>`).join('')}</div></div>`:'<div class="muted small">Le repère sera visible par toute la table.</div>'}
@@ -1727,7 +1822,7 @@ function caClick(c,fx,fy){if(fx<0||fy<0||fx>1||fy>1)return;const M=S.caMode,T=S.
   if(M==='ech'){T.pts.push([fx,fy]);if(T.pts.length>=2){const e=c.ech&&caMpp(c)?c.ech:null;fiOpenDlg({kind:'caEch',cid:c.id,pts:T.pts.slice(0,2),l:e?String(e.l):'',u:e?e.u:'m'});}render();return;}
   if(M==='traj'){T.pts.push([fx,fy]);render();return;}}
 function caRepOpen(c,r,x,y,pre){
-  if(r)fiOpenDlg({kind:'caRep',cid:c.id,id:r.id,ty:caCibTy(r),cid2:(r.cib||{}).id||'',nom:r.nom,cat:r.cat||caCfg().cats[0].id,txt:r.note||'',vis:r.vis||'rev'});
+  if(r)fiOpenDlg({kind:'caRep',cid:c.id,id:r.id,ty:caCibTy(r),typ:r.typ&&r.typ!==caCibTy(r)?r.typ:'',cid2:(r.cib||{}).id||'',nom:r.nom,cat:r.cat||caCfg().cats[0].id,txt:r.note||'',vis:r.vis||'rev'});
   else{const ty=pre?pre.ty:'lieu',cat=isGest()?caCfg().cats[0].id:(caCfg().cats.find(x=>x.id==='jou')||caCfg().cats[0]).id;
     fiOpenDlg({kind:'caRep',cid:c.id,id:'',x,y,ty,cid2:pre?pre.id:'',nom:'',cat,txt:'',vis:'rev'});}
   render();}
@@ -1759,7 +1854,17 @@ function caAct(a,d){if(/^caPd/.test(a))return caParamAct(a,d);const f=S.fi&&S.fi
     S.caMode='rep';S.caTmp={cid:cc.id,pts:[],pre};S.caSel=null;S.caQ='';navGo({t:'fiche',id:cc.id});render();return true;}
   /* fenêtres */
   if(!g)return true;
-  if(a==='caTy'){g.ty=d.v;g.cid2='';S._fiRedraw=true;render();return true;}
+  if(a==='caTy'){g.ty=d.v;g.cid2='';if(g.typ===g.ty)g.typ='';S._fiRedraw=true;render();return true;}
+  /* lot 5 : type de repère */
+  const rd=()=>{S._fiRedraw=true;render();return true;};
+  if(a==='caTypOpen'){g.pick='types';g.err='';return rd();}
+  if(a==='caTypBack'){g.pick=g.pick==='new'?'types':null;g.err='';return rd();}
+  if(a==='caTypSet'){g.typ=d.id===g.ty?'':d.id;g.pick=null;return rd();}
+  if(a==='caTypNew'){g.pick='new';g.tnom='';g.tpic=g.tpic||'maison';g.err='';return rd();}
+  if(a==='caTypPic'){g.tpic=d.k;return rd();}
+  if(a==='caTypMake'){const nm=(g.tnom||'').trim();if(!nm){g.err='Donne un nom au type.';return rd();}const C=caCfg(),same=C.types.find(x=>nrm(x.nom)===nrm(nm));let id;
+    if(same)id=same.id;else{id=uid('typ');caCfgSave({...C,types:[...C.types,{id,nom:nm,pic:CA_PICS[g.tpic]?g.tpic:'maison'}]});}
+    g.typ=id===g.ty?'':id;g.pick=null;g.err='';setTimeout(()=>toast(same?'Type existant choisi':'Type « '+nm+' » créé'),0);return rd();}
   if(a==='caVis'){g.vis=d.v==='prep'?'prep':'rev';S._fiRedraw=true;render();return true;}
   if(a==='caCoul'){g.coul=d.v;S._fiRedraw=true;render();return true;}
   if(a==='caCatPick'){g.cat=d.id;g.nc=false;S._fiRedraw=true;render();return true;}
@@ -1779,7 +1884,8 @@ function caAct(a,d){if(/^caPd/.test(a))return caParamAct(a,d);const f=S.fi&&S.fi
     let cat=g.cat;if(g.nc){const cn=(g.ncn||'').trim();if(!cn)return err('Donne un nom à la nouvelle catégorie.');const C=caCfg();const same=C.cats.find(x=>nrm(x.nom)===nrm(cn));
       if(same)cat=same.id;else{cat=uid('cat');caCfgSave({...C,cats:[...C.cats,{id:cat,nom:cn,coul:g.ncc||'#4d7a2a'}]});}}
     const now=new Date().toISOString(),n=ex?clone(ex):{id:fiRid('r-'),genre:'rep',carte:cc.id,x:g.x,y:g.y,par:ME||'',cree:now};
-    n.nom=nom;n.cat=cat;n.note=txt;if(cib)n.cib=cib;else delete n.cib;n.vis=isGest()?(g.vis==='prep'?'prep':'rev'):(ex?ex.vis:'rev');
+    n.nom=nom;n.cat=cat;n.note=txt;if(cib)n.cib=cib;else delete n.cib;
+    if(g.typ&&g.typ!==g.ty&&caTypes().some(t=>t.id===g.typ))n.typ=g.typ;else delete n.typ; /* lot 5 */n.vis=isGest()?(g.vis==='prep'?'prep':'rev'):(ex?ex.vis:'rev');
     FI_AT=null;S.dlg=null;S.caSel=n.id;fiSave(n);setTimeout(()=>toast(ex?'Repère enregistré':'Repère posé'),0);return true;}
   if(a==='caTrSave'){if(g.kind!=='caTraj')return true;const cc=S.fiches[g.cid];if(!cc)return true;const ex=g.id&&S.fiches[g.id];if(ex&&!caCanEd(ex))return true;const nom=(g.nom||'').trim();
     if(!nom){g.err='Donne un nom au trajet.';S._fiRedraw=true;render();return true;}
@@ -1823,7 +1929,8 @@ document.addEventListener('pointerup',caUp);document.addEventListener('pointerca
 document.addEventListener('wheel',ev=>{const el=ev.target.closest&&ev.target.closest('#caMap');if(!el)return;const p=caFromEv(el,ev);if(!p)return;ev.preventDefault();caZoomBy(p.c,ev.deltaY<0?1.15:1/1.15,p.px,p.py);},{passive:false});
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset)return;
   if(t.dataset.caq!==undefined){S.caQ=t.value;const f=S.fi&&S.fiches[S.fi],r=document.getElementById('caRes');if(r&&caIsMap(f))r.innerHTML=caLists(f);return;}
-  if(t.dataset.cap!==undefined&&S.caPd){caPdInput(t);}});
+  if(t.dataset.cap!==undefined&&S.caPd){caPdInput(t);}
+  if(t.dataset.capq!==undefined){const q=nrm(t.value),root=t.closest('.sheet')||document;root.querySelectorAll('[data-n]').forEach(b=>{b.hidden=!!q&&!b.dataset.n.includes(q);});root.querySelectorAll('.cafilt').forEach(x=>{x.hidden=![...x.querySelectorAll('[data-n]')].some(b=>!b.hidden);});}}); /* lot 5 : recherche de type ou de picto */
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.caFull&&!S.dlg){S.caFull=false;document.body.classList.remove('cafull');render();}});
 /* ---------- Paramètres › Règles › Cartes ---------- */
 const caCatUsed=()=>{const u={};for(const r of fiAll())if(r.genre==='rep'){const k=r.cat||caCfg().cats[0].id;u[k]=(u[k]||0)+1;}return u;};
@@ -1839,37 +1946,49 @@ function caCatSheet(g){const P=S.caPd,c=P&&P.cats[g.i];if(!c||!canEdit())return 
     <div class="actions"><button class="btn pri" data-act="closeSheet">OK</button></div></div></div>`;}
 function caParams(){const G=canEdit();if(!S.caPd)S.caPd=clone(caCfg());const P=S.caPd,used={};for(const r of fiAll())if(r.genre==='rep'){const k=r.cat||caCfg().cats[0].id;used[k]=(used[k]||0)+1;}
   /* Lot 4 : nom en entier, nombre de repères, ordre par glisser ⋮⋮ ; le crayon ouvre la catégorie (nom, couleur, fusion, suppression) */
-  const cats=P.cats.map((c,i)=>`<div class="srow capr2" data-capi="${i}">${G?`<span class="cadrag" data-cadrag="${i}" title="Glisser pour changer l'ordre" aria-hidden="true">⋮⋮</span>`:''}<span class="cadot" style="background:${esc(c.coul)}" aria-hidden="true"></span><span class="cmain"><b>${esc(c.nom)}</b><small class="muted">${used[c.id]||0} repère${(used[c.id]||0)>1?'s':''}</small></span>${G?`<button type="button" class="ibtn" data-act="caPdCat" data-i="${i}" aria-label="Modifier ${esc(c.nom)}">${ICON.crayon}</button>`:''}</div>`).join('');
+  if(!P.types)P.types=clone(caTypes());const TU=caTypUsed();
+  const cats=P.cats.map((c,i)=>`<div class="srow capr2" data-capi="${i}" data-k="cats">${G?`<span class="cadrag" data-cadrag="${i}" data-k="cats" title="Glisser pour changer l'ordre" aria-hidden="true">⋮⋮</span>`:''}<span class="cadot" style="background:${esc(c.coul)}" aria-hidden="true"></span><span class="cmain"><b>${esc(c.nom)}</b><small class="muted">${used[c.id]||0} repère${(used[c.id]||0)>1?'s':''}</small></span>${G?`<button type="button" class="ibtn" data-act="caPdCat" data-i="${i}" aria-label="Modifier ${esc(c.nom)}">${ICON.crayon}</button>`:''}</div>`).join('');
   const moy=P.moy.map((m,i)=>`<div class="srow capr"><input type="text" data-cap="mnom" data-i="${i}" value="${esc(m.nom)}" aria-label="Moyen de déplacement"${G?'':' disabled'}><input type="number" min="0" step="any" data-cap="v" data-i="${i}" value="${esc(String(m.v))}" aria-label="Vitesse de ${esc(m.nom)} en km/h" style="width:80px"${G?'':' disabled'}><span class="muted small">km/h</span>${G?`<button type="button" class="ibtn" data-act="caPdUp" data-k="moy" data-i="${i}" aria-label="Monter ${esc(m.nom)}"${i?'':' disabled'}>↑</button><button type="button" class="ibtn" data-act="caPdDel" data-i="${i}" aria-label="Retirer ${esc(m.nom)}">✕</button>`:''}</div>`).join('');
   return `${G?'':'<div class="rolock">Lecture seule : réservé à la gestion, en mode édition.</div>'}
     ${cBlk('ca-cat','Catégories de repère',String(P.cats.length),cats+(G?`<div class="radd"><button class="btn" data-act="caPdAdd" data-k="cats">+ Catégorie</button></div>`:'')+`<div class="muted small" style="margin-top:6px">${G?'Glisser ⋮⋮ pour changer l\'ordre ; le crayon ouvre la catégorie (nom, couleur, fusion, suppression). ':''}La couleur de la pastille vient de la catégorie. Les joueurs peuvent créer une catégorie en posant un repère.</div>`)}
-    ${cBlk('ca-pic','Pictogrammes','fixes',`<div class="capics">${CA_TY.map(([k,l])=>`<span>${FI_SVG(CA_SVG[k],20)}<small>${l}</small></span>`).join('')}</div><div class="muted small">Le picto suit le type de la fiche rattachée.</div>`)}
+    ${cBlk('ca-typ','Types de repère',String(P.types.length),P.types.map((t,i)=>`<div class="srow capr2" data-capi="${i}" data-k="types">${G?`<span class="cadrag" data-cadrag="${i}" data-k="types" title="Glisser pour changer l'ordre" aria-hidden="true">⋮⋮</span>`:''}${caPinHtml(t.pic,'#6f6253',26)}<span class="cmain"><b>${esc(t.nom)}</b><small class="muted">${TU[t.id]||0} repère${(TU[t.id]||0)>1?'s':''}${caIsBaseTyp(t.id)?' · de départ':''}</small></span>${G?`<button type="button" class="ibtn" data-act="caPdTyp" data-i="${i}" aria-label="Modifier ${esc(t.nom)}">${ICON.crayon}</button>`:''}</div>`).join('')+(G?`<div class="radd"><button class="btn" data-act="caPdAdd" data-k="types">+ Type</button></div>`:'')+`<div class="muted small" style="margin-top:6px">${G?'Glisser ⋮⋮ pour changer l\'ordre ; le crayon ouvre le type (nom, picto, fusion, suppression). ':''}Le type donne le picto, la catégorie la couleur. Les types de départ suivent la fiche rattachée. Les joueurs peuvent créer un type en posant un repère.</div>`)}
     ${cBlk('ca-moy','Moyens de déplacement',String(P.moy.length),moy+(G?`<div class="radd"><button class="btn" data-act="caPdAdd" data-k="moy">+ Moyen de déplacement</button></div>`:'')+'<div class="muted small" style="margin-top:6px">Durée d\'un trajet = distance ÷ vitesse (sans relief ni arrêts). Le premier de la liste sert à la règle.</div>')}
     ${G?`<div class="actions" style="margin-top:10px"><button class="btn" data-act="caPdReset">Annuler les changements</button><button class="btn pri" data-act="caPdSave">Enregistrer</button></div>`:''}`;}
 function caPdInput(t){const P=S.caPd,i=+t.dataset.i,k=t.dataset.cap;if(!P)return;
+  if(k==='tnom'){if(P.types&&P.types[i])P.types[i].nom=t.value;return;} /* lot 5 */
   if(k==='coul'||k==='nom'){if(P.cats[i])P.cats[i][k]=t.value;}else if(k==='mnom'){if(P.moy[i])P.moy[i].nom=t.value;}else if(k==='v'){if(P.moy[i])P.moy[i].v=parseFloat(String(t.value).replace(',','.'))||0;}}
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.cap!=='tinto'||!S.caPd||!canEdit()||!t.value)return;const P=S.caPd,i=+t.dataset.i,x=P.types&&P.types[i];if(!x||caIsBaseTyp(x.id))return; /* lot 5 : fusion d'un type */
+  P.tmerge=(P.tmerge||[]).concat([[x.id,t.value]]);P.types.splice(i,1);if(S.dlg&&S.dlg.kind==='caTyp')S.dlg=null;render();});
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.cap!=='into'||!S.caPd||!canEdit())return;const P=S.caPd,i=+t.dataset.i,c=P.cats[i];if(!c||!t.value)return;
   if(t.value!=='__del'){P.merge=(P.merge||[]).concat([[c.id,t.value]]);}P.cats.splice(i,1);if(S.dlg&&S.dlg.kind==='caCat')S.dlg=null;render();});
 /* Lot 4 : glisser ⋮⋮ pour changer l'ordre des catégories (souris et doigt) */
 let CA_DR=null;
-document.addEventListener('pointerdown',ev=>{const h=ev.target&&ev.target.closest&&ev.target.closest('[data-cadrag]');if(!h||!S.caPd||!canEdit())return;ev.preventDefault();CA_DR={i:+h.dataset.cadrag,t:+h.dataset.cadrag};const r=h.closest('.capr2');if(r)r.classList.add('drag');try{h.setPointerCapture(ev.pointerId);}catch(e){}});
-document.addEventListener('pointermove',ev=>{if(!CA_DR)return;const R=[...document.querySelectorAll('.capr2')];let t=R.length-1;for(let k=0;k<R.length;k++){const b=R[k].getBoundingClientRect();if(ev.clientY<b.top+b.height/2){t=k;break;}}
+document.addEventListener('pointerdown',ev=>{const h=ev.target&&ev.target.closest&&ev.target.closest('[data-cadrag]');if(!h||!S.caPd||!canEdit())return;ev.preventDefault();CA_DR={i:+h.dataset.cadrag,t:+h.dataset.cadrag,k:h.dataset.k||'cats'};const r=h.closest('.capr2');if(r)r.classList.add('drag');try{h.setPointerCapture(ev.pointerId);}catch(e){}});
+document.addEventListener('pointermove',ev=>{if(!CA_DR)return;const R=[...document.querySelectorAll(`.capr2[data-k="${CA_DR.k}"]`)];let t=R.length-1;for(let k=0;k<R.length;k++){const b=R[k].getBoundingClientRect();if(ev.clientY<b.top+b.height/2){t=k;break;}}
   CA_DR.t=t;R.forEach((r,k)=>r.classList.toggle('over',k===t&&t!==CA_DR.i));});
-document.addEventListener('pointerup',()=>{if(!CA_DR)return;const {i,t}=CA_DR;CA_DR=null;const P=S.caPd;document.querySelectorAll('.capr2').forEach(r=>r.classList.remove('drag','over'));
-  if(P&&t!==i&&P.cats[i]){const [c]=P.cats.splice(i,1);P.cats.splice(t,0,c);}render();});
+document.addEventListener('pointerup',()=>{if(!CA_DR)return;const {i,t,k}=CA_DR;CA_DR=null;const P=S.caPd,L=P&&P[k];document.querySelectorAll('.capr2').forEach(r=>r.classList.remove('drag','over'));
+  if(L&&t!==i&&L[i]){const [c]=L.splice(i,1);L.splice(t,0,c);}render();});
 function caParamAct(a,d){if(!canEdit())return true;const P=S.caPd;if(!P)return true;
-  if(a==='caPdAdd'){if(d.k==='cats')P.cats.push({id:uid('cat'),nom:'Nouvelle catégorie',coul:'#4d7a2a'});else P.moy.push({id:uid('m'),nom:'Nouveau moyen',v:10});render();return true;}
+  if(!P.types)P.types=clone(caTypes());
+  if(a==='caPdAdd'){if(d.k==='types'){P.types.push({id:uid('typ'),nom:'Nouveau type',pic:'maison'});S.dlg={kind:'caTyp',i:P.types.length-1};render();return true;}if(d.k==='cats')P.cats.push({id:uid('cat'),nom:'Nouvelle catégorie',coul:'#4d7a2a'});else P.moy.push({id:uid('m'),nom:'Nouveau moyen',v:10});render();return true;}
+  /* lot 5 : types de repère */
+  if(a==='caPdTyp'){if(!P.types[+d.i])return true;S.dlg={kind:'caTyp',i:+d.i};render();return true;}
+  if(a==='caPdPicGo'){const g=S.dlg;if(g&&g.kind==='caTyp'){g.pick=!g.pick;render();}return true;}
+  if(a==='caPdPic'){const g=S.dlg;if(g&&g.kind==='caTyp'&&P.types[g.i]&&CA_PICS[d.k]){P.types[g.i].pic=d.k;g.pick=false;render();}return true;}
+  if(a==='caPdTypDel'){const g=S.dlg;if(!g||g.kind!=='caTyp')return true;const t=P.types[g.i];if(!t||caIsBaseTyp(t.id)||caTypUsed()[t.id])return true;P.types.splice(g.i,1);S.dlg=null;render();return true;}
   if(a==='caPdUp'){const L=P[d.k],i=+d.i;if(L&&i>0){[L[i-1],L[i]]=[L[i],L[i-1]];}render();return true;}
   if(a==='caPdDel'){P.moy.splice(+d.i,1);render();return true;}
   if(a==='caPdCat'){if(!P.cats[+d.i])return true;S.dlg={kind:'caCat',i:+d.i};render();return true;}
-  if(a==='caPdMv'){const g=S.dlg,i=g&&g.kind==='caCat'?g.i:+d.i,t=i+(+d.v);if(t<0||t>=P.cats.length)return true;[P.cats[i],P.cats[t]]=[P.cats[t],P.cats[i]];if(g&&g.kind==='caCat')g.i=t;render();return true;}
+  if(a==='caPdMv'){const g=S.dlg,L=g&&g.kind==='caTyp'?P.types:P.cats,i=g&&(g.kind==='caCat'||g.kind==='caTyp')?g.i:+d.i,t=i+(+d.v);if(t<0||t>=L.length)return true;[L[i],L[t]]=[L[t],L[i]];if(g&&(g.kind==='caCat'||g.kind==='caTyp'))g.i=t;render();return true;}
   if(a==='caPdCatDel'){const g=S.dlg;if(!g||g.kind!=='caCat')return true;const c=P.cats[g.i];if(!c||caCatUsed()[c.id])return true;P.cats.splice(g.i,1);S.dlg=null;render();return true;}
   if(a==='caPdReset'){S.caPd=null;render();return true;}
   if(a==='caPdSave'){const M=P.merge||[],ok=new Set(P.cats.map(c=>c.id));
     const to=id=>{let x=id,n=0;while(!ok.has(x)&&n++<20){const m=M.find(y=>y[0]===x);if(!m)break;x=m[1];}return ok.has(x)?x:(P.cats[0]||{}).id;};
     if(!P.cats.length){toast('Il faut au moins une catégorie');return true;}
-    for(const r of fiAll())if(r.genre==='rep'&&r.cat&&!ok.has(r.cat)){const n=clone(r);n.cat=to(r.cat);fiSave(n,true);}
-    caCfgSave({cats:P.cats.map(c=>({id:c.id,nom:(c.nom||'').trim()||'Sans nom',coul:c.coul})),moy:P.moy.filter(m=>(m.nom||'').trim()).map(m=>({id:m.id,nom:m.nom.trim(),v:+m.v||0}))});
+    const TM=P.tmerge||[],tok=new Set(P.types.map(t=>t.id)),tto=id=>{let x=id,n=0;while(!tok.has(x)&&n++<20){const m=TM.find(y=>y[0]===x);if(!m)break;x=m[1];}return tok.has(x)?x:'';};
+    for(const r of fiAll())if(r.genre==='rep'){const nc=r.cat&&!ok.has(r.cat)?to(r.cat):r.cat;let nt=r.typ&&!tok.has(r.typ)?tto(r.typ):r.typ;if(nt&&nt===caCibTy(r))nt='';
+      if(nc!==r.cat||(nt||'')!==(r.typ||'')){const n=clone(r);n.cat=nc;if(nt)n.typ=nt;else delete n.typ;fiSave(n,true);}}
+    caCfgSave({cats:P.cats.map(c=>({id:c.id,nom:(c.nom||'').trim()||'Sans nom',coul:c.coul})),moy:P.moy.filter(m=>(m.nom||'').trim()).map(m=>({id:m.id,nom:m.nom.trim(),v:+m.v||0})),types:P.types.map(t=>({id:t.id,nom:(t.nom||'').trim()||'Sans nom',pic:CA_PICS[t.pic]?t.pic:'libre'}))});
     S.caPd=null;render();setTimeout(()=>toast('Réglages des cartes enregistrés'),0);return true;}
   return true;}
 function caHeadFields(g){const L=fiSort(fiAll().filter(x=>x.genre==='lieu'&&fiSee(x)));

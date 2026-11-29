@@ -129,7 +129,7 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
     console.log('5. Réglages : Cartes et Listes de valeurs (MJ, mode édition)');
     {const {page,errs,ctx}=await open(browser,base,db,'lorenzo');
       let t=await go(page,"S.edit=true;S.view='params';S.ptab='cartes'");
-      ok(await E(page,()=>document.querySelectorAll('.capr2').length===3&&!document.querySelector('[data-cap=into]')),'lignes : nom, nombre, crayon (plus de menu Supprimer…)');
+      ok(await E(page,()=>document.querySelectorAll('.capr2[data-k=cats]').length===3&&!document.querySelector('[data-cap=into]')),'lignes : nom, nombre, crayon (plus de menu Supprimer…)');
       ok(/1 repère/.test(t)&&/Lieu public/.test(t),'nom en entier et nombre de repères');
       await page.click('[data-act=caPdCat][data-i="2"]');await page.waitForTimeout(200);
       ok(await E(page,()=>!!document.querySelector('[data-act=caPdCatDel]')),'catégorie sans repère : corbeille');
@@ -143,7 +143,7 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
       ok(db.get('meta/cartes').cats.map(c=>c.id).join()==='pub'&&db.get('fiches/r1').cat==='pub','enregistré : repère passé dans « Lieu public »');
       // ordre par glisser
       await E(page,()=>{S.caPd=null;S.caCfg={...S.caCfg,cats:[{id:'a',nom:'A',coul:'#111111'},{id:'b',nom:'B',coul:'#222222'},{id:'c',nom:'C',coul:'#333333'}]};S._force=true;render();});
-      const h=await page.$('[data-cadrag="0"]'),r2=await (await page.$('.capr2:nth-child(3)')).boundingBox(),b0=await h.boundingBox();
+      const h=await page.$('[data-cadrag="0"][data-k=cats]');await h.scrollIntoViewIfNeeded();const r2=await (await page.$('.capr2[data-k=cats]:nth-child(3)')).boundingBox(),b0=await h.boundingBox();
       await page.mouse.move(b0.x+5,b0.y+5);await page.mouse.down();await page.mouse.move(b0.x+5,r2.y+r2.height-2,{steps:6});await page.mouse.up();await page.waitForTimeout(200);
       ok(await E(page,()=>S.caPd.cats.map(c=>c.id).join()!=='a,b,c'),'glisser ⋮⋮ change l\'ordre ('+await E(page,()=>S.caPd.cats.map(c=>c.id).join())+')');
       t=await go(page,"S.caPd=null;S.view='params';S.ptab='listes';S.fiLv='lieu'");
