@@ -1088,8 +1088,9 @@ function fi6Blocks(f){const G=isGest(),ed=fiCanEd(f),e=fiEyeOf(f),eye=(k,l)=>G?e
     if(fiBlkSee(f,'effet')&&(f.effet||'').trim())h+=fiBlk('effet','Effet','',(f.effet||'').trim()?fiRich(f.effet):none('Effet non renseigné.'),{edit:ed?'fiEd':'',ea:' data-b="effet"',hid:G&&!e.effet,eye:eye('effet','Effet')});
     if(fiBlkSee(f,'carac')){const C=f.carac||{},R=[['prix','Prix'],['taille','Taille'],['poids','Poids']].filter(([k])=>(C[k]||'').trim());
       if(!R.length)cx('Caractéristiques','fi6Car','');if(R.length)h+=fiBlk('carac','Caractéristiques','',(R.length?`<div class="ui-kv">${R.map(([k,l])=>`<span>${l}</span><b>${esc(C[k])}</b>`).join('')}</div>`:none('Rien de renseigné.'))+'',{edit:ed?'fi6Car':'',hid:G&&!e.carac,eye:eye('carac','Caractéristiques')});}
-    if(fiBlkSee(f,'det')){const D=(f.det||[]).map((x,i)=>{const c=x.id&&S.chars[x.id];return `<div class="srow"><span>${c&&vis(c)?lk({t:'perso',id:c.id},fiCN(c)):`<b>${esc(c?fiCN(c):x.nom)}</b>`}</span>${ed?fi6Unlk('det',{i}):''}</div>`;}).join('')
-        +fi6CharLinks(f.id).filter(x=>x.k==='pp').map(x=>`<div class="srow"><span>${lk({t:'perso',id:x.c.id},fiCN(x.c))} <span class="muted">· ${esc(x.pp)}</span> <span class="srcb">PP</span></span>${ed?fi6Unlk('ch',{c:x.c.id,k:'pp',s:x.sid}):''}</div>`).join('');
+    if(fiBlkSee(f,'det')){const DL=f.det||[],dIds=new Set(DL.map(x=>x.id).filter(Boolean)),PL=fi6CharLinks(f.id).filter(x=>x.k==='pp'); /* 30/11 : un personnage une seule fois ; objet unique : le détenteur seul */
+      const D=DL.map((x,i)=>{const c=x.id&&S.chars[x.id],pp=c&&PL.find(y=>y.c.id===c.id);return `<div class="srow"><span>${c&&vis(c)?lk({t:'perso',id:c.id},fiCN(c)):`<b>${esc(c?fiCN(c):x.nom)}</b>`}${pp?` <span class="muted">· ${esc(pp.pp)}</span> <span class="srcb">PP</span>`:''}</span>${ed?fi6Unlk('det',{i}):''}</div>`;}).join('')
+        +PL.filter(x=>!dIds.has(x.c.id)&&!(f.uniq&&DL.length)).map(x=>`<div class="srow"><span>${lk({t:'perso',id:x.c.id},fiCN(x.c))} <span class="muted">· ${esc(x.pp)}</span> <span class="srcb">PP</span></span>${ed?fi6Unlk('ch',{c:x.c.id,k:'pp',s:x.sid}):''}</div>`).join('');
       const lieu=f.lieu&&(f.lieu.f||f.lieu.nom),par=f.parent&&S.fiches[f.parent];
       if(!D&&!lieu&&!(par&&fiSee(par)))cx('Détenteur ou emplacement','fi6Lk',' data-m="det"');else h+=fiBlk('det','Détenteur et emplacement','',`<div class="fimg">${f.uniq?'Détenteur':'Détenteurs'}</div>${D||none('Aucun détenteur.')}${add('fi6Lk','Détenteur',' data-m="det"')}
         <div class="fimg">Emplacement</div>${lieu?`<div class="srow"><span>${fi6Ref(f.lieu.f,f.lieu.nom)}</span>${ed?fi6Unlk('emp',{}):''}</div>`:none('Non renseigné.')}${ed?`<div class="radd"><button class="btn" data-act="fi6Lk" data-m="emp">${lieu?'Changer l\'emplacement':'+ Emplacement'}</button></div>`:''}
@@ -1196,8 +1197,10 @@ function fi6RattCands(){const out=[],F=fiAll().filter(x=>['lieu','objet','org','
     for(const [k,G] of Object.entries(situFk))for(const e of s[k]||[]){if(e.f||!(e.nom||'').trim())continue;const x=pick(e.nom,G);if(x){const key=c.id+'|'+k+'|'+e.id;if(!ign.has(key))out.push({key,c,k,e,x,lab:e.nom});}}
     for(const a of (c.achats||[]).filter(a=>a.ppel)){if((c.ppLk||{})[a.id])continue;const x=pick(a.ppel.nom,['lieu','objet'])||(a.ppel.prec?pick(a.ppel.prec,['lieu','objet']):null); /* 30/11 : précision de l'achat aussi */if(x){const key=c.id+'|pp|'+a.id;if(!ign.has(key))out.push({key,c,k:'pp',e:{id:a.id},x,lab:a.ppel.nom});}}}
   return out;}
+/* 30/11 : achat de PP relié à un objet = personnage inscrit comme détenteur (un seul si unique) */
+function fi6DetAdd(oid,cid){const o=S.fiches[oid];if(!o||o.genre!=='objet'||(o.det||[]).some(y=>y.id===cid))return;const n=clone(o);n.det=n.uniq?[{id:cid}]:(n.det||[]).concat([{id:cid}]);fiSave(n,true);}
 function fi6Ratt(r){const c=S.chars[r.c.id];if(!c)return;
-  if(r.k==='pp'){const n=clone(c);n.ppLk={...(n.ppLk||{}),[r.e.id]:r.x.id};S.chars[n.id]=n;persist('chars/'+n.id,n);return;}
+  if(r.k==='pp'){const n=clone(c);n.ppLk={...(n.ppLk||{}),[r.e.id]:r.x.id};S.chars[n.id]=n;persist('chars/'+n.id,n);fi6DetAdd(r.x.id,c.id);return;}
   if(['poss','possN'].includes(r.k)){situSaveF(c,{k:r.k,i:r.e.id,f:{f:r.x.id}});return;}
   const n=clone(c),s=n.situ={...(n.situ||{})};s[r.k]=(s[r.k]||[]).map(e=>e.id===r.e.id?{...e,f:r.x.id}:e);S.chars[n.id]=n;persist('chars/'+n.id,n);}
 function fi6RattView(){if(!isGest())return '';const L=fi6RattCands();
