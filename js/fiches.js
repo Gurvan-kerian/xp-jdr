@@ -1179,7 +1179,7 @@ const situFk={fiefs:['lieu'],lieux:['lieu'],poss:['lieu','objet'],possN:['lieu',
 function situFField(k,v){const G=situFk[k];if(!G)return '';const L=fiSort(fiAll().filter(x=>G.includes(x.genre)&&fiSee(x)));
   return `<div class="field"><label for="dk-f">Fiche</label><select id="dk-f" data-dk="f"><option value="">— aucune (texte libre) —</option>${L.map(x=>`<option value="${esc(x.id)}"${x.id===v?' selected':''}>${esc((G.length>1?(x.genre==='lieu'?'Lieu · ':'Objet · '):'')+fiPath(x).filter(fiSee).map(p=>p.nom).concat([x.nom]).join(' › '))}</option>`).join('')}</select>${['poss','possN'].includes(k)?'<div class="muted small">Un objet choisi ici est inscrit sur la fiche de l\'objet (détenteur) ; un lieu, dans Résidence et lieux (propriétaire).</div>':''}</div>`;}
 /* Lignes d'objets calculées (Possessions) */
-const situObjRows=(c,rem)=>fi6ObjsOf(c.id).filter(o=>rem==null||objCatRem(o.cat)===!!rem).map(o=>`<div class="srow"><span>${lk({t:'fiche',id:o.id},o.nom)}${o.type?` <span class="muted">· ${esc(o.type)}</span>`:''}</span><span class="srcb j">objet</span></div>`);
+const situObjRows=(c,rem)=>{const pk=new Set(Object.values(c.ppLk||{}));return fi6ObjsOf(c.id).filter(o=>!pk.has(o.id)&&(rem==null||objCatRem(o.cat)===!!rem)).map(o=>`<div class="srow"><span>${lk({t:'fiche',id:o.id},o.nom)}${o.type?` <span class="muted">· ${esc(o.type)}</span>`:''}</span><span class="srcb j">objet</span></div>`);};
 /* Enregistrement d'une ligne de Situation avec fiche (fenêtre situEd) : renvoie true si traité ici */
 function situSaveF(cc,g){const fx=g.f.f&&S.fiches[g.f.f];if(!fx||!['poss','possN'].includes(g.k))return false;
   if(fx.genre==='objet'){const n=clone(fx);if(!(n.det||[]).some(y=>y.id===cc.id))n.det=n.uniq?[{id:cc.id}]:(n.det||[]).concat([{id:cc.id}]);fiSave(n,true);}
@@ -1189,11 +1189,12 @@ function situSaveF(cc,g){const fx=g.f.f&&S.fiches[g.f.f];if(!fx||!['poss','possN
 
 /* ---------- Rattachement par nom (Paramètres › Données, gestion) ----------
    Lignes de Situation en texte (fiefs, lieux, possessions) et éléments de PP dont le nom est celui d'une fiche Lieu ou Objet. */
-function fi6RattCands(){const out=[],F=fiAll().filter(x=>['lieu','objet','org','famille'].includes(x.genre)),by={};for(const x of F){const k=nrm(x.nom);if(k)(by[k]=by[k]||[]).push(x);}
-  const ign=new Set(S.rtIgn||[]),pick=(nom,G)=>{const L=(by[nrm(nom)]||[]).filter(x=>G.includes(x.genre));return L.length===1?L[0]:null;};
+const fi6NoArt=n=>nrm(n).replace(/^(le|la|les|l')\s*/,''); /* 30/11 : « Le Fracas de Sucellos » = « Fracas de Sucellos » */
+function fi6RattCands(){const out=[],F=fiAll().filter(x=>['lieu','objet','org','famille'].includes(x.genre)),by={};for(const x of F){const k=nrm(x.nom);if(k)(by[k]=by[k]||[]).push(x);const k2=fi6NoArt(x.nom);if(k2&&k2!==k)(by[k2]=by[k2]||[]).push(x);}
+  const ign=new Set(S.rtIgn||[]),pick=(nom,G)=>{const L=(by[nrm(nom)]||by[fi6NoArt(nom)]||[]).filter(x=>G.includes(x.genre));return L.length===1?L[0]:null;};
   for(const c of Object.values(S.chars||{})){const s=c.situ||{};
     for(const [k,G] of Object.entries(situFk))for(const e of s[k]||[]){if(e.f||!(e.nom||'').trim())continue;const x=pick(e.nom,G);if(x){const key=c.id+'|'+k+'|'+e.id;if(!ign.has(key))out.push({key,c,k,e,x,lab:e.nom});}}
-    for(const a of (c.achats||[]).filter(a=>a.ppel)){if((c.ppLk||{})[a.id])continue;const x=pick(a.ppel.nom,['lieu','objet']);if(x){const key=c.id+'|pp|'+a.id;if(!ign.has(key))out.push({key,c,k:'pp',e:{id:a.id},x,lab:a.ppel.nom});}}}
+    for(const a of (c.achats||[]).filter(a=>a.ppel)){if((c.ppLk||{})[a.id])continue;const x=pick(a.ppel.nom,['lieu','objet'])||(a.ppel.prec?pick(a.ppel.prec,['lieu','objet']):null); /* 30/11 : précision de l'achat aussi */if(x){const key=c.id+'|pp|'+a.id;if(!ign.has(key))out.push({key,c,k:'pp',e:{id:a.id},x,lab:a.ppel.nom});}}}
   return out;}
 function fi6Ratt(r){const c=S.chars[r.c.id];if(!c)return;
   if(r.k==='pp'){const n=clone(c);n.ppLk={...(n.ppLk||{}),[r.e.id]:r.x.id};S.chars[n.id]=n;persist('chars/'+n.id,n);return;}
