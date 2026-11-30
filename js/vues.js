@@ -526,7 +526,11 @@ const ppCanAb=(a,r)=>!a.ppel.fin&&!a.ppel.titre&&(r==='T'||(r!=='A'&&ppElFort(a.
 /* 30/11 : possession de PP notable = reliée à un objet Remarquable, ou effet au catalogue, ou « unique » dans le nom */
 function ppNotable(c,a){const x=a.ppel,fk=(c.ppLk||{})[a.id],o=fk&&S.fiches[fk];if(o&&o.genre==='objet')return objCatRem(o.cat);
   const e=(ppEls()||{})[x.id];return !!(e&&(e.fx||[]).length)||/unique/i.test(x.nom||'');}
-function ppLinesOf(c,r,nb){const E=canEditC(c),L=ppBought(c).filter(a=>a.ppel.rub===r&&(nb==null||ppNotable(c,a)===nb));
+/* 30/11 : achat de PP relié à une fiche lieu = ligne de « Résidence et lieux », pas de possession */
+const ppLieu=(c,a)=>{const fk=(c.ppLk||{})[a.id],f=fk&&S.fiches[fk];return f&&f.genre==='lieu'?f:null;};
+function ppLieuRows(c){return ppBought(c).filter(a=>!a.ppel.fin&&ppLieu(c,a)).map(a=>{const f=ppLieu(c,a),x=a.ppel,dt=ppGd(x.debut)?'depuis le '+ppGd(x.debut):a.crea?'depuis la création':'';
+  return `<div class="srow"><span>${lieuPathH(f.id)}${fi6Ref(f.id)} <span class="muted">· propriétaire</span><span class="d">${esc([dt,x.nom].filter(Boolean).join(' · '))}</span></span>${srcChip('pp')}</div>`;});}
+function ppLinesOf(c,r,nb){const E=canEditC(c),L=ppBought(c).filter(a=>a.ppel.rub===r&&(nb==null||(!(r==='E'&&!a.ppel.fin&&ppLieu(c,a))&&ppNotable(c,a)===nb)));
   return L.filter(a=>!a.ppel.fin).concat(L.filter(a=>a.ppel.fin)).map(a=>{const x=a.ppel,end=!!x.fin,dt=end?(ppGd(x.fin)?"jusqu'au "+ppGd(x.fin):x.finT==='ab'?'abandonné':'terminé'):(ppGd(x.debut)?'depuis le '+ppGd(x.debut):a.crea?'depuis la création':''),
     bits=[dt,ppBits(x)].filter(Boolean).join(' · ');
     const fk=(c.ppLk||{})[a.id];return `<div class="srow${end?' end':''}"><span><b>${esc(x.nom)}</b>${fk&&S.fiches[fk]?' → '+fi6Ref(fk):''}${bits?`<span class="d">${esc(bits)}</span>`:''}</span>${srcChip('pp')}${E&&ppCanAb(a,r)?`<button type="button" class="lnk" data-act="ppAb" data-id="${esc(c.id)}" data-a="${esc(a.id)}">Abandonner / retirer</button>`:''}</div>`;});}
@@ -609,7 +613,8 @@ function viewSituation(c){let h='';const E=canEditC(c),add=(k,l)=>E?`<button typ
     let rows=k==='orgs'||k==='titres'?ogSitRows(c,k):k==='familles'?faSitRows(c):situRows(c,k); /* lot 5 a : organisations et titres reliés */
     if(k==='titres')rows=ppLinesOf(c,'T').concat(rows);
     if(k==='poss')rows=ppLinesOf(c,'E',false).concat(situObjRows(c,false),rows); /* lot 6 : objets dont il est détenteur ; 29/11 : Courants (ou sans catégorie) ici */
-    if(k==='possN')rows=ppLinesOf(c,'E',true).concat(situObjRows(c,true),rows); /* 30/11 : possessions de PP notables */ /* 29/11 : objets Remarquables en Possessions notables */
+    if(k==='possN')rows=ppLinesOf(c,'E',true).concat(situObjRows(c,true),rows); /* 30/11 : possessions de PP notables */
+    if(k==='lieux')rows=rows.concat(ppLieuRows(c)); /* 30/11 : achats de PP reliés à un lieu */ /* 29/11 : objets Remarquables en Possessions notables */
     B.push({e:!rows.length,h:cBlk(k,l,String(rows.length),rows.join('')||shNone,add(k,al),!rows.length)});}
   return h+shOrder(B);}
 /* UX1 : identifiants des titres, dans l'ordre d'ogSitRows(c,'titres') */
