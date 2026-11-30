@@ -95,7 +95,7 @@ document.addEventListener('click',ev=>{
   else if(a==='plEcart'){S.dEcart=[...(S.dEcart||[]),d.id];saveDates(S.dates);return;}
   else if(a==='plMkSess'){const x=S.dates.find(z=>z.id===d.id);if(!x)return;const ty=TYPES.includes(x.type)?x.type:'Scénario',L=xpEvOf(ty);S.dlg={kind:'sn',type:ty,titre:'',evNom:'',evt:ty==='Vie du fief'||ty==='Autre'?'':L[0]?L[0].id:'__new',date:x.date,pj:allPJ()};}
   else if(a==='plWho'){S.dlg={kind:'plWho',k:d.k};}
-  else if(a==='plOpen'){S.plDate=d.id;S.confirm=null;window.scrollTo(0,0);}
+  else if(a==='plDateOpen'){S.plDate=d.id;S.confirm=null;window.scrollTo(0,0);}
   else if(a==='plClose'){S.plDate=null;S.confirm=null;}
   else if(a==='plUnAsk'){S.confirm='du:'+d.id;}
   else if(a==='plUnNo'){S.confirm=null;}
