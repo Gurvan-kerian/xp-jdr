@@ -142,8 +142,8 @@ function viewProg(c,s,id){let h='';
     anyP=true;
     if(c.type==='PJ'&&rk>=4)body=titreLine(c,pr)+body;
     if(PJ){const k='pr-'+pr.nom,fold=OB?false:shFolded(k,true),pp=ppHave(pr);
-      PB+=`<section class="rblk"><div class="rbh"><button type="button" class="rbt" data-act="shFold" data-k="${esc(k)}" data-e="1" aria-expanded="${!fold}"><span class="tt"><span class="t">${esc(profLab(pr.nom,c))}</span><span class="n">rang ${rk}</span></span><span class="chev" aria-hidden="true">${fold?'›':'⌄'}</span></button>${pp>0?`<button type="button" class="ppgold" data-act="ppOpen" data-prof="${esc(pr.nom)}" aria-label="${esc(ppFmt(pp))} PP à dépenser pour ${esc(profLab(pr.nom,c))}">${esc(ppFmt(pp))} PP</button>`:''}</div>${fold?'':`<div class="rbb">${body}</div>`}</section>`;continue;}
-    h+=`<div class="card" style="margin-bottom:10px"><div class="prof-head"><b>${esc(profLab(pr.nom,c))}</b><span style="display:flex;gap:8px;align-items:center"><span class="pill acc">rang ${rk}</span>`+
+      PB+=`<section class="rblk"><div class="rbh"><button type="button" class="rbt" data-act="shFold" data-k="${esc(k)}" data-e="1" aria-expanded="${!fold}"><span class="tt"><span class="t">${esc(profLab(pr.nom,c))}${profMMh(c,pr.nom)}</span><span class="n">rang ${rk}</span></span><span class="chev" aria-hidden="true">${fold?'›':'⌄'}</span></button>${pp>0?`<button type="button" class="ppgold" data-act="ppOpen" data-prof="${esc(pr.nom)}" aria-label="${esc(ppFmt(pp))} PP à dépenser pour ${esc(profLab(pr.nom,c))}">${esc(ppFmt(pp))} PP</button>`:''}</div>${fold?'':`<div class="rbb">${body}</div>`}</section>`;continue;}
+    h+=`<div class="card" style="margin-bottom:10px"><div class="prof-head"><b>${esc(profLab(pr.nom,c))}${profMMh(c,pr.nom)}</b><span style="display:flex;gap:8px;align-items:center"><span class="pill acc">rang ${rk}</span>`+
       (c.type==='PJ'?`<button class="ppf${ppHave(pr)>0?' on':''}" data-act="ppOpen" data-prof="${esc(pr.nom)}" aria-label="Points de personnage ${esc(profLab(pr.nom,c))} : ${pr.note??0}"><small>PP</small>${esc(ppFmt(pr.note??0))}</button>`:'')+`</span></div>${body}</div>`;
   }
   if(OB&&!anyP){if(PJ)PB+=none;else h+=`<div class="card">${none}</div>`;}
@@ -197,7 +197,7 @@ function viewSheetFull(c){const fm=S.forme||'d',fxl=fxOf(c),x=raceRecOf(c),fee=c
   if(c.type==='PJ'){const f=lv(c,'fortune');h+=`<h2>Fortune</h2><div class="card">${row(FORTUNE[f]?esc(FORTUNE[f][0]):'Fortune',f)}</div>`;}
   h+=`<h2>Caractéristiques</h2><div class="card fgrid">${CARACS.map(n=>row(esc(n),lv(c,'carac:'+n)+(c.accru===n&&fm==='d'?1:0))).join('')}</div>`;
   {const T=traitsOf(c);if(T.length)h+=`<h2>Traits de caractère</h2><div class="card"><div class="fxl">${T.map(([n,s])=>`<span class="rchip">${esc(n)} <small class="muted">· ${esc(s)}</small></span>`).join('')}</div></div>`;}
-  h+=`<h2>Profils</h2>`+(c.profils||[]).map(pr=>{let b=`<div class="fr"><b>${esc(profLab(pr.nom,c))}</b><span class="muted">rang ${rankOf(c,pr)}</span></div>`;
+  h+=`<h2>Profils</h2>`+(c.profils||[]).map(pr=>{let b=`<div class="fr"><b>${esc(profLab(pr.nom,c))}${profMMh(c,pr.nom)}</b><span class="muted">rang ${rankOf(c,pr)}</span></div>`;
     if(c.type==='PJ')b+=(pr.comps||[]).map(y=>row(esc(y.nom),lv(c,'comp:'+y.nom))+spl('comp:'+y.nom)).join('');
     else{b+=spl('prof:'+pr.nom);if(pr.subs&&pr.subs.length)b+=`<div class="fsp">${pr.subs.map(esc).join(', ')}</div>`;}
     return `<div class="card" style="margin-bottom:10px">${b}</div>`;}).join('');
@@ -564,7 +564,7 @@ function viewSheetTab(c,tab){
       const ab=(src||[]).map(y=>{const m=y.match(/^([+−-]?\d+)\s+(.*)$/);return m?m[1]+' '+m[2].slice(0,4)+'.':y;}).join(' ');
       return `<button class="dt" data-act="derTip" data-n="${esc(n)}" title="${esc(tip)}" aria-label="${esc(tip)} : ${v}">${derIco(n)}<b class="num">${v}</b>${ab?`<small>${esc(ab)}</small>`:''}${S.derTip===n?`<span class="dtip" role="tooltip">${esc(tip)}</span>`:''}</button>`;}).join('')+`</div>`);
     h+=cBlk('car','Caractéristiques',fm==='d'?'forme démasquée':'forme masquée',`<div class="fgrid">${CARACS.map(n=>row(esc(n),lv(c,'carac:'+n)+(c.accru===n&&fm==='d'?1:0))).join('')}</div>`);
-    h+=cBlk('prof',c.type==='PJ'?'Profils et compétences':'Profils',String((c.profils||[]).length),(c.profils||[]).map(pr=>{let b=`<div class="fr"><b>${esc(profLab(pr.nom,c))}</b><span class="muted">rang ${rankOf(c,pr)}</span></div>`;
+    h+=cBlk('prof',c.type==='PJ'?'Profils et compétences':'Profils',String((c.profils||[]).length),(c.profils||[]).map(pr=>{let b=`<div class="fr"><b>${esc(profLab(pr.nom,c))}${profMMh(c,pr.nom)}</b><span class="muted">rang ${rankOf(c,pr)}</span></div>`;
       if(c.type==='PJ')b+=(pr.comps||[]).map(y=>row(esc(y.nom),lv(c,'comp:'+y.nom))+spl('comp:'+y.nom)).join('');
       else{b+=spl('prof:'+pr.nom);if(pr.subs&&pr.subs.length)b+=`<div class="fsp">${pr.subs.map(esc).join(', ')}</div>`;}
       return `<div class="pblk">${b}</div>`;}).join('')||shNone);
@@ -644,6 +644,9 @@ const pnjPickF=(f,pn,lab)=>`<div class="field"><label for="dk-pnj">${lab||'PNJ (
 /* Correctif 30/11/2026 : un PNJ = un seul statut. Statut posé en jeu (c.rel : contact, allie, ennemi, aucun) > féal (allié) > contact acheté en PP.
    Une entrée « neutre » ne porte que des jauges et ne fixe pas le statut. Repères PP / Féal gardés sur la ligne affichée. */
 const REL_SET=['contact','allie','ennemi','aucun'];
+/* 30/11/2026 : mention majeur / mineur à côté du nom du profil (PJ, c.traits.maj.p / min.p) */
+const profMM=(c,p)=>{const t=c&&c.type==='PJ'&&c.traits||{};return t.maj&&t.maj.p===p?'majeur':t.min&&t.min.p===p?'mineur':'';};
+const profMMh=(c,p)=>{const m=profMM(c,p);return m?` <small class="pmm">${m}</small>`:'';};
 function relsOf(c){const R=(c.rel||[]).filter(r=>r.pnj||r.grp).map(r=>({...r}));
   const ov=p=>R.find(r=>r.pnj===p&&REL_SET.includes(r.niv)),fe=Object.values(S.chars).filter(f=>f.pj===c.id&&vis(f)),line=p=>R.find(r=>r.pnj===p&&r.niv!=='neutre');
   for(const f of fe){const o=ov(f.id);if(o)o.fealA=true;else R.push({id:'feal:'+f.id,pnj:f.id,virt:true,niv:'allie',src:'feal'});}
@@ -674,8 +677,9 @@ function jaugeBox(c,E,j,head,acts){const full=(j.cases||0)>=j.taille;
 /* ---------- Relations v3 (30/11/2026) : portraits, une ligne = un bouton, jauge sur la ligne du PNJ, filtres ----------
    Ligne : touchée → fenêtre « Relation avec un PNJ » (relMg) ; contact de groupe → relGrp ; contact PP non relié → relPP.
    Jauge : barre + « + » → fenêtre « Ajouter des succès » (relJ). Téléphone : une carte par section ; ≥ 900 px : tuiles,
-   Contacts à gauche (2 colonnes), Alliés et Ennemis à droite. Filtre Tous / Contacts / Alliés / Ennemis (S.relF). */
-const REL_SECS=[['contact','Contacts'],['allie','Alliés'],['ennemi','Ennemis']];
+   Contacts à gauche (2 colonnes), Alliés et Ennemis à droite. Filtre Tous / Intérêt / Contacts / Alliés / Ennemis (S.relF). */
+/* 30/11/2026 : section « Personnes d'intérêt » (neutres avec jauge vers Contact) en tête ; filtre « Intérêt » */
+const REL_SECS=[['neutre','Personnes d\'intérêt','Intérêt'],['contact','Contacts'],['allie','Alliés'],['ennemi','Ennemis']];
 const relIni=n=>String(n||'?').split(/[\s'’-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 function relAvatar(r){const p=r.pnj&&S.chars[r.pnj],u=p&&portrait(p);
   if(r.grp)return `<span class="rv3av grp" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.8-3.3 3.3-5 6-5s5.2 1.7 6 5M15 14.2c2.6-.3 4.8 1.2 5.6 4.3"/></svg></span>`;
@@ -684,7 +688,7 @@ function relAvatar(r){const p=r.pnj&&S.chars[r.pnj],u=p&&portrait(p);
 const relJOf=(c,pid)=>(c.rel||[]).filter(r=>r.pnj===pid).flatMap(r=>(r.jauges||[]).filter(j=>!j.done).map(j=>({...j,rid:r.id})));
 function relRow(c,r,E){const p0=r.pnj&&S.chars[r.pnj],p=p0&&vis(p0)?p0:null,nom=r.grp?r.nom:p0?(p0.court||p0.nom):(r.nom||'?'),rk=r.grp?'':relRang(r);
   const sub=r.grp?['Contact de groupe',r.orig,r.note].filter(Boolean).join(' · '):p?[p.race,(p.por&&p.por.occ)||relOrgName(c,r)].filter(Boolean).join(' · '):(r.note||'');
-  const chips=[(r.src==='feal'||r.fealA)?'<span class="rv3ch fe">Féal</span>':'',(r.src==='pp'||r.ppA)?'<span class="rv3ch pp">PP</span>':'',r.src==='pp'&&!p0?'<span class="rv3ch at">à rattacher</span>':'',r.niv==='neutre'?'<span class="rv3ch at">en cours</span>':''].join('');
+  const chips=[(r.src==='feal'||r.fealA)?'<span class="rv3ch fe">Féal</span>':'',(r.src==='pp'||r.ppA)?'<span class="rv3ch pp">PP</span>':'',r.src==='pp'&&!p0?'<span class="rv3ch at">à rattacher</span>':'',''].join('');
   const act=r.grp?`data-act="relGrp" data-id="${esc(r.id)}"`:p?`data-act="relMg" data-pnj="${esc(p.id)}"`:r.src==='pp'&&!p0?`data-act="relPP" data-id="${esc(r.aid)}"`:'';
   const J=p?relJOf(c,p.id):[],bo=p?relOrgBonus(c,r):0;
   const jh=J.map(j=>{const d=j.diff!=null&&j.diff!==''?+j.diff:relDiff(relRang(r),j.obj),ds=d!=null?d-bo:null,f=j.cases||0,full=f>=j.taille;
@@ -693,17 +697,18 @@ function relRow(c,r,E){const p0=r.pnj&&S.chars[r.pnj],p=p0&&vis(p0)?p0:null,nom=
   return `<div class="rv3row ${r.niv}">${E&&act?`<button type="button" class="rv3b" ${act} aria-label="Relation avec ${esc(nom)}">${inner}</button>`:p&&vis(p)?`<button type="button" class="rv3b" data-act="lnk" data-t="perso" data-id="${esc(p.id)}" aria-label="Fiche de ${esc(nom)}">${inner}</button>`:`<div class="rv3b">${inner}</div>`}${jh}</div>`;}
 function viewRelations(c){const R=relsOf(c),E=canEditC(c);if(!S.relF){try{S.relF=localStorage.getItem('xp.relF')||'all';}catch(e){S.relF='all';}}const F=S.relF;let h='';
   /* lignes : statut effectif ; un PNJ avec seulement une jauge (neutre) va dans Contacts « en cours » */
-  const seen=new Set(R.filter(r=>r.pnj&&r.niv!=='neutre').map(r=>r.pnj)),L={contact:[],allie:[],ennemi:[]};
-  for(const r of R){if(r.niv==='neutre'){if(!r.pnj||seen.has(r.pnj)||!relJOf(c,r.pnj).length)continue;seen.add(r.pnj);L.contact.push(r);continue;}if(L[r.niv])L[r.niv].push(r);}
+  const seen=new Set(R.filter(r=>r.pnj&&r.niv!=='neutre').map(r=>r.pnj)),L={neutre:[],contact:[],allie:[],ennemi:[]};
+  for(const r of R){if(r.niv==='neutre'){if(!r.pnj||seen.has(r.pnj)||!relJOf(c,r.pnj).length)continue;seen.add(r.pnj);L.neutre.push(r);continue;}if(L[r.niv])L[r.niv].push(r);}
   const nm=r=>{const p=r.pnj&&S.chars[r.pnj];return p?(p.court||p.nom):(r.nom||'');};
-  for(const k in L)L[k].sort((a,b)=>(a.grp?1:0)-(b.grp?1:0)||nm(a).localeCompare(nm(b),'fr')); /* contacts de groupe en fin de liste */
+  const hasJ=r=>r.pnj&&relJOf(c,r.pnj).length?1:0;
+  for(const k in L)L[k].sort((a,b)=>(a.grp?2:0)-(b.grp?2:0)||(k==='contact'?hasJ(a)-hasJ(b):0)||nm(a).localeCompare(nm(b),'fr')); /* contacts : jauge vers Allié en fin, contacts de groupe tout à la fin */
   const nJ=L.contact.concat(L.allie).filter(r=>r.pnj&&relJOf(c,r.pnj).length).length;
-  h+=`<div class="rv3bar"><div class="rv3f" role="group" aria-label="Filtrer les relations">${[['all','Tous'],...REL_SECS].map(([k,t])=>`<button type="button" data-act="relF" data-k="${k}" aria-pressed="${F===k}">${t}<span class="rv3cnt"> ${k==='all'?L.contact.length+L.allie.length+L.ennemi.length:L[k].length}</span></button>`).join('')}</div>`
+  h+=`<div class="rv3bar"><div class="rv3f" role="group" aria-label="Filtrer les relations">${[['all','Tous'],...REL_SECS].map(([k,t,f])=>`<button type="button" data-act="relF" data-k="${k}" aria-pressed="${F===k}">${f||t}<span class="rv3cnt"> ${k==='all'?L.neutre.length+L.contact.length+L.allie.length+L.ennemi.length:L[k].length}</span></button>`).join('')}</div>`
     +`<span class="rv3sp"></span>${E?`<button type="button" class="rv3add only-pc" data-act="relGrp">+ Contact de groupe</button><button type="button" class="rv3add pri" data-act="relMg" aria-label="Ajouter une relation"><span class="only-pc">+ Relation</span><svg class="only-ph" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`:''}<button type="button" class="rv3q only-pc" data-act="xpHelp" data-k="rel" aria-label="Aide sur les jauges">?</button></div>`;
   if((S.xpHelp||{}).rel)h+=`<div class="qtip2">Toucher une relation ouvre sa fenêtre : statut, note, jauge. Jauge : après un jet fait à la table, « + » puis le nombre de succès ; pleine → « Valider ». Aucun coût en XP ni en PP.</div>`;
   const sec=k=>{const T=REL_SECS.find(x=>x[0]===k)[1],X=L[k];if(!X.length&&F!==k)return '';
     return `<section class="rv3sec"><div class="rv3hd"><h2>${T}</h2><span class="muted small">${X.length}${k==='contact'&&nJ?' · '+nJ+' jauge'+(nJ>1?'s':'')+' en cours':''}</span><span class="rv3ln"></span></div>${X.length?`<div class="rv3list ${k}">${X.map(r=>relRow(c,r,E)).join('')}</div>`:'<div class="muted small">Aucun.</div>'}</section>`;};
-  const left=F==='all'||F==='contact'?sec('contact'):'',right=(F==='all'||F==='allie'?sec('allie'):'')+(F==='all'||F==='ennemi'?sec('ennemi'):'');
+  const left=(F==='all'||F==='neutre'?sec('neutre'):'')+(F==='all'||F==='contact'?sec('contact'):''),right=(F==='all'||F==='allie'?sec('allie'):'')+(F==='all'||F==='ennemi'?sec('ennemi'):'');
   h+=`<div class="rv3cols${left&&right?' two':''}">${left?`<div class="rv3l">${left}</div>`:''}${right?`<div class="rv3r">${right}</div>`:''}</div>`;
   if(!R.length&&E)h+='<div class="muted small" style="margin:8px 2px">Aucune relation : « + » pour en ajouter une.</div>';
   const O=c.jauges||[],QJ=jrRelJauges(c),nO=O.length+QJ.length; /* lot 2 : jauges de recherche des quêtes ; bloc masqué s'il est vide */

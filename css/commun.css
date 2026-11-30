@@ -1273,3 +1273,5 @@ button.rv3b:hover{background:var(--surface2)}
 .rv3cnt{display:none;opacity:.75}
 @media (min-width:900px){.rv3cnt{display:inline}}
 @media (max-width:899px){.rv3add.pri{width:44px;height:44px;padding:0;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%}}
+/* 30/11/2026 : mention majeur / mineur à côté du nom du profil */
+.pmm{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.02em;margin-left:4px;text-transform:none}
