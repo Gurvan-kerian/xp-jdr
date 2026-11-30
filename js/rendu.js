@@ -199,7 +199,7 @@ function renderSheet0(){
       root.innerHTML=`<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Modifier ${esc(g.n)}"><div class="in"><div><h2>${esc(g.n)}</h2><div class="muted small">${esc(e.titre)}</div></div>
       ${body}
       <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="natSave">Enregistrer</button></div></div></div>`;return;}
-    if(g.kind==='ptr'){const c=S.chars[g.cid],ill=/^ill-|^br-/.test(g.cid)||!!g.recrop;if(!c&&!ill){S.dlg=null;root.innerHTML='';return;}const s2=g.base*g.z;
+    if(g.kind==='ptr'){const c=S.chars[g.cid],ill=/^ill-|^br-|^gal-/.test(g.cid)||!!g.recrop;if(!c&&!ill){S.dlg=null;root.innerHTML='';return;}const s2=g.base*g.z;
       root.innerHTML=`<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${ill?'Illustration':'Portrait'}"><div class="in"><div><h2>${g.recrop?'Vignette'+(g.lab?' : '+esc(g.lab):''):ill?'Illustration'+(g.lab?' : '+esc(g.lab):''):'Portrait de '+esc(c.court)}</h2><div class="muted small">Fais glisser l'image pour la cadrer dans le ${ill?'carré':'cercle'}, et zoome avec le curseur.</div></div>
       <div id="ptrStage"><img id="ptrImg" src="${g.src}" alt="" style="left:${g.x}px;top:${g.y}px;width:${g.w*s2}px;height:${g.h*s2}px"><div class="ring${ill&&!g.recrop?' sq':''}"></div></div>
       <div class="field"><label for="ptrz">Zoom</label><input id="ptrz" type="range" min="1" max="4" step="0.01" data-ptrz="1" value="${g.z}" style="width:100%"></div>
