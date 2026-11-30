@@ -98,7 +98,7 @@ function ppElSheet(g){const G=isGest(),req='<span style="color:var(--bad)">*</sp
   ${pe?`<div class="fxed">${pfSeg('ppPreT',pe.t,[['comp','Compétence'],['prof','Profil'],['fort','Fortune'],['spec','Spécialité']])}<div class="frow" style="margin-top:6px">${pe.t==='comp'?`<div class="field"><label>Compétence</label><select data-ppp="n">${copt(pe.n)}</select></div>`:pe.t==='prof'?`<div class="field"><label>Profil</label><select data-ppp="n">${popt(pe.n)}</select></div>`:pe.t==='spec'?`<div class="field"><label>Spécialité</label><input type="text" data-ppp="n" value="${esc(pe.n)}"></div>`:''}${pe.t!=='spec'?`<div class="field"><label>${pe.t==='prof'?'Rang minimum':'Minimum'}</label><input type="number" min="0" max="15" data-ppp="v" value="${esc(pe.v)}"></div>`:''}</div>
     <div class="actions"><button class="btn" data-act="ppPreCancel">Annuler</button><button class="btn pri" data-act="ppPreOk">Ajouter</button></div></div>`:''}
   ${g.rub==='A'?`<div class="lab2">Effets de l'activité</div><div class="frow"><div class="field"><label for="ppfp">Fortune (activité principale)</label><input id="ppfp" type="number" min="0" max="15" data-ppe="fortP" value="${esc(g.fortP)}"></div><div class="field"><label for="ppfs">Fortune (activité secondaire) +</label><input id="ppfs" type="number" min="0" max="5" data-ppe="fortS" value="${esc(g.fortS)}"></div></div>
-  <div class="field"><label for="ppsp">Spécialité offerte (activité principale)</label><input id="ppsp" type="text" data-ppe="spec" value="${esc(g.spec)}" list="ppspl" autocomplete="off"><datalist id="ppspl">${Object.values(CATSPEC).flat().map(x=>`<option value="${esc(x[0])}">`).join('')}</datalist></div>`:''}
+  <div class="field"><label for="ppsp">Spécialité proposée à la création (activité principale)</label><input id="ppsp" type="text" data-ppe="spec" value="${esc(g.spec)}" list="ppspl" autocomplete="off"><datalist id="ppspl">${Object.values(CATSPEC).flat().map(x=>`<option value="${esc(x[0])}">`).join('')}</datalist></div>`:''}
   <div class="lab2">Autres effets</div>${G?fxBox('dlg',g):(g.fx||[]).map(e=>fxChip(e)).join('')||'<span class="muted small">Aucun effet.</span>'}
   <div class="field"><label for="ppep">Précision <span class="muted small">(facultatif)</span></label><textarea id="ppep" rows="2" data-ppe="prec">${esc(g.prec)}</textarea></div></fieldset>
   ${g.err?`<div class="bad small" role="alert">${esc(g.err)}</div>`:''}
@@ -141,7 +141,7 @@ function ppCartCalc(ctx,cart){let pc=ctx.pool.C||0,pl=ctx.pool.L||0,tot=0,sum=0;
   for(const o of ['p','s']){const old=o==='p'?ctx.actP:ctx.actS;if(old&&old.refund&&items.some(k=>k.e.rub==='A'&&k.it.opt===o))tot-=old.refund;} /* création : l'activité remplacée rend ses PP */
   return {items,tot,sum,rest:ctx.have-tot,pc,pl};}
 /* Part de Fortune de chaque ligne (en jeu : ajustement de la Fortune de la fiche) */
-const ppCartX=(id,e,opt,prof)=>{const x={id,prof:prof||e.prof,rub:e.rub,nom:e.nom,opt};if(e.rub==='A'){if(opt==='p'&&e.fortP!=null)x.fort=e.fortP;if(opt==='s'&&e.fortS!=null)x.fortS=e.fortS;if(opt==='p'&&e.spec)x.spec=e.spec;}return x;};
+const ppCartX=(id,e,opt,prof)=>{const x={id,prof:prof||e.prof,rub:e.rub,nom:e.nom,opt};if(e.rub==='A'){if(opt==='p'&&e.fortP!=null)x.fort=e.fortP;if(opt==='s'&&e.fortS!=null)x.fortS=e.fortS;}return x;};
 function ppFortStep(cur,max,x,old){let d;if(x.rub==='A'&&(x.opt==='p'||x.opt==='s')){d=old?ppElFort(x)-ppElFort(old):x.opt==='p'?Math.max(0,(+x.fort||0)-cur)+ppFxFort(x):ppElFort(x);}else d=ppElFort(x);
   const n=Math.max(0,Math.min(max,cur+d));return {d:n-cur,cur:n};}
 function ppCartErr(ctx,K){const A=K.items.filter(x=>x.e.rub==='A'),err=[];
@@ -172,7 +172,7 @@ function ppCartSheet(g,ctx,lab){const c=ctx.c,P=ctx.pfx,cart=g.cart||[],K=ppCart
     if(old)warn.push('Remplace '+old.nom+' (activité '+(it.opt==='p'?'principale':'secondaire')+')');
     if(!ctx.crea){const r=ppFortStep(f,fmax,x,old&&old.x);if(r.d)warn.push('Fortune '+f+' → '+r.cur+' ('+sgn(r.d)+')');f=r.cur;}
     if(miss.length)warn.push('Prérequis manquant : '+miss.map(ppPreTxt).join(', ')+(ctx.ov?' (passer outre : gestion)':''));
-    const bits=[e.rub==='A'&&it.opt==='p'&&e.fortP!=null?'Fortune '+e.fortP:'',e.rub==='A'&&it.opt==='s'&&e.fortS!=null?'Fortune +'+e.fortS:'',e.rub==='A'&&it.opt==='p'&&e.spec?'spécialité '+e.spec+' offerte':'',k.pool?ppFmt(k.pool)+(e.rub==='C'?' pt de Contact':' pt de langue'):''].filter(Boolean);
+    const bits=[e.rub==='A'&&it.opt==='p'&&e.fortP!=null?'Fortune '+e.fortP:'',e.rub==='A'&&it.opt==='s'&&e.fortS!=null?'Fortune +'+e.fortS:'',k.pool?ppFmt(k.pool)+(e.rub==='C'?' pt de Contact':' pt de langue'):''].filter(Boolean);
     return `<div class="ppln"><div class="pplt"><b>${esc(e.nom)}</b><span class="num">${esc(ppFmt(k.cost))} PP</span><button type="button" class="ibtn" data-act="${P}CDel" data-i="${i}" aria-label="Retirer ${esc(e.nom)} du panier">✕</button></div>
       ${opt}${bits.length?`<div class="muted small">${esc(bits.join(' · '))}</div>`:''}${(e.fx||[]).length?`<div>${ppFxChips({id:it.id})}</div>`:''}${e.prec?`<div class="muted small">${esc(e.prec)}</div>`:''}${warn.map(w=>`<div class="small ppwarn">${esc(w)}</div>`).join('')}
       <input type="text" data-ppcart="${i}" value="${esc(it.prec||'')}" placeholder="${e.rub==='C'?'Nom du PNJ':'Précision (facultatif)'}" aria-label="${e.rub==='C'?'Nom du PNJ':'Précision'} : ${esc(e.nom)}" autocomplete="off"${e.rub==='C'?' list="ctcdl"':''}>${e.rub==='C'?`<div class="muted small">${ctx.crea?'À la validation de la fiche, ':''}relié au PNJ de ce nom ; s'il n'existe pas, sa fiche est créée (nom seul).</div>`:''}</div>`;}).join('')+(K.items.some(k=>k.e.rub==='C')?`<datalist id="ctcdl">${Object.values(S.chars).filter(p=>p.type==='PNJ'&&vis(p)).map(p=>`<option value="${esc(p.court||p.nom)}">`).join('')}</datalist>`:'');
@@ -201,8 +201,7 @@ function ppCartBuy(g){const c0=S.chars[g.cid];if(!c0||!canEditC(c0))return;const
     const r=ppFortStep(fcur,fmax,x,oldA&&oldA.ppel);fcur=r.cur;
     const a={id:aid,date:dt,label:`PP ${g.prof} - ${ppFmt(k.cost)} - ${e.nom}${x.opt?' ('+PPOPT[x.opt]+')':''}${prec?' : '+prec:''}`,cout:0,key:'pp:'+g.prof,pp:k.cost,ppel:x};
     if(r.d)a.fortD=r.d;if(oldA){oldA.ppel.fin=gd||{};oldA.ppel.finT='remp';a.remp=oldA.id;}
-    c.achats.push(a);
-    if(x.spec&&!specsOf(c).some(s=>nrmS(s.nom)===nrmS(x.spec))){const cp=specComp(x.spec);c.spec=c.spec||{cur:0};c.spec.cur=(c.spec.cur||0)+1;c.specs=[...specsOf(c),{nom:x.spec,cible:cp?'comp:'+cp:null,offert:true,ppa:aid}];}});
+    c.achats.push(a);});
   pr.note=ppHave(pr)-K.tot;c.fortune.cur=fcur;S.dlg=null;saveChar(c);toast(K.items.length>1?K.items.length+' achats enregistrés':'Achat enregistré');}
 /* Abandon / retrait d'un titre ou d'un élément « Fortune +x » : bonus retiré, pas de remboursement, gardé grisé « jusqu'au … » */
 function ppAbSheet(g){const c=S.chars[g.cid],a=c&&(c.achats||[]).find(x=>x.id===g.aid);if(!a||!a.ppel||a.ppel.fin||!canEditC(c))return '';const x=a.ppel,v=ppElFort(x),f=lv(c,'fortune'),f1=Math.max(0,f-v),gd=typeof chNow==='function'?chNow():null;
@@ -224,7 +223,7 @@ function ppConfirmSheet(g,c,pr){const have=ppHave(pr);
   let opt='';if(e.rub==='A')opt=`<div class="field"><label>Activité</label>${pfSeg('ppOpt',g.opt,[['p','Principale'],['s','Secondaire']])}${prin?`<div class="muted small">${esc(c.court)} a déjà une activité principale (${esc(prin.ppel.nom)}).</div>`:''}</div>`;
   else if(k.k==='hf'&&k.a!=null&&k.b!=null)opt=`<div class="field"><label>Le contact est</label>${pfSeg('ppOpt',g.opt,[['h','Humain'],['f','Fée']])}</div>`;
   else if(k.k==='tm'&&isExoF(c))opt=`<div class="field"><label>Coût appliqué <span class="muted small">(race exotique)</span></label>${pfSeg('ppOpt',g.opt==='t'?'t':'m',[['m','Fée moderne'],['t','Fée traditionnelle']])}</div>`;
-  const cost=ppCost(e,g.opt,c),eff=e.rub==='A'?(g.opt==='p'?(e.fortP!=null?'Fortune '+e.fortP:'')+(e.spec?(e.fortP!=null?' · ':'')+'spécialité '+e.spec+' offerte':''):(e.fortS!=null?'Fortune +'+e.fortS:'')):'';
+  const cost=ppCost(e,g.opt,c),eff=e.rub==='A'?(g.opt==='p'?(e.fortP!=null?'Fortune '+e.fortP:''):(e.fortS!=null?'Fortune +'+e.fortS:'')):'';
   const nat=k.k==='tm'?natfOf(c):'',blocked=miss.length&&!(G&&g.ov),ok=cost<=have&&!blocked;
   return sheetW('Confirmer un achat',`<div class="shd"><h2>${esc(e.nom)}</h2></div><div class="muted small">${esc(profLab(g.prof,c))} · ${esc((PP_RUB.find(r=>r[0]===e.rub)||[])[1]||'')}</div>${opt}
   ${k.k==='tm'?`<div class="muted small">Coût selon la nature de la race : ${nat?esc(NATF[nat]):isExoF(c)?'exotique (coût de fée moderne par défaut, traditionnel au cas par cas)':'non définie (coût de fée traditionnelle)'}.</div>`:''}
@@ -242,10 +241,9 @@ function ppBuyOk(g){const c0=S.chars[g.cid];if(!c0)return;const c=clone(c0),pr=(
   const e=ppSelEl(g,c0);if(!e)return;const cost=ppCost(e,g.opt,c0);if(cost>have)return;if(ppPreMiss(e,c0).length&&!(canEdit()&&g.ov))return;
   const opt=e.rub==='A'||(e.cost&&e.cost.k==='hf')?g.opt:(e.cost&&e.cost.k==='tm'&&isExoF(c0)?(g.opt==='t'?'t':'m'):''),prec=(g.prec||'').trim();pr.note=have-cost;
   const x={id:g.sel==='titre'?'titre:'+g.prof:g.sel,prof:g.prof,rub:e.rub,nom:e.nom,opt};if(e.titre)x.titre=true;if(prec)x.prec=prec;ctcLinkX(x);
-  if(e.rub==='A'){if(opt==='p'&&e.fortP!=null)x.fort=e.fortP;if(opt==='s'&&e.fortS!=null)x.fortS=e.fortS;if(opt==='p'&&e.spec)x.spec=e.spec;}
+  if(e.rub==='A'){if(opt==='p'&&e.fortP!=null)x.fort=e.fortP;if(opt==='s'&&e.fortS!=null)x.fortS=e.fortS;}
   const gd=typeof chNow==='function'?chNow():null;if(gd)x.debut=gd;c.fortune=c.fortune||{max:15,cur:0};const f0=c.fortune.cur||0,fd=Math.max(0,Math.min(c.fortune.max||15,f0+ppElFort(x)))-f0;c.fortune.cur=f0+fd; /* recette lot C */
   c.achats.push({id:aid,date:today(),label:`PP ${g.prof} - ${ppFmt(cost)} - ${e.nom}${opt?' ('+PPOPT[opt]+')':''}${prec?' : '+prec:''}`,cout:0,key:'pp:'+g.prof,pp:cost,ppel:x,...(fd?{fortD:fd}:{})});
-  if(x.spec&&!specsOf(c).some(s=>nrmS(s.nom)===nrmS(x.spec))){const cp=specComp(x.spec);c.spec=c.spec||{cur:0};c.spec.cur=(c.spec.cur||0)+1;c.specs=[...specsOf(c),{nom:x.spec,cible:cp?'comp:'+cp:null,offert:true,ppa:aid}];}
   S.dlg=null;saveChar(c);toast('Achat enregistré');}
 /* Traits de caractère et nature féerique */
 function trDraft(c){const t=c.traits||{},[mj,mn]=profMajMin(c);return {kind:'traits',cid:c.id,natf:c.natf||natfOf(c),race:t.race||'',majP:(t.maj&&t.maj.p)||mj||'',maj:(t.maj&&t.maj.n)||'',minP:(t.min&&t.min.p)||mn||'',min:(t.min&&t.min.n)||'',libre:t.libre||''};}

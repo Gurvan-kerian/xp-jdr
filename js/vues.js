@@ -171,7 +171,7 @@ function viewSheetFull(c){const fm=S.forme||'d',fxl=fxOf(c),x=raceRecOf(c),fee=c
   const val=n=>`<b class="num">${n}</b>`,row=(a,b)=>`<div class="fr"><span>${a}</span>${val(b)}</div>`;
   const fxLines=(k,nom)=>fxl.filter(e=>e.kind===k&&nrmA(e.src)===nrmA(nom)).map(e=>`<div class="fxs${fxOn(e,fm)?'':' off'}">Effet : ${esc(fxLabel(e))}${fxQ(e.quand)==='d'?' · démasqué seulement':''}${e.t!=='rap'&&e.txt?' · '+esc(e.txt):''}</div>`).join('');
   const item=(nom,desc,fx)=>`<div class="fi"><b>${esc(nom)}</b>${desc?`<div class="s">${esc(desc)}</div>`:''}${fx||''}</div>`;
-  const spl=key=>{const L=specsOf(c).filter(y=>y.cible===key);return L.length?`<div class="fsp">${L.map(y=>{const i=specInfo(y.nom);return esc(y.nom)+(i&&i[2]?'*':'');}).join(', ')}</div>`:'';};
+  const spl=key=>{const L=specsOf(c).filter(y=>y.cible===key&&!(key==='comp:Culture'&&isLangOf(c,y.nom)));return L.length?`<div class="fsp">${L.map(y=>{const i=specInfo(y.nom);return esc(y.nom)+(i&&i[2]?'*':'');}).join(', ')}</div>`:'';};
   if(!isHum(c))h+=`<div class="formesw"><span>Forme ${fm==='d'?'démasquée':'masquée'}</span><button class="tgb" data-act="forme" data-v="${fm==='d'?'m':'d'}" role="switch" aria-checked="${fm==='d'}" aria-label="Forme démasquée"><span class="tg${fm==='d'?' on':''}"></span></button></div>`; /* UX1 : interrupteur */
   h+=`<h2>Caractéristiques dérivées</h2><div class="dg">`+derived(c,fm).map(([n,v,b,src])=>{const tip=derFormula(c,fm,n);
     const ab=(src||[]).map(y=>{const m=y.match(/^([+−-]?\d+)\s+(.*)$/);return m?m[1]+' '+m[2].slice(0,4)+'.':y;}).join(' ');
@@ -530,7 +530,12 @@ function ppNotable(c,a){const x=a.ppel,fk=(c.ppLk||{})[a.id],o=fk&&S.fiches[fk];
 const ppLieu=(c,a)=>{const fk=(c.ppLk||{})[a.id],f=fk&&S.fiches[fk];return f&&f.genre==='lieu'?f:null;};
 function ppLieuRows(c){return ppBought(c).filter(a=>!a.ppel.fin&&ppLieu(c,a)).map(a=>{const f=ppLieu(c,a),x=a.ppel,dt=ppGd(x.debut)?'depuis le '+ppGd(x.debut):a.crea?'depuis la création':'';
   return `<div class="srow"><span>${lieuPathH(f.id)}${fi6Ref(f.id)} <span class="muted">· propriétaire</span><span class="d">${esc([dt,x.nom].filter(Boolean).join(' · '))}</span></span>${srcChip('pp')}</div>`;});}
-function ppLinesOf(c,r,nb){const E=canEditC(c),L=ppBought(c).filter(a=>a.ppel.rub===r&&(nb==null||(!(r==='E'&&!a.ppel.fin&&ppLieu(c,a))&&ppNotable(c,a)===nb)));
+/* Lot 7 (30/11) : langues du personnage = français + spécialités de langue (Culture) + achats PP de la rubrique Langues ; doublons fusionnés (le nom le plus long gardé) */
+function langsOf(c){const out=[];const add=n=>{n=String(n||'').trim();if(!n)return;const k=nrmS(n);const i=out.findIndex(o=>{const m=nrmS(o);return m===k||m.includes(k)||k.includes(m);});if(i<0)out.push(n);else if(n.length>out[i].length)out[i]=n;};
+  add('Français');for(const y of specsOf(c))if((y.cible==='comp:Culture'||!y.cible)&&isLangOf(c,y.nom))add(langName(y.nom));
+  for(const a of ppBought(c))if(a.ppel.rub==='L'&&!a.ppel.fin){const x=a.ppel,p=(x.prec||'').trim();add(/^\d+\s+langue/i.test(x.nom)?p||x.nom:p?x.nom+' ('+p+')':x.nom);}
+  return out;}
+function ppLinesOf(c,r,nb){const E=canEditC(c),L=ppBought(c).filter(a=>a.ppel.rub===r&&!(typeof fmIsAch==='function'&&fmIsAch(a))&&(nb==null||(!(r==='E'&&!a.ppel.fin&&ppLieu(c,a))&&ppNotable(c,a)===nb)));
   return L.filter(a=>!a.ppel.fin).concat(L.filter(a=>a.ppel.fin)).map(a=>{const x=a.ppel,end=!!x.fin,dt=end?(ppGd(x.fin)?"jusqu'au "+ppGd(x.fin):x.finT==='ab'?'abandonné':'terminé'):(ppGd(x.debut)?'depuis le '+ppGd(x.debut):a.crea?'depuis la création':''),
     bits=[dt,ppBits(x)].filter(Boolean).join(' · ');
     const fk=(c.ppLk||{})[a.id];return `<div class="srow${end?' end':''}"><span><b>${esc(x.nom)}</b>${fk&&S.fiches[fk]?' → '+fi6Ref(fk):''}${bits?`<span class="d">${esc(bits)}</span>`:''}</span>${srcChip('pp')}${E&&ppCanAb(a,r)?`<button type="button" class="lnk" data-act="ppAb" data-id="${esc(c.id)}" data-a="${esc(a.id)}">Abandonner / retirer</button>`:''}</div>`;});}
@@ -554,7 +559,7 @@ function viewSheetTab(c,tab){
   const val=n=>`<b class="num">${n}</b>`,row=(a,b)=>`<div class="fr"><span>${a}</span>${val(b)}</div>`;
   const fxLines=(k,nom)=>fxl.filter(e=>e.kind===k&&nrmA(e.src)===nrmA(nom)).map(e=>`<div class="fxs${fxOn(e,fm)?'':' off'}">Effet : ${esc(fxLabel(e))}${fxQ(e.quand)==='d'?' · démasqué seulement':''}${e.t!=='rap'&&e.txt?' · '+esc(e.txt):''}</div>`).join('');
   const item=(nom,desc,fx)=>`<div class="fi"><b>${esc(nom)}</b>${desc?`<div class="s">${esc(desc)}</div>`:''}${fx||''}</div>`;
-  const spl=key=>{const L=specsOf(c).filter(y=>y.cible===key);return L.length?`<div class="fsp">${L.map(y=>{const i=specInfo(y.nom);return esc(y.nom)+(i&&i[2]?'*':'');}).join(', ')}</div>`:'';};
+  const spl=key=>{const L=specsOf(c).filter(y=>y.cible===key&&!(key==='comp:Culture'&&isLangOf(c,y.nom)));return L.length?`<div class="fsp">${L.map(y=>{const i=specInfo(y.nom);return esc(y.nom)+(i&&i[2]?'*':'');}).join(', ')}</div>`:'';};
   if(!isHum(c))h+=`<div class="formesw"><span>Forme ${fm==='d'?'démasquée':'masquée'}</span><button class="tgb" data-act="forme" data-v="${fm==='d'?'m':'d'}" role="switch" aria-checked="${fm==='d'}" aria-label="Forme démasquée"><span class="tg${fm==='d'?' on':''}"></span></button></div>`; /* UX1 : interrupteur */
   if(tab==='fiche')h+=shIllu(c,fm); /* UX1 : âge dans le bloc « Âge et traits » */
   if(tab==='fiche'){
@@ -569,7 +574,7 @@ function viewSheetTab(c,tab){
       else{b+=spl('prof:'+pr.nom);if(pr.subs&&pr.subs.length)b+=`<div class="fsp">${pr.subs.map(esc).join(', ')}</div>`;}
       return `<div class="pblk">${b}</div>`;}).join('')||shNone);
     if(c.type==='PJ'&&(c.futiles||[]).length)h+=cBlk('fut','Compétences futiles',String(c.futiles.length),c.futiles.map(f=>row(esc(f.nom),lv(c,'fut:'+f.nom))+spl('fut:'+f.nom)).join(''));
-    const L=ppLinesOf(c,'L');if(L.length)h+=cBlk('lang','Langues',String(L.length),L.join(''));
+    if(c.type==='PJ'){const L=langsOf(c);h+=cBlk('lang','Langues',String(L.length),`<p class="lg7">${L.map(esc).join(' · ')}</p><p class="muted small">Une langue = +1 sur un jet pertinent.</p>`);}
     return h;}
   /* Féerie */
   if(!fee)return h+shNone;
@@ -615,7 +620,8 @@ function viewSituation(c){let h='';const E=canEditC(c),add=(k,l)=>E?`<button typ
     if(k==='poss')rows=ppLinesOf(c,'E',false).concat(situObjRows(c,false),rows); /* lot 6 : objets dont il est détenteur ; 29/11 : Courants (ou sans catégorie) ici */
     if(k==='possN')rows=ppLinesOf(c,'E',true).concat(situObjRows(c,true),rows); /* 30/11 : possessions de PP notables */
     if(k==='lieux')rows=rows.concat(ppLieuRows(c)); /* 30/11 : achats de PP reliés à un lieu */ /* 29/11 : objets Remarquables en Possessions notables */
-    B.push({e:!rows.length,h:cBlk(k,l,String(rows.length),rows.join('')||shNone,add(k,al),!rows.length)});}
+    B.push({e:!rows.length,h:cBlk(k,l,String(rows.length),rows.join('')||shNone,add(k,al),!rows.length)});
+    if(k==='possN'&&typeof fmRows==='function'){const R=fmRows('c',c);B.push({e:!R.length,h:cBlk('fam','Familiers',String(R.length),R.join('')||shNone,fmAdd('c',c),!R.length)});}} /* lot 7 : familiers */
   return h+shOrder(B);}
 /* UX1 : identifiants des titres, dans l'ordre d'ogSitRows(c,'titres') */
 const unesc=t=>String(t).replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
@@ -967,12 +973,16 @@ function cwPPStep(b,d,X,R){const Q=crPP(d,X);
   let h=`<div class="cwcnts">${Q.ctcMax?cwCnt('Contact',Q.ctc,Q.ctcMax):''}${Q.langMax?cwCnt('Langues',Q.lang,Q.langMax):''}<div class="cwcnt"><span>Fortune</span><b class="num">${Q.fort}${FORTUNE[Q.fort]?' · '+esc(FORTUNE[Q.fort][0]):''}</b></div></div>`;
   {const src=Q.fortRaceSrc.concat(Q.items.filter(it=>it.e.rub==='A'&&(it.e.opt==='p'&&it.e.fort!=null||it.e.opt==='s'&&it.e.fortS!=null)).map(it=>it.e.nom+' '+(it.e.opt==='p'?it.e.fort+' (principale)':'+'+it.e.fortS+' (secondaire)')));
     if(src.length)h+=`<p class="muted small cwfxs">Fortune : dont ${esc(src.join(', '))}</p>`;}
-  h+=cwInfo(`PP d'un profil = son rang (+${R.ppMaj} majeur, +${R.ppMin} mineur), à dépenser dans son tableau. Points de Contact : contacts seulement ; points de langue : langues seulement (${R.langCult} par rang de Culture). Activité principale : Fortune et spécialité offerte.`);
+  h+=cwInfo(`PP d'un profil = son rang (+${R.ppMaj} majeur, +${R.ppMin} mineur), à dépenser dans son tableau. Points de Contact : contacts seulement ; points de langue : langues seulement (${R.langCult} par rang de Culture). Activité principale : Fortune et spécialité offerte (à choisir).`);
   for(const p of PROFILS){const L=Q.items.map((it,i)=>[it,i]).filter(([it])=>it.e.prof===p);if(!Q.av[p]&&!L.length)continue;const rest=Q.av[p]-Q.sp[p];
     h+=cwSec(`${esc(profLab(p))} <small class="muted">${p===d.maj?'majeur · ':p===d.min?'mineur · ':''}rang ${Q.rk[p]}</small>`,`<div class="cwrow"><span>PP</span><b class="num${rest<0?' bad':''}">${ppFmt(Q.sp[p])} / ${ppFmt(Q.av[p])}</b></div>`+
-      L.map(([it,i])=>{const e=it.e,src=[it.ctc?ppFmt(it.ctc)+' Contact':'',it.lang?ppFmt(it.lang)+' langue':''].filter(Boolean).join(' + ');return `<div class="cwrow"><span><b>${esc(e.nom)}</b>${e.opt?` <small class="muted">(${esc(PPOPT[e.opt]||'')})</small>`:''}<span class="muted small" style="display:block">${ppFmt(e.cost)} PP${src?' dont '+src:''}${e.rub==='A'&&e.opt==='p'&&e.fort!=null?' · Fortune '+e.fort:''}${e.rub==='A'&&e.opt==='s'&&e.fortS!=null?' · Fortune +'+e.fortS:''}${e.rub==='A'&&e.opt==='p'&&e.spec?' · spécialité '+esc(e.spec)+' offerte':''}${e.prec?' · '+esc(e.prec):''}</span></span><button type="button" class="chip" data-act="cwPPDel" data-i="${i}" aria-label="Retirer ${esc(e.nom)}">✕</button></div>`;}).join('')+
+      L.map(([it,i])=>{const e=it.e,src=[it.ctc?ppFmt(it.ctc)+' Contact':'',it.lang?ppFmt(it.lang)+' langue':''].filter(Boolean).join(' + ');return `<div class="cwrow"><span><b>${esc(e.nom)}</b>${e.opt?` <small class="muted">(${esc(PPOPT[e.opt]||'')})</small>`:''}<span class="muted small" style="display:block">${ppFmt(e.cost)} PP${src?' dont '+src:''}${e.rub==='A'&&e.opt==='p'&&e.fort!=null?' · Fortune '+e.fort:''}${e.rub==='A'&&e.opt==='s'&&e.fortS!=null?' · Fortune +'+e.fortS:''}${e.prec?' · '+esc(e.prec):''}</span></span><button type="button" class="chip" data-act="cwPPDel" data-i="${i}" aria-label="Retirer ${esc(e.nom)}">✕</button></div>${e.rub==='A'&&e.opt==='p'?cwSpecOff(e,i):''}`;}).join('')+
       `<div class="cwadd"><button type="button" class="btn" data-act="cwPPOpen" data-v="${p}">Acheter dans le tableau</button></div>`);}
   return h;}
+/* Lot 7 (30/11) : spécialité offerte par l'activité principale, choisie à la création (compétence + nom libre, pré-remplis par le catalogue) */
+function cwSpecOff(e,i){const nm=e.spec!=null?e.spec:'',ck=e.specK||(nm&&specComp(nm)?'comp:'+specComp(nm):''),cp=ck.replace(/^comp:/,'');
+  const L=(CATSPEC[cp]||[]).filter(x=>x[0]!=='Langue : ').map(x=>`<option value="${esc(x[0])}"></option>`).join('');
+  return `<div class="cwsoff"><label class="cwsofl" for="cwso-${i}">Spécialité offerte</label><div class="cwsofr"><select data-cwf="pp.${i}.specK" aria-label="Compétence de la spécialité offerte"><option value="">Compétence…</option>${COMPS_ALL.map(k=>`<option value="comp:${esc(k)}"${'comp:'+k===ck?' selected':''}>${esc(k)}</option>`).join('')}</select><input id="cwso-${i}" type="text" data-cwf="pp.${i}.spec" value="${esc(nm)}" list="cwsol-${i}" placeholder="Nom de la spécialité" autocomplete="off"><datalist id="cwsol-${i}">${L}</datalist></div><div class="muted small">Proposée par le catalogue · modifiable</div></div>`;}
 /* Fenêtre d'achat (tableau du profil), sur l'aperçu de la fiche : prérequis, coûts selon la nature de la race */
 function cwPPSheet(g){const b=S.brouillons&&S.brouillons[g.bid];if(!b||!cwCanEd(b))return '';const d=b.d||{},X=crX(d),Q=crPP(d,X),c=cwPreview(b),p=g.prof,rest=Q.av[p]-Q.sp[p],q=nrm(g.q||'');
   const hasPrin=(d.pp||[]).some(e=>e.rub==='A'&&e.opt==='p');
@@ -1001,7 +1011,7 @@ function cwPPCtx(b,g){const d=b.d||{},X=crX(d),Q=crPP(d,X),c=cwPreview(b),p=g.pr
 /* Ajout du panier au brouillon : une activité principale (ou secondaire) remplace la précédente */
 function cwCartApply(D,cart,c,prof){let L=(D.pp||[]).slice();
   for(const k of cart){const e=ppEls()[k.id];if(!e)continue;const opt=e.rub==='A'||(e.cost&&e.cost.k==='hf')?k.opt:(e.cost&&e.cost.k==='tm'&&isExoF(c)?(k.opt==='t'?'t':'m'):''),it={el:k.id,prof,rub:e.rub,nom:e.nom,opt,cost:ppCost(e,opt,c)};
-    if((k.prec||'').trim())it.prec=k.prec.trim();if(e.rub==='A'){if(e.fortP!=null)it.fort=e.fortP;if(e.fortS!=null)it.fortS=e.fortS;if(e.spec)it.spec=e.spec;L=L.filter(x=>!(x.rub==='A'&&x.opt===opt));}
+    if((k.prec||'').trim())it.prec=k.prec.trim();if(e.rub==='A'){if(e.fortP!=null)it.fort=e.fortP;if(e.fortS!=null)it.fortS=e.fortS;if(e.spec&&opt==='p'){it.spec=e.spec;const cp=specComp(e.spec);if(cp)it.specK='comp:'+cp;}L=L.filter(x=>!(x.rub==='A'&&x.opt===opt));}
     L.push(it);}
   D.pp=L;return D;}
 /* Encart « Le personnage à ce stade » (25/11/2026) : sous l'en-tête, recalculé à chaque choix sur l'aperçu de la fiche (même calcul que le récapitulatif et la fiche validée) */
@@ -1097,7 +1107,7 @@ function cwAct(a,d){if(!/^cw/.test(a))return false;const g=S.dlg;
   if(a==='cwPPOpt'&&g&&g.kind==='cwPP'){g.opt=d.v;return redraw();}
   if(a==='cwPPOk'&&g&&g.kind==='cwPP'){const e=ppEls()[g.sel],b=cwB();if(!e||!b)return true;const c=cwPreview(b),cost=ppCost(e,g.opt,c);if(ppPreMiss(e,c).length)return true;
     const opt=e.rub==='A'||(e.cost&&e.cost.k==='hf')?g.opt:(e.cost&&e.cost.k==='tm'&&isExoF(c)?(g.opt==='t'?'t':'m'):''),it={el:g.sel,prof:g.prof,rub:e.rub,nom:e.nom,opt,cost};
-    if((g.prec||'').trim())it.prec=g.prec.trim();if(e.rub==='A'){if(e.fortP!=null)it.fort=e.fortP;if(e.fortS!=null)it.fortS=e.fortS;if(e.spec)it.spec=e.spec;}
+    if((g.prec||'').trim())it.prec=g.prec.trim();if(e.rub==='A'){if(e.fortP!=null)it.fort=e.fortP;if(e.fortS!=null)it.fortS=e.fortS;if(e.spec&&opt==='p'){it.spec=e.spec;const cp=specComp(e.spec);if(cp)it.specK='comp:'+cp;}}
     cwUpd(D=>{let L=(D.pp||[]).slice();if(opt==='p'&&e.rub==='A')L=L.map(x=>x.rub==='A'&&x.opt==='p'?{...x,opt:'s'}:x);L.push(it);D.pp=L;});S.dlg=null;setTimeout(()=>toast('Ajouté'),0);return redraw();}
   if(S.visit)return true;const b=cwB();if(!b)return true;
   if(a==='cwDel'){S.cwDelAsk=true;return redraw();}if(a==='cwDelNo'){S.cwDelAsk=false;return redraw();}

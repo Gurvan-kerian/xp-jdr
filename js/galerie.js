@@ -245,3 +245,44 @@ async function gaRecrop(c,k){let src=(typeof FI_BIG!=='undefined'&&FI_BIG[k])||n
   const im=new Image();im.onload=()=>{window._ptrImg=im;const w=im.naturalWidth,h=im.naturalHeight,base=Math.max(220/w,220/h);
     S.dlg={kind:'ptr',cid:k,lab:c.court||c.nom||'',back:null,then:'',recrop:true,src,w,h,base,z:1,x:130-w*base/2,y:130-h*base/2};S._force=true;render();};
   im.onerror=()=>toast("Image illisible");im.src=src;}
+/* ---------- Lot 7 (30/11/2026) : familiers ----------
+   c.fam (personnage) et f.fam (lieu) = [{id:'fm-…', nom, esp, bete, n, note, ach}] ; purement narratifs.
+   Achat de PP « animal dressé » : hors possessions ; relié (ach) sur la ligne du familier, sinon ligne provisoire à compléter. */
+const fmIsAch=a=>!!(a&&a.ppel&&a.ppel.rub==='E'&&/animal dress/.test(nrm(a.ppel.nom)));
+const fmOwner=(o,id)=>o==='f'?(S.fiches||{})[id]:(S.chars||{})[id];
+const fmCan=(o,x)=>!!x&&isUser()&&(o==='f'?fiCanEd(x):canEditC(x));
+function fmEsp(x){const b=x.bete&&S.fiches[x.bete],nm=b?b.nom:(x.esp||'').trim(),n=+x.n||1;if(!nm)return n>1?n+' animaux':'';
+  const pl=n>1?(/[sxz]$/i.test(nm)?nm:nm.replace(/^(\S+)/,w=>/[sxz]$/i.test(w)?w:/al$/i.test(w)?w.replace(/al$/i,'aux'):/eau$/i.test(w)?w+'x':w+'s')):nm;
+  const t=(n>1?n+' ':'')+(n>1?pl.charAt(0).toLowerCase()+pl.slice(1):pl);return b&&lnkOk({t:'fiche',id:b.id})?`${n>1?n+' ':''}${lk({t:'fiche',id:b.id},n>1?pl:nm)}`:esc(t);}
+function fmFree(c){if(!c||c.type===undefined)return [];const used=new Set((c.fam||[]).map(x=>x.ach).filter(Boolean));return (c.achats||[]).filter(a=>fmIsAch(a)&&!a.ppel.fin&&!used.has(a.id));}
+function fmRows(o,x){const E=fmCan(o,x),R=(x.fam||[]).map(f=>{const d=[fmEsp(f),f.note?esc(f.note):''].filter(Boolean).join(' · ');
+    return `<div class="srow"><span><b>${esc(f.nom||'—')}</b>${d?`<span class="d">${d}</span>`:''}</span>${E?`<button type="button" class="ibtn sm" data-act="fmEd" data-o="${o}" data-oid="${esc(x.id)}" data-i="${esc(f.id)}" aria-label="Modifier ${esc(f.nom||'le familier')}">✎</button>`:''}</div>`;});
+  if(o==='c')for(const a of fmFree(x))R.push(`<div class="srow"><span><b>${esc((a.ppel.prec||'').trim()||'Familier à compléter')}</b><span class="d">à compléter</span></span>${E?`<button type="button" class="ibtn sm" data-act="fmEd" data-o="c" data-oid="${esc(x.id)}" data-a="${esc(a.id)}" aria-label="Compléter ce familier">✎</button>`:''}</div>`);
+  return R;}
+const fmAdd=(o,x)=>fmCan(o,x)?`<button type="button" class="addl" data-act="fmEd" data-o="${o}" data-oid="${esc(x.id)}">+ Familier</button>`:'';
+function fmSheet(g){const x=fmOwner(g.o,g.oid);if(!fmCan(g.o,x))return null;
+  const B=fiSort(fiAll().filter(f=>f.genre==='bete'&&fiSee(f))),A=g.o==='c'?(x.achats||[]).filter(a=>fmIsAch(a)&&!a.ppel.fin&&(a.id===g.ach||!(x.fam||[]).some(f=>f.ach===a.id&&f.id!==g.i))):[];
+  return sheetW('Familier',`<div class="shd" data-fidlg="${g._k||''}"><h2>${g.i?'Familier':'Nouveau familier'}</h2><div class="muted small">${esc(g.o==='f'?x.nom:(x.court||x.nom))}</div></div>
+    <div class="field"><label for="fmNm">Nom(s)</label><input id="fmNm" type="text" data-fm="nom" value="${esc(g.nom||'')}" placeholder="Ex. Plif, Plaf et Plouf" autocomplete="off"></div>
+    <div class="field"><label for="fmBe">Espèce</label><select id="fmBe" data-fm="bete"><option value="">— texte libre —</option>${B.map(f=>`<option value="${esc(f.id)}"${f.id===g.bete?' selected':''}>${esc(f.nom)}</option>`).join('')}</select>${g.bete?'':`<input type="text" data-fm="esp" value="${esc(g.esp||'')}" placeholder="Ex. chien, faucon" aria-label="Espèce (texte)" autocomplete="off" style="margin-top:6px">`}</div>
+    <div class="field"><label for="fmN">Nombre</label><input id="fmN" type="number" min="1" data-fm="n" value="${esc(String(g.n||1))}"></div>
+    ${g.o==='c'&&(A.length||g.ach)?`<div class="field"><label for="fmA">Achat de PP relié</label><select id="fmA" data-fm="ach"><option value="">— aucun —</option>${A.map(a=>`<option value="${esc(a.id)}"${a.id===g.ach?' selected':''}>${esc(a.ppel.nom+(a.ppel.prec?' : '+a.ppel.prec:''))}</option>`).join('')}</select></div>`:''}
+    <div class="field"><label for="fmNo">Note</label><input id="fmNo" type="text" data-fm="note" value="${esc(g.note||'')}" autocomplete="off"></div>
+    ${g.del?`<div class="delconf"><span>Supprimer ce familier ? L'achat de PP éventuel n'est pas annulé.</span><button type="button" class="btn" data-act="fmDelNo">Non</button><button type="button" class="btn danger" data-act="fmDelOk">Supprimer</button></div>`:''}
+    <div class="actions">${g.i&&!g.del?`<button type="button" class="btn ghost" data-act="fmDel">Supprimer</button>`:''}<button type="button" class="btn" data-act="closeSheet">Annuler</button><button type="button" class="btn pri" data-act="fmOk"${(g.nom||'').trim()?'':' disabled'}>Enregistrer</button></div>`);}
+function fmPut(o,x,L){if(o==='f'){fiSave({...x,fam:L},true);}else{const c=clone(x);c.fam=L;saveChar(c);}}
+function fmAct(a,d){const g=S.dlg;
+  if(a==='fmEd'){const x=fmOwner(d.o,d.oid);if(!fmCan(d.o,x))return true;const f=d.i?(x.fam||[]).find(y=>y.id===d.i):null,ac=d.a?(x.achats||[]).find(y=>y.id===d.a):null;
+    S.dlg={kind:'fmEd',_k:'fm'+Date.now(),o:d.o,oid:d.oid,i:f?f.id:null,nom:f?f.nom:(ac&&(ac.ppel.prec||'').trim())||'',esp:f?f.esp||'':'',bete:f?f.bete||'':'',n:f?f.n||1:1,note:f?f.note||'':'',ach:f?f.ach||'':ac?ac.id:'',del:false};S._fiRedraw=true;render();return true;}
+  if(!g||g.kind!=='fmEd')return false;
+  if(a==='fmDel'){g.del=true;S._fiRedraw=true;render();return true;}
+  if(a==='fmDelNo'){g.del=false;S._fiRedraw=true;render();return true;}
+  const x=fmOwner(g.o,g.oid);if(!fmCan(g.o,x))return true;
+  if(a==='fmDelOk'){fmPut(g.o,x,(x.fam||[]).filter(y=>y.id!==g.i));S.dlg=null;render();toast('Familier supprimé');return true;}
+  if(a==='fmOk'){const nom=(g.nom||'').trim();if(!nom)return true;const f={id:g.i||'fm-'+Math.random().toString(36).slice(2,10),nom};
+    if(g.bete)f.bete=g.bete;else if((g.esp||'').trim())f.esp=g.esp.trim();const n=Math.max(1,Math.floor(+g.n||1));if(n>1)f.n=n;if((g.note||'').trim())f.note=g.note.trim();if(g.o==='c'&&g.ach)f.ach=g.ach;
+    const L=(x.fam||[]).slice(),i=L.findIndex(y=>y.id===f.id);if(i>=0)L[i]=f;else L.push(f);fmPut(g.o,x,L);S.dlg=null;render();toast('Familier enregistré');return true;}
+  return false;}
+document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.fm===undefined||!S.dlg||S.dlg.kind!=='fmEd')return;S.dlg[t.dataset.fm]=t.value;
+  if(t.dataset.fm==='nom'){const b=document.querySelector('#sheetRoot [data-act="fmOk"]');if(b)b.disabled=!t.value.trim();}});
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.fm===undefined||!S.dlg||S.dlg.kind!=='fmEd')return;S.dlg[t.dataset.fm]=t.value;if(t.dataset.fm==='bete'){S._fiRedraw=true;render();}});

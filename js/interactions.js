@@ -208,12 +208,15 @@ document.addEventListener('click',ev=>{
   else if(a==='undoLvl'){const u=undoLevel(cur(),S.sheet.key);S.sheet=null;if(u)saveChar(u.c);return;}
   else if(a==='step'){S.sheet.to+= +d.d;}
   else if(a==='specToggle'){S.specOpen=S.specOpen||{};const k=S.sel+'|'+d.key;S.specOpen[k]=!S.specOpen[k];}
-  else if(a==='spBuy'||a==='spBuyO'){const c0=S.chars[S.sel];if(!c0)return;const key=d.key;let nom=a==='spBuy'?d.nom:((S.spOther||{})[c0.id+'|'+key]||'').trim();if(!nom)return;
+  else if(a==='spLangOpen'){S.spLang=S.sel;}
+  else if(a==='spLangX'){S.spLang=null;if(S.spOther)delete S.spOther[S.sel+'|comp:Culture#L'];}
+  else if(a==='spBuy'||a==='spBuyO'||a==='spBuyL'){const c0=S.chars[S.sel];if(!c0)return;const key=d.key;let nom=a==='spBuy'?d.nom:((S.spOther||{})[c0.id+'|'+key+(a==='spBuyL'?'#L':'')]||'').trim();if(!nom)return;
+    if(a==='spBuyL')nom='Langue : '+langName(nom);
     if(key==='comp:Culture'&&a==='spBuyO'&&LANGS.includes(nrm(nom)))nom='Langue : '+nom;
     if(specsOf(c0).some(x=>x.cible===key&&nrmS(x.nom)===nrmS(nom)))return;
     let c;if(specAnon(c0)>0){c=clone(c0);c.specs=[...specsOf(c),{nom,cible:key}];}
     else{const k=specCost(key,nom);if(k>summary(c0,S.events).dispo)return;c=buySpec(c0,key,nom,k,today());}
-    if(a==='spBuyO'&&S.spOther)delete S.spOther[c0.id+'|'+key];saveChar(c);return;}
+    if(a==='spBuyO'&&S.spOther)delete S.spOther[c0.id+'|'+key];if(a==='spBuyL'){S.spLang=null;if(S.spOther)delete S.spOther[c0.id+'|'+key+'#L'];}saveChar(c);return;}
   else if(a==='rfOpen'){S.dlg=null;S.view='univers';S.uni='creatures';S.rf=rfDraft(d.id);S.rfEd=false;S.rfBlk=null;S.rfPor=null;window.scrollTo(0,0);}
   else if(a==='rfNew'){if(!canRaceEd(null))return;S.rf=rfDraft(null);S.rfEd=true;S.edDirty=false;window.scrollTo(0,0);}
   else if(a==='raceFull'){if(!isGest())return;const cr=S.creatures.find(c=>c.id===d.id);if(!cr||raceAllOpen(cr))return;S.dlg={kind:'eye',t:'race',id:d.id,k:'all',i:0,open:true,sess:(sessList()[0]||{}).id||''};}

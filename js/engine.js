@@ -150,7 +150,12 @@ const CATSPEC={
  'Médecine':[['Autopsie','PRÉC/ESP',1],['Chirurgie','PRÉC',1],['Pharmacopée','ESP/PER',1],['Premiers soins','PRÉC']],
  'Observations':[['Examen','PER/ESP'],['Investigation','PER'],['Sociologie','ESP']],
  'Sciences':[['Analyse et déduction','ESP'],['Biologie','ESP'],['Faëologie','ESP/PER'],['Finance','ESP',1],['Invention','ESP/PRÉC',1],['Physique-chimie','ESP/PRÉC']]};
-const LANGS=['anglais','allemand','celte','espagnol','flamand','italien','portugais','russe','arabe','berbere','hebreu','yiddish','turc','hindi','chinois','japonais','latin','grec ancien','grec','arameen','sanskrit','argot'];
+const LANGS=['francais','anglais','allemand','celte','espagnol','flamand','italien','portugais','russe','arabe','berbere','hebreu','yiddish','turc','hindi','chinois','japonais','latin','grec ancien','grec','arameen','sanskrit','argot'];
+/* Lot 7 (30/11) : une spécialité de Culture est une langue si son nom commence par « Langue » ou est une langue connue ; langName = nom affiché */
+const isLang=n=>/^langue\b/.test(nrm(n))||LANGS.includes(nrm(n));
+/* … ou si elle porte le nom d'une langue achetée en PP (rubrique Langues), ex. « Hieroglyphe » / « Hiéroglyphes (égyptien ancien) » */
+function isLangOf(c,n){if(isLang(n))return true;const k=nrmS(n);if(!k)return false;return (c&&c.achats||[]).some(a=>a.ppel&&a.ppel.rub==='L'&&!a.ppel.fin&&(()=>{const m=nrmS(a.ppel.prec||'');return !!m&&(m===k||m.startsWith(k)||k.startsWith(m));})());}
+const langName=n=>String(n||'').replace(/^\s*langue\s*:?\s*/i,'').trim();
 const SPALIAS={'mensonge':'Mentir','arme a deux mains':'Armes blanches lourdes','armes a deux mains':'Armes blanches lourdes','epreuve de force':'Épreuves de force'};
 const nrm=t=>(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,"'").replace(/\s+/g,' ').trim();
 const nrmS=t=>nrm(t).split(' ').map(w=>w.length>3?w.replace(/s$/,''):w).join(' ');
@@ -540,10 +545,10 @@ function crBuild(b,opt){opt=opt||{};const d=b.d||{},I=d.ident||{},court=(I.court
   const t=d.traits||{};c.traits={};if((d.traitRace||'').trim())c.traits.race=d.traitRace.trim();if(d.maj&&(t.maj||'').trim())c.traits.maj={p:d.maj,n:t.maj.trim()};if(d.min&&(t.min||'').trim())c.traits.min={p:d.min,n:t.min.trim()};if((t.libre||'').trim())c.traits.libre=t.libre.trim();
   const Q=crPP(d,X);
   for(const it of Q.items){const e=it.e,aid='a'+Date.now().toString(36)+Math.floor(Math.random()*1e6),x={id:e.el,prof:e.prof,rub:e.rub,nom:e.nom,opt:e.opt||''};if(e.titre)x.titre=true;if(e.prec)x.prec=e.prec;
-    if(e.rub==='A'){if(e.opt==='p'&&e.fort!=null)x.fort=e.fort;if(e.opt==='s'&&e.fortS!=null)x.fortS=e.fortS;if(e.opt==='p'&&e.spec)x.spec=e.spec;}
+    if(e.rub==='A'){if(e.opt==='p'&&e.fort!=null)x.fort=e.fort;if(e.opt==='s'&&e.fortS!=null)x.fortS=e.fortS;if(e.opt==='p'&&(e.spec||'').trim())x.spec=e.spec.trim();}
     const src=[it.ctc?ppFmt(it.ctc)+' pt Contact':'',it.lang?ppFmt(it.lang)+' pt langue':''].filter(Boolean).join(', ');
     c.achats.push({id:aid,date:dt,label:`PP ${e.prof} - ${ppFmt(e.cost)} - ${e.nom}${x.opt?' ('+PPOPT[x.opt]+')':''}${e.prec?' : '+e.prec:''}${src?' · '+src:''} · création`,cout:0,key:'pp:'+e.prof,pp:it.prof,ppel:x,crea:true});
-    if(x.spec&&!specsOf(c).some(s=>nrmS(s.nom)===nrmS(x.spec))){const cp=specComp(x.spec);c.spec.cur=(c.spec.cur||0)+1;c.specs=[...specsOf(c),{nom:x.spec,cible:cp?'comp:'+cp:null,offert:true,ppa:aid}];}}
+    if(x.spec&&!specsOf(c).some(s=>nrmS(s.nom)===nrmS(x.spec))){const cp=specComp(x.spec);c.spec=c.spec||{cur:0};c.spec.cur=(c.spec.cur||0)+1;c.specs=[...specsOf(c),{nom:x.spec,cible:e.specK||(cp?'comp:'+cp:null),offert:true,ppa:aid}];}}
   for(const p of c.profils)p.note=(Q.av[p.nom]||0)-(Q.sp[p.nom]||0);
   c.fortune.cur=Math.max(0,Math.min(c.fortune.max,Q.fortPP)); /* les effets de race et d'atouts sont ajoutés par fxSync (bonus intégrés) */
   crSituTo(c,d,dt);c.crea={date:dt,par:b.par||'',etapes:crSummary(b)};

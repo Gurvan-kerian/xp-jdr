@@ -96,8 +96,11 @@ function specList(c,key,dispo){const all=specsOf(c),own=all.filter(x=>x.cible===
   for(const e of specCatalog(key,c)){if(e[0]==='Langue : ')continue;const o=own.find(x=>nrmS(x.nom)===nrmS(e[0]));
     if(o){h+=acq(o);continue;}const k=specCost(key,e[0]),ok=anon>0||k<=dispo;
     h+=`<div class="ln${ok?' dispo':''}"><span>${esc(e[0])}${e[2]?'*':''}<small>${esc(e[1])}</small></span>${btn(e[0],`data-act="spBuy" data-key="${esc(key)}" data-nom="${esc(e[0])}"`)}</div>`;}
-  const cat=new Set(specCatalog(key,c).map(e=>nrmS(e[0])));for(const o of own)if(!cat.has(nrmS(o.nom)))h+=acq(o);
-  const ph=key==='comp:Culture'?'Autre spécialité ou langue…':'Autre spécialité…';
+  const cul=key==='comp:Culture',cat=new Set(specCatalog(key,c).map(e=>nrmS(e[0])));for(const o of own)if(!cat.has(nrmS(o.nom))&&!(cul&&isLangOf(c,o.nom)))h+=acq(o);
+  if(cul){const lkey=c.id+'|'+key+'#L'; /* lot 7 : langues regroupées en une ligne « Nouvelle langue », toujours achetable ; liste dans Fiche › Langues */
+    h+=S.spLang===c.id?`<div class="ln"><input type="text" data-spo="${esc(key)}#L" placeholder="Nom de la langue" aria-label="Nom de la nouvelle langue" value="${esc((S.spOther||{})[lkey]||'')}" autocomplete="off">${btn('',`data-act="spBuyL" data-key="${esc(key)}"`)}<button class="bb ghost" data-act="spLangX" aria-label="Annuler">✕</button></div>`
+      :`<div class="ln dispo"><span>Nouvelle langue<small>ESP/PRES</small></span>${anon>0?btn('','data-act="spLangOpen"'):`<button class="bb" data-act="spLangOpen"${specCost(key,'Langue : x')>dispo?' disabled':''} aria-label="Acheter une nouvelle langue pour ${specCost(key,'Langue : x')} XP">+ ${specCost(key,'Langue : x')}</button>`}</div>`;}
+  const ph='Autre spécialité…';
   h+=`<div class="ln"><input type="text" data-spo="${esc(key)}" placeholder="${ph}" aria-label="${ph}" value="${esc((S.spOther||{})[c.id+'|'+key]||'')}" autocomplete="off">${btn('',`data-act="spBuyO" data-key="${esc(key)}"`)}</div>`;
   return `<div class="spx">${h}${lvlLine(c,key)}</div>`;}
 function lvlLine(c,key){const r=ref(c,key);if(!r)return '';const cur=r.o.cur||0,lb=lastBuy(c,key);
