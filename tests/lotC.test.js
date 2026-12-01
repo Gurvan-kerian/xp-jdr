@@ -219,7 +219,7 @@ ok(r(`(()=>{const ctx=ppCtxGame(K4,K4.profils.find(p=>p.nom==='Gentleman'),{prof
     await click(page,'#sheetRoot [data-act="ppCBuy"]');
     ok(await page.evaluate(()=>!S.dlg&&S.chars.kerian.achats.length===3&&S.chars.kerian.fortune.cur>2),'en jeu : 3 achats d\'un coup, Fortune de la fiche montée');
     await page.evaluate(()=>{const F={...(S.shFold||{})};for(const pr of S.chars.kerian.profils||[])F['pr-'+pr.nom]=false;S.shFold=F;S._force=true;render();}); /* UX1 : profils repliés */
-    ok(await page.evaluate(()=>/Classe|tabati/.test((document.querySelector('#app .ppjets')||{}).textContent||'')),'onglet Progrès : bonus de circonstance sous la compétence');await SHOT(page,'r-prog');
+    ok(await page.evaluate(()=>!document.querySelector('#app .ppjets')),'onglet Progrès : plus de bonus de circonstance sous la compétence (retirés le 01/12)');await SHOT(page,'r-prog');
     await page.evaluate(()=>{S.shTab='situ';render();});await SHOT(page,'r-situ');
     const f0=await page.evaluate(()=>S.chars.kerian.fortune.cur);
     await click(page,'#app [data-act="ppAb"]');await click(page,'#sheetRoot [data-act="ppAbAsk"]');await click(page,'#sheetRoot [data-act="ppAbOk"]'); /* 01/12 : fenêtre de la ligne de PP, « Terminer / retirer » puis confirmation */
