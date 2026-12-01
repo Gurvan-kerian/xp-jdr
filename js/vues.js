@@ -128,7 +128,9 @@ function histLine(c,a){const L=String(a.label||'');let nom=L,sub='',pill='',k='x
   return {nom,sub,pill,k,np:!!a.ppNP};}
 function histRow(c,a){const x=histLine(c,a);const nm=x.np?esc(x.nom.replace(/non précisé$/,''))+'<i style="font-weight:400">non précisé</i>':esc(x.nom);
   return `<button class="row hrow" data-act="achatEdit" data-id="${a.id}"><span class="hmain"><span class="t">${nm}</span>${x.sub?`<span class="muted small hsub">${esc(x.sub)}</span>`:''}${a.date?`<span class="muted small">${fmtDate(a.date)}${a.motif?' · '+esc(a.motif):''}</span>`:a.motif?`<span class="muted small">${esc(a.motif)}</span>`:''}</span><span class="hpill ${x.k}">${esc(x.pill)}</span></button>`;}
-function histBlock(c,s,id,PJ){const all=[...(c.achats||[])].reverse(),F=(S.histF||{})[id]||'',ppTot=all.reduce((t,a)=>t+(a.pp!=null?(+a.pp||0):0),0);
+/* Spécialités offertes par un atout (« · offerte par Spécialités typiques ») : comprises dans la ligne de l'atout, pas listées (utilisateur, 01/12) */
+const histOff=a=>/·\s*offertes?\s+par\s/i.test(a.label||'');
+function histBlock(c,s,id,PJ){const all=[...(c.achats||[])].reverse().filter(a=>!histOff(a)),F=(S.histF||{})[id]||'',ppTot=all.reduce((t,a)=>t+(a.pp!=null?(+a.pp||0):0),0);
   const okF=a=>{if(!F)return true;const k=histLine(c,a).k;return k===F;};
   const cre=all.filter(a=>a.crea).filter(okF),cur=all.filter(a=>!a.crea).filter(okF),shown=S.hist[id]?cur:cur.slice(0,5);
   const flt=['','xp','pp','gain'].map((v,i)=>`<button type="button" class="chip" data-act="histF" data-id="${esc(id)}" data-v="${v}" aria-pressed="${F===v}">${['Tout','XP','PP','Gains en partie'][i]}</button>`).join('');

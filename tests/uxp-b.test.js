@@ -90,12 +90,12 @@ const hasX=page=>page.evaluate(()=>{const sh=document.querySelector('#sheetRoot 
       const rows=await E(page,()=>[...document.querySelectorAll('#app #pg-hist > * .hrow:not(.hcre .hrow)')].filter(r=>!r.closest('.hcre')).map(r=>r.innerText.replace(/\s+/g,' ')));
       ok(rows.length===5,'H1 : 5 dernières lignes ('+rows.length+')');
       ok(/Création/.test(H)&&/7 PP/.test(H)&&await E(page,()=>!!document.querySelector('#app .hcreh[aria-expanded=false]')),'H1 : groupe « Création » replié en bas, avec son total');
-      ok(/Tout afficher \(8\)/.test(H),'« Tout afficher (8) »');
+      ok(/Tout afficher \(7\)/.test(H),'« Tout afficher (7) »');
       await page.click('#app [data-act=histToggle]');await page.waitForTimeout(100);
       const all=await E(page,()=>document.querySelector('#app #pg-hist').innerText);
       ok(/Féerie 4/.test(all)&&/Art de la guerre 1/.test(all),'H3 : orthographe (Féerie, Art de la guerre)');
       ok(/Triche/.test(all)&&!/Dépense ·/.test(all),'H3 : préfixe « Dépense · » retiré');
-      ok(/Spécialité \(Beau monde\)/.test(all)&&!/offerte par/.test(all)&&/Gain en partie/.test(all),'H2 : spécialité offerte = « Gain en partie »');
+      ok(!/Beau monde/.test(all)&&/Gain en partie/.test(all),'spécialités offertes par un atout absentes de l\'historique ; gain en jeu = « Gain en partie »');
       ok(/Tir 6/.test(all)&&!/Gain en jeu ·/.test(all),'gain en jeu : libellé nettoyé');
       ok(!/sans date/.test(all),'plus de « sans date »');
       await page.click('#app .hcreh');await page.waitForTimeout(100);
