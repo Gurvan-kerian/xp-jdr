@@ -3,7 +3,16 @@
    Temps · À traiter · Mon personnage · Nouveautés · texte d'accueil ; blocs repliables mémorisés (localStorage xp.homeOpen) */
 const ACC_DEF='La belle appli aide à gérer les éléments ludiques des Héritiers : personnages, XP, univers et organisation des parties.';
 const accTxt=()=>S.accueil&&typeof S.accueil.txt==='string'?S.accueil.txt:ACC_DEF;
-const ACC_IMG='ill-acc-qui'; /* passe UX (Z5-3) : image de l'écran « Qui es-tu ? » (vignette portraits/…, grande image dans images) */
+const ACC_IMG='ill-acc-qui'; /* passe UX (Z5-3) : image d'accueil — bandeau du tableau de bord et écran « Qui es-tu ? » (vignette portraits/…, grande image dans images) */
+const ACC_TIT0='Bienvenue aux Héritiers';
+const accTit=()=>S.accueil&&typeof S.accueil.tit==='string'?S.accueil.tit:ACC_TIT0;
+/* Bandeau d'accueil (01/12, 17 h 38) : grand à la première ouverture du jour sur l'appareil (localStorage xp.hmBanD), réduit ensuite ; « Réduire » / « ⌄ » ; image → visionneuse */
+function hmBanBig(){if(S.hmBanBig==null){let d='';try{d=localStorage.getItem('xp.hmBanD')||'';}catch(e){}S.hmBanBig=d!==today();try{localStorage.setItem('xp.hmBanD',today());}catch(e){}}return S.hmBanBig;}
+function hmBanner(){const v=S.ptr&&S.ptr[ACC_IMG],tit=accTit().trim(),tx=accTxt().trim();if(!v&&!tit&&!tx)return '';
+  const src=typeof bigSrc==='function'?bigSrc(ACC_IMG,v):v,c=(S.accueil||{}).cad,ok=typeof cadOk==='function'&&cadOk(c);
+  if(!hmBanBig()){const pos=ok?`background-position:${+c.x}% ${+c.y}%;`:'';
+    return `<button type="button" class="hmstrip${v?' img':''}" data-act="hmBan" data-v="1" aria-expanded="false" aria-label="Ouvrir le bandeau d'accueil"${v?` style="background-image:url('${src}');${pos}"`:''}><span class="t">${esc(tit||'Accueil')}</span><span class="chev" aria-hidden="true">⌄</span></button>`;}
+  return `<section class="hmban${v?' img':''}" aria-label="Accueil">${v?`<button type="button" class="hmbimg" data-act="fiImg" data-id="${ACC_IMG}" aria-label="Voir l'image en entier"><img src="${src}" data-big="${ACC_IMG}" alt=""${typeof cadSt==='function'?cadSt(c):''}></button>`:''}<div class="hmbt">${tit?`<h2>${esc(tit)}</h2>`:''}${tx?`<p>${esc(tx).replace(/\n/g,'<br>')}</p>`:''}<button type="button" class="lnk hmbred" data-act="hmBan" data-v="0" aria-expanded="true">Réduire ⌃</button></div></section>`;}
 function accImg(){const v=S.ptr&&S.ptr[ACC_IMG];if(!v)return '';const src=typeof bigSrc==='function'?bigSrc(ACC_IMG,v):v,c=(S.accueil||{}).cad;return `<div class="whoimg"><img src="${src}" data-big="${ACC_IMG}" alt=""${typeof cadSt==='function'?cadSt(c):''}></div>`;}
 const isWide=()=>typeof window!=='undefined'&&window.matchMedia&&window.matchMedia('(min-width: 900px)').matches;
 function hmOpenGet(){try{return JSON.parse(localStorage.getItem('xp.homeOpen')||'{}')||{};}catch(e){return {};}}
@@ -73,7 +82,7 @@ function viewHome(){
   if(V){const dd=Math.round((new Date(V.date+'T12:00')-new Date(today()+'T12:00'))/864e5);
     plan=`<button type="button" class="hmt hplan" data-act="tab" data-v="planning" data-pv="com"><span class="hic">${ICON.calp}</span><span class="ht"><span class="hlab">Prochaine partie</span><b>${dLine(V)}</b><span class="muted small">${esc(V.type||'Scénario')}${dd>1?' · dans '+dd+' jours':dd===1?' · demain':dd===0?" · aujourd'hui":''}${nb?' · '+nb+' date'+(nb>1?'s':'')+' à répondre':''}</span></span><span class="chev" aria-hidden="true">›</span></button>`;}
   else plan=`<div class="hmt hplan"><span class="hic">${ICON.calp}</span><span class="ht"><span class="hlab">Prochaine partie</span><b>Rien de prévu</b>${U?`<span class="hmbtns">${nb?`<button type="button" class="btn pri" data-act="tab" data-v="planning" data-pv="com">Répondre (${nb})</button>`:''}<button type="button" class="btn ghost" data-act="dPropose">Proposer une date</button></span>`:np?`<span class="muted small">${np} date${np>1?'s':''} proposée${np>1?'s':''}</span>`:''}</span></div>`;
-  let h=`<div class="home-in"><section class="hmtime" aria-label="Temps">${game}${plan}</section>`;
+  let h=`<div class="home-in">${hmBanner()}<section class="hmtime" aria-label="Temps">${game}${plan}</section>`;
   const A=atItems();
   if(A.length){const sum=atSum(A); /* passe UX (Z5-4) : détail par sorte */
     h+=hmBlk('at','À traiter',A.length,sum,A.slice(0,3).map(atRowH).join('')+`<button type="button" class="hmall" data-act="tab" data-v="todo">Tout voir (${A.length}) ›</button>`,false,'hmat');}
@@ -81,13 +90,12 @@ function viewHome(){
   if(M.length){const n=M.filter(x=>x.k!=='feal').length;h+=hmBlk('me',n>1?'Mes personnages':'Mon personnage','','',M.map(hmMineRow).join(''),true);}
   const N=hmNews();
   if(N.L.length)h+=hmBlk('nv','Dernières mises à jour',N.n||'',N.n?(N.n>1?'depuis ta dernière visite':'depuis ta dernière visite'):'',N.L.map(hmNewsRow).join('')+`<button type="button" class="hmall" data-act="tab" data-v="univers">Tout l'univers ›</button>`,false);
-  const tx=accTxt(); /* passe UX (Z5-3) : texte modifiable dans Paramètres › Accueil */
-  if(tx.trim())h+=`<div class="hmtxt"><p>${esc(tx).replace(/\n/g,'<br>')}</p></div>`;
-  return h+'</div>';
+  return h+'</div>'; /* 01/12 : le texte d'accueil est dans le bandeau */
 }
 /* Fenêtre du texte d'accueil (MJ et gestion, depuis Paramètres › Accueil) */
-function hmTxtSheet(g){return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Texte d'accueil"><div class="in"><div class="shd"><h2>Texte d'accueil</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div>
-  <label for="hmtx" class="muted small">Affiché en bas de l'accueil, pour toute la table. Vide = masqué.</label><textarea id="hmtx" rows="5" data-hmtx="1">${esc(g.txt)}</textarea>
+function hmTxtSheet(g){return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Bandeau d'accueil"><div class="in"><div class="shd"><h2>Bandeau d'accueil</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div>
+  <div class="field"><label for="hmtit">Titre</label><input id="hmtit" type="text" data-hmtit="1" value="${esc(g.tit)}" autocomplete="off"></div>
+  <label for="hmtx" class="muted small">Texte, affiché sous le titre dans le bandeau de l'accueil, pour toute la table. Titre, texte et image vides = pas de bandeau.</label><textarea id="hmtx" rows="5" data-hmtx="1">${esc(g.txt)}</textarea>
   <div class="actions"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="hmTxtSave">Enregistrer</button></div></div></div>`;}
 /* Page « À traiter » */
 function viewTodo(){if(!isUser())return `<h2>À traiter</h2><div class="card empty">Réservé aux joueurs identifiés.</div>`;
@@ -114,15 +122,16 @@ function viewTodo(){if(!isUser())return `<h2>À traiter</h2><div class="card emp
 function homeAct(a,d){
   if(a==='hmGo'){if(d.k==='fief'){S.fiTab='gest';if(navGo({t:'fiche',id:d.id}))render();return true;}
     if(d.k==='prog'){if(navGo({t:'perso',id:d.id})){S.shTab='prog';render();}return true;}return true;}
-  if(a==='hmTxt'){if(!canEdit())return true;S.dlg={kind:'hmTxt',txt:accTxt()};render();return true;}
-  if(a==='hmTxtSave'){const g=S.dlg;if(!canEdit()||!g||g.kind!=='hmTxt')return true;S.accueil={...(S.accueil||{}),txt:String(g.txt||'').trim()};persist('meta/accueil',S.accueil);S.dlg=null;render();toast('Enregistré');return true;}
+  if(a==='hmBan'){S.hmBanBig=d.v==='1';render();return true;}
+  if(a==='hmTxt'){if(!canEdit())return true;S.dlg={kind:'hmTxt',txt:accTxt(),tit:accTit()};render();return true;}
+  if(a==='hmTxtSave'){const g=S.dlg;if(!canEdit()||!g||g.kind!=='hmTxt')return true;S.accueil={...(S.accueil||{}),txt:String(g.txt||'').trim(),tit:String(g.tit==null?accTit():g.tit).trim()};persist('meta/accueil',S.accueil);S.dlg=null;render();toast('Enregistré');return true;}
   if(a==='atF'){S.atF=d.v||'';if(S.view!=='todo'){S.view='todo';}render();return true;}
   if(a==='atSec'){if(!isGest())return true;S.view='univers';S.uni='secrets';S.fi=null;S.sec=null;window.scrollTo(0,0);render();return true;}
   if(a==='atRatt'){if(!isUser())return true;S.view='univers';S.uni='chronique';S.fi=null;S.chPage='ratt';S.chRat=null;window.scrollTo(0,0);render();return true;}
   return false;}
 document.addEventListener('toggle',ev=>{const t=ev.target;if(!t||!t.dataset||!t.dataset.hm||isWide())return;const o=hmOpenGet();o[t.dataset.hm]=t.open;try{localStorage.setItem('xp.homeOpen',JSON.stringify(o));}catch(e){}
   if(t.dataset.hm==='nv'&&t.open){try{localStorage.setItem('xp.homeSeen',new Date().toISOString());}catch(e){}}},true);
-document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.hmtx!==undefined&&S.dlg&&S.dlg.kind==='hmTxt')S.dlg.txt=t.value;});
+document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.hmtx!==undefined&&S.dlg&&S.dlg.kind==='hmTxt')S.dlg.txt=t.value;if(t&&t.dataset&&t.dataset.hmtit!==undefined&&S.dlg&&S.dlg.kind==='hmTxt')S.dlg.tit=t.value;});
 /* ---------- Qui es-tu ? ---------- */
 function whoGate(){return idGate();
   const pl=planPlayers();

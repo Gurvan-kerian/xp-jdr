@@ -146,16 +146,24 @@ const sheet=page=>page.evaluate(()=>document.getElementById('sheetRoot').innerTe
       ok(tags.some(x=>/Manoir neuf/.test(x)&&/Nouveau/.test(x))&&tags.some(x=>/Paris/.test(x)&&/Modifié/.test(x)),'Z5-1 : repères « Nouveau » / « Modifié » ('+tags.join(' | ')+')');
       ok(await E(page,()=>{const r=document.querySelector('#app .hmrow.sub');return !!r&&!!r.querySelector('.hmav.sm')&&/Ismaël/.test(r.innerText)&&/Féal/.test(r.innerText)&&!/Féal ·/.test(r.innerText);}),'Z5-2 : féal avec petit portrait, nom + « Féal »');
       ok(/Bienvenue aux Héritiers/.test(t)&&await E(page,()=>!document.querySelector('#app [data-act=hmTxt]')),'Z5-3 : texte d\'accueil affiché, sans crayon');
+      ok(await E(page,()=>{const b=document.querySelector('#app .home-in>.hmban:first-child');return !!b&&/Bienvenue aux Héritiers/.test(b.innerText)&&!document.querySelector('#app .home-in>.hmtxt');}),'bandeau : en tête, grand à la première ouverture du jour, titre + texte (plus de texte en bas)');
+      await clk(page,'#app .hmban [data-act=hmBan]');await page.waitForTimeout(150);
+      ok(await E(page,()=>!!document.querySelector('#app .hmstrip')&&!document.querySelector('#app .hmban')),'bandeau : « Réduire » → fine bande');
+      await E(page,()=>{S.hmBanBig=null;S._force=true;render();});
+      ok(await E(page,()=>!!document.querySelector('#app .hmstrip')),'bandeau : réduit le reste de la journée');
+      await clk(page,'#app .hmstrip');await page.waitForTimeout(150);
+      ok(await E(page,()=>!!document.querySelector('#app .hmban')),'bandeau : « ⌄ » le rouvre');
       const sum=await E(page,()=>{const s=document.querySelector('#app details.hmat .hmsum');return s?s.textContent:'';});
       ok(/signalement/.test(sum),'Z5-4 : détail par sorte ('+sum+')');
       console.log('   Paramètres › Accueil');
       t=await go(page,"S.view='params';S.ptab='';S.pd=null");
-      ok(/Accueil/.test(t)&&/Qui es-tu/.test(t),'Paramètres : entrée « Accueil »');
+      ok(/Accueil/.test(t)&&/bandeau d'accueil/.test(t),'Paramètres : entrée « Accueil »');
       t=await go(page,"S.ptab='accueil';S.shFold={'ac-t':false,'ac-i':false}");
+      ok(/Image d'accueil/.test(t),'Paramètres › Accueil : « Image d\'accueil »');
       ok(/Bienvenue aux Héritiers/.test(t)&&await E(page,()=>!!document.querySelector('#app [data-act=hmTxt]')&&!!document.querySelector('#app input[data-ptrfile="ill-acc-qui"]')),'Z5-3 : texte modifiable et image à choisir');
       await clk(page,'#app [data-act=hmTxt]');await page.waitForTimeout(150);
-      await page.fill('#hmtx','Texte modifié');await clk(page,'#sheetRoot [data-act=hmTxtSave]');await page.waitForTimeout(200);
-      ok((db.get('meta/accueil')||{}).txt==='Texte modifié','texte enregistré');
+      await page.fill('#hmtx','Texte modifié');await page.fill('#hmtit','Salut la table');await clk(page,'#sheetRoot [data-act=hmTxtSave]');await page.waitForTimeout(200);
+      ok((db.get('meta/accueil')||{}).txt==='Texte modifié'&&(db.get('meta/accueil')||{}).tit==='Salut la table','titre et texte enregistrés');
       await page.evaluate(p=>{S.ptr={...(S.ptr||{}),'ill-acc-qui':p};S.accueil={...S.accueil,cad:{x:40,y:30,z:1.2}};persist('meta/accueil',S.accueil);S._force=true;render();},PIX);await page.waitForTimeout(200);
       ok(await E(page,()=>!!document.querySelector('#app .acprev .whoimg img')&&!!document.querySelector('#app [data-act=gaCad][data-k=acc]')),'Z5-3 : aperçu et « Recadrer »');
       ok((db.get('meta/accueil')||{}).txt==='Texte modifié','cadrage enregistré sans perdre le texte');
@@ -164,7 +172,12 @@ const sheet=page=>page.evaluate(()=>document.getElementById('sheetRoot').innerTe
       await clk(page,'#sheetRoot [data-act=gaCadOk]');await page.waitForTimeout(150);
       await page.evaluate(()=>{S.id.off=false;S.id.state='need';S.pinF=null;S._force=true;render();});
       ok(await E(page,()=>{const w=document.querySelector('.who .whoimg img');return !!w&&w.compareDocumentPosition(document.querySelector('.who h2'))&Node.DOCUMENT_POSITION_FOLLOWING;}),'Z5-3 : image en tête de « Qui es-tu ? »');
-      await page.evaluate(()=>{S.id.off=true;S.id.state='ok';S._force=true;render();});
+      await page.evaluate(()=>{S.id.off=true;S.id.state='ok';S.hmBanBig=true;S.view='home';S._force=true;render();});
+      ok(await E(page,()=>{const b=document.querySelector('#app .hmban.img');return !!b&&/Salut la table/.test(b.innerText)&&!!b.querySelector('.hmbimg img');}),'bandeau : image d\'accueil et titre modifié');
+      await clk(page,'#app .hmbimg');await page.waitForTimeout(200);
+      ok(await E(page,()=>typeof FI_VW!=='undefined'&&!!FI_VW),'bandeau : l\'image s\'ouvre en entier');
+      await E(page,()=>{fiViewerClose();S.hmBanBig=false;S._force=true;render();});
+      ok(await E(page,()=>{const s=document.querySelector('#app .hmstrip.img');return !!s&&/url\(/.test(s.getAttribute('style')||'');}),'bande réduite avec l\'image en fond');
       ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs[0]:''));await ctx.close();}
 
     console.log('5. Page « À traiter »');

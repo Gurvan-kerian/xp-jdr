@@ -190,7 +190,7 @@ var GA_FS=fiSave; /* enregistrement sans synchronisation */
 /* Lot 6 ter : recadrage de l'image d'en-tête (fiches, journaux et quêtes) : point central x, y (%) et zoom z ; l'image d'origine reste intacte */
 const cadOk=c=>!!c&&(+c.z>1||+c.x!==50||+c.y!==50);
 const cadSt=c=>cadOk(c)?` style="object-position:${+c.x}% ${+c.y}%;transform:scale(${Math.max(1,+c.z||1)});transform-origin:${+c.x}% ${+c.y}%"`:'';
-function cadDoc(k,id){return k==='acc'?{...(S.accueil||{}),nom:'Écran « Qui es-tu ? »'}:k==='jr'?(S.jour||{})[id]:S.fiches[id];} /* passe UX (Z5-3) : image de l'écran « Qui es-tu ? » */
+function cadDoc(k,id){return k==='acc'?{...(S.accueil||{}),nom:"Image d'accueil"}:k==='jr'?(S.jour||{})[id]:S.fiches[id];} /* passe UX (Z5-3) : image de l'écran « Qui es-tu ? » */
 const cadCan=(k,d)=>!!d&&!S.visit&&(k==='acc'?isTech():k==='jr'?jrCanEd(d):fiCanEd(d));
 const cadSrc=(k,id)=>k==='acc'?(S.ptr&&S.ptr[ACC_IMG]):k==='jr'?(S.ptr&&S.ptr['ill-jr-'+id]):illOf('fiche',id);
 const cadBtn=(k,id)=>`<button type="button" class="cadbtn" data-act="gaCad" data-k="${k}" data-id="${esc(id)}" aria-label="Recadrer l'image" title="Recadrer l'image"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>Recadrer</span></button>`;
