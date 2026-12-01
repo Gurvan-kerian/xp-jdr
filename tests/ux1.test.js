@@ -70,7 +70,7 @@ const fill=async(page,sel,v)=>{await page.fill(sel,String(v));await page.dispatc
       const h=await E(page,()=>Math.round(document.querySelector('header.top').getBoundingClientRect().height));ok(h<=56,'en-tête ≤ 56 px ('+h+')');
       ok(await E(page,()=>document.querySelectorAll('.bnav button, .bnav a').length)===6,'barre du bas : 6 entrées');
       const m=await E(page,()=>{S.dlg={kind:'menu'};S._force=true;render();return document.getElementById('sheetRoot').innerText;});ok(/Paramètres/.test(m)&&/Voir comme un joueur/.test(m)&&/Se déconnecter/.test(m),'menu « Plus » du MJ');
-      await E(page,()=>{S.dlg=null;S.edit=true;render();});ok(await E(page,()=>document.body.classList.contains('edmode')),'liseré du mode édition');
+      await E(page,()=>{S.dlg=null;render();});ok(await E(page,()=>!document.body.classList.contains('edmode')&&!document.getElementById('edBtn')),'passe UX : plus de liseré ni de bouton de mode édition');
       await E(page,()=>{S.edit=false;render();});
       console.log('2. XP');
       let t=await E(page,()=>{S.view='gains';S.xpSess=null;S._force=true;render();return document.getElementById('app').innerText;});

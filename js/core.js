@@ -50,6 +50,8 @@ function setSync(st,msg){S.sync=st;const el=document.getElementById('sync');if(!
 function saveChar(c){c=fxSync(c);S.chars[c.id]=c;render();persist('chars/'+c.id,c);}
 function savePlayer(p){S.players[p.id]=p;render();persist('players/'+p.id,p);}
 function saveEvents(ev){S.events=ev;render();persist('gains/all',{events:ev});}
+/* Passe UX (Z1-3) : un PJ se supprime par le MJ seulement ; un PNJ (féal compris) par tout identifié hors Visiteur qui peut le modifier */
+const cCanDel=c=>!!c&&!S.visit&&(c.type==='PJ'?isGest():isUser()&&canEditC(c));
 function removeChar(id){if(typeof caUnlink==='function')caUnlink('perso',id); /* lot Cartes */
   delete S.chars[id];persistDel('chars/'+id);
   for(const p of Object.values(S.players))if((p.persos||[]).includes(id)){const q=clone(p);q.persos=q.persos.filter(x=>x!==id);S.players[q.id]=q;persist('players/'+q.id,q);}
@@ -146,7 +148,7 @@ const pnjOf=c=>Object.values(S.chars).filter(x=>x.type==='PNJ'&&x.pj===c.id&&(!x
    Un lien n'existe que si la personne voit la cible ; sinon le nom reste en texte simple. */
 S.nav=[];S.edit=false;S.rfEd=false;S.edDirty=false;
 /* Mode édition : droits de gestion + mode actif (bouton crayon) ; désactivé à chaque ouverture */
-const canEdit=()=>isTech()&&!!S.edit&&!S.visit;
+const canEdit=()=>isTech()&&!S.visit; /* Passe UX (Z1-4, 01/12/2026) : plus de mode édition ; « droit de structure » = MJ ou gestion, toujours actif (coupé par « Voir comme un joueur ») */
 const crById=id=>(S.creatures||[]).find(c=>c.id===id);
 const crBySing=sing=>!!sing&&(S.creatures||[]).find(x=>raceRec(x).sing===sing);
 /* Un pouvoir ou une capacité est connu de la personne s'il apparaît, visible, sur une race ou un personnage qu'elle voit */
@@ -232,7 +234,8 @@ function navPop(){const s=S.nav.pop();if(!s)return;
 function navBack(){if(HX.cur>0){try{history.back();return;}catch(e){}}navPop();}
 const navClear=()=>{S.nav=[];};
 /* UX1 : fil d'Ariane — liste de [libellé, attributs du bouton] ; le dernier élément sans attributs est le niveau courant */
-const crumb=(...L)=>`<nav class="crumb" aria-label="Fil d'Ariane">${L.filter(Boolean).map(([lab,at])=>at?`<button type="button" class="crb" ${at}>${lab}</button>`:`<span class="cur">${lab}</span>`).join('<span class="sep" aria-hidden="true">›</span>')}</nav>`;
+/* Passe UX (A4, A5) : plus de « › » final (entrée vide ignorée) */
+const crumb=(...L)=>`<nav class="crumb" aria-label="Fil d'Ariane">${L.filter(x=>x&&x[0]).map(([lab,at])=>at?`<button type="button" class="crb" ${at}>${lab}</button>`:`<span class="cur">${lab}</span>`).join('<span class="sep" aria-hidden="true">›</span>')}</nav>`;
 const CR_UNI=['Univers','data-act="uni" data-v="home"'];
 function navBar(){return ''; /* UX1 : « ‹ Retour depuis… » remplacé par le fil d'Ariane ; le retour du téléphone garde l'historique */
   if(!S.nav.length)return '';const path=S.nav.map(s=>s.lab).filter(Boolean);
@@ -275,9 +278,8 @@ const raceNmOther=x=>{if(!x||x.mVide)return '';const f=(x.fem||'').trim(),p=race
 const EDIT_DLG=new Set(['elEdit','pfEd','ppEl','se','ce']);
 const SAVE_ACTS=new Set(['rfSave','rfPorSave','rfHumSave','elSave','pfSave','ppElSave','seSave','creSave','pSave']);
 const editorOpen=()=>!!((S.rfEd&&S.rf)||(S.rfPor&&S.rf)||(S.dlg&&EDIT_DLG.has(S.dlg.kind)));
-function editOff(){S.edit=false;S.rfEd=false;S.rfBlk=null;S.rfPor=null;S.edDirty=false;S.edQuit=false;if(S.dlg&&EDIT_DLG.has(S.dlg.kind))S.dlg=null;if(S.view==='params')S.view='home';S._force=true;render();}
-function editToggle(){if(!isTech()||S.visit)return; /* UX3 : mode édition = MJ et gestion */if(!S.edit){S.edit=true;S.edDirty=false;S._force=true;render();return;}
-  if(editorOpen()&&S.edDirty){S.edQuit=true;S._force=true;render();return;}editOff();}
+function editOff(){S.edit=false;S.rfEd=false;S.rfBlk=null;S.rfPor=null;S.edDirty=false;S.edQuit=false;if(S.dlg&&EDIT_DLG.has(S.dlg.kind))S.dlg=null;S._force=true;render();}
+function editToggle(){} /* Passe UX (Z1-4) : mode édition supprimé */
 /* Quitter l'éditeur de race (Terminer, ‹ Races, retour, onglet, lien) avec des changements non enregistrés : même question */
 const RF_LEAVE=new Set(['rfEdOff','rfBack','tab','navBack','lnk','rfOpen','rfHum','rfNew']);
 function rfLeaveAsk(a,d,ev){if(!((S.rfEd||S.rfPor)&&S.rf&&S.edDirty&&(RF_LEAVE.has(a)||(a==='rfEdBlk'&&S.rfPor))))return false;if(ev)ev.preventDefault();S.edQuit={a,d:{...d}};S._force=true;render();return true;}
@@ -298,6 +300,10 @@ function lnkAct(a,d){
   if(a==='rfEdOn'){if(!canRaceFull(S.rf&&S.rf.id))return true;S.rfBlk=null;S.rfPor=null;S.rfEd=true;S.edDirty=false;S._force=true;render();window.scrollTo(0,0);return true;}
   if(a==='rfEdOff'){rfDiscard();S._force=true;render();return true;}
   if(a==='consOpen'){const M=d.k==='cap'?S.capacites:S.pouvoirs;if(!M||!M[d.id])return true;const t=d.k==='cap'?'cap':'pw';if(!navGo({t,id:d.id})){S.nav.push(navSnap());S.dlg=null;S.uni='pouvoirs';S.fi=t+':'+d.id;window.scrollTo(0,0);}S._force=true;render();return true;} /* lot 2 bis ; UX2 : page */
+  if(a==='pwPgDel'||a==='pwPgDelNo'||a==='pwPgDelOk'){const m=/^(pw|cap):(.+)$/.exec(S.fi||'');if(!m||!canElEd(m[1],m[2])||!isUser())return true;const k=m[1],id=m[2];
+    if(a==='pwPgDel')S.pwDelAsk=k+':'+id;else if(a==='pwPgDelNo')S.pwDelAsk=null;
+    else{S.pwDelAsk=null;if(elUses(k,id).length||(k==='pw'&&pwCharsUsing(id).length))return true;const M={...elMap(k)};delete M[id];elSaveMap(k,M);rebuildRaces();S.fi=null;setTimeout(()=>toast(k==='pw'?'Pouvoir supprimé':'Capacité supprimée'),0);}
+    S._force=true;render();return true;} /* passe UX (Z1-2) */
   if(a==='pwPgEd'){const m=/^(pw|cap):(.+)$/.exec(S.fi||'');if(!m||!canElEd(m[1],m[2]))return true;S.dlg=elDraft(m[1],m[2]);S.edDirty=false;S._force=true;render();return true;}
   if(a==='consEdit'){const g=S.dlg;if(!g||g.kind!=='cons'||!canElEd(g.t,g.id))return true;const back={...g};S.dlg=elDraft(g.t,g.id);S.dlg.back=back;S.edDirty=false;S._force=true;render();return true;}
   if(a==='secJump'){const el=document.getElementById('seck-'+d.k);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return true;}

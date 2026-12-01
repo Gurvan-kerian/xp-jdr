@@ -187,7 +187,9 @@ function chMonth(){const now=chNow();if(!S.chM){const b=now||chLast()&&chLast().
 
 /* ---------- Fiche Événement ---------- */
 function chEvView(f){const ed=chCanEv(),comp=[];
-  let h=`<div class="ux2top">${crumb(CR_UNI,['Chronique','data-act="chBack"'],[esc(f.nom)])}<span class="ux2sp"></span>${ed?`<button type="button" class="ibtn" data-act="chEvEd" aria-label="Modifier l'événement">${ICON.crayon}</button>`:''}</div>`;
+  /* Passe UX (A1, A5, Z1-2) : nom non répété dans le fil d'Ariane ; corbeille dans l'en-tête (confirmation en ligne) */
+  let h=`<div class="ux2top">${crumb(CR_UNI,['Chronique','data-act="chBack"'])}<span class="ux2sp"></span>${ed?`<button type="button" class="ibtn" data-act="chEvEd" aria-label="Modifier l'événement">${ICON.crayon}</button>`:''}${ed&&isUser()?`<button type="button" class="ibtn del" data-act="chDelAsk" aria-label="Supprimer l'événement">${ICON.corbeille}</button>`:''}</div>`;
+  if(ed&&S.chDelAsk===f.id)h+=`<div class="delconf"><div><b>Supprimer « ${esc(f.nom)} » ?</b> Les liens vers cet événement deviendront du texte simple et les sessions rattachées perdront leur lien.</div><div class="acts"><button class="btn" data-act="chDelNo">Annuler</button><button class="btn danger" data-act="chDelOk">Confirmer</button></div></div>`;
   const P=(f.pj||[]).map(id=>S.chars[id]).filter(c=>c&&vis(c));
   const im=illOf('fiche',f.id);
   h+=`<div class="card fihead chhead">${im?`<div class="chimg"><button type="button" class="fithumb" data-act="fiImg" data-id="${esc(illId('fiche',f.id))}" aria-label="Agrandir l'image de ${esc(f.nom)}"><img src="${im}" alt=""></button></div>`:''}<div class="chhm"><span class="chpil ${chCl(f)}">${esc(chNumOf(f)||'')}</span><span class="muted small">${esc(f.type||'Événement')}</span></div><h2 class="finm">${esc(f.nom)}</h2>
@@ -205,7 +207,8 @@ function chEvView(f){const ed=chCanEv(),comp=[];
   return h+fiComp(comp);}
 const chSessOf=id=>S.events.filter(e=>e.session&&e.evt===id);
 function chAgView(f){const p=S.players[f.par];
-  let h=`<div class="ux2top">${crumb(CR_UNI,['Chronique','data-act="chBack"'],[esc(f.nom)])}<span class="ux2sp"></span>${chCanAg(f)?`<button type="button" class="ibtn" data-act="chAgEd" aria-label="Modifier le rendez-vous">${ICON.crayon}</button>`:''}</div>`;
+  let h=`<div class="ux2top">${crumb(CR_UNI,['Chronique','data-act="chBack"'])}<span class="ux2sp"></span>${chCanAg(f)?`<button type="button" class="ibtn" data-act="chAgEd" aria-label="Modifier le rendez-vous">${ICON.crayon}</button><button type="button" class="ibtn del" data-act="chDelAsk" aria-label="Supprimer le rendez-vous">${ICON.corbeille}</button>`:''}</div>`;
+  if(chCanAg(f)&&S.chDelAsk===f.id)h+=`<div class="delconf"><div><b>Supprimer « ${esc(f.nom)} » ?</b> Le rendez-vous sera retiré de l'agenda.</div><div class="acts"><button class="btn" data-act="chDelNo">Annuler</button><button class="btn danger" data-act="chDelOk">Confirmer</button></div></div>`;
   h+=`<div class="card fihead chhead"><div class="chhm"><span class="chpil ag"></span><span class="muted small">Rendez-vous</span></div><h2 class="finm">${esc(f.nom)}</h2><div class="small">${esc(chRangeTxt(f.debut,f.duree))}</div>${p?`<div class="muted small" style="margin-top:4px">Ajouté par ${esc(p.nom)}</div>`:''}
     ${(f.desc||'').trim()?`<div style="margin-top:8px">${fiRich(f.desc)}</div>`:''}
 </div>`;
@@ -302,7 +305,7 @@ function chSheet(g){
       ${f?`<div class="field"><label>Image</label>${illEdit('fiche',f.id,f.nom)}</div>`:''}
       ${chErr(g)}
       <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="chEvSave">${f?'Enregistrer':'Créer'}</button></div>
-      ${f?`<div class="fidel">${g.confirm?`<div class="muted small">Supprimer définitivement « ${esc(f.nom)} » ? Les liens vers cet événement deviendront du texte simple et les sessions rattachées perdront leur lien.</div><div class="actions"><button class="btn ghost" data-act="chSet" data-k="confirm" data-v="">Garder</button><button class="btn" style="color:var(--bad)" data-act="chEvDelOk">Supprimer</button></div>`:`<button class="btn ghost" style="color:var(--bad)" data-act="chSet" data-k="confirm" data-v="1">Supprimer l'événement</button>`}</div>`:''}`);}
+      `);}
   if(g.kind==='chTxt'){const f=S.fiches[g.fid];if(!f||!chCanEv()||(g.b==='notes'&&!isGest()))return null;const tt=g.b==='notes'?'Notes MJ':'Résumé';
     return fiShell(g,'Modifier : '+tt,`<div><h2>Modifier : ${tt}</h2><div class="muted small">${esc(chEvLab(f))}</div></div>
       <div class="fiedw"><div id="fiEd" class="fied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${tt}" spellcheck="true">${fiEdHtml(g.txt)}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div>
@@ -318,7 +321,7 @@ function chSheet(g){
       <div class="muted small">Visible par toute la table. Modifiable par ${f&&f.par!==ME?'son auteur':'toi'} et le MJ.</div>
       ${chErr(g)}
       <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="chAgSave">${f?'Enregistrer':'Ajouter'}</button></div>
-      ${f?`<div class="fidel">${g.confirm?`<div class="actions"><button class="btn ghost" data-act="chSet" data-k="confirm" data-v="">Garder</button><button class="btn" style="color:var(--bad)" data-act="chAgDelOk">Supprimer</button></div>`:`<button class="btn ghost" style="color:var(--bad)" data-act="chSet" data-k="confirm" data-v="1">Supprimer de l'agenda</button>`}</div>`:''}`);}
+      `);}
   if(g.kind==='chNow'){if(!canEdit())return null;const last=chLastEnd();
     return fiShell(g,'Date actuelle du jeu',`<h2>Date actuelle du jeu</h2>
       ${chDateFields(g,'d','Date','Jour, mois et année')}
@@ -339,7 +342,7 @@ function chSheet(g){
       ${chEdField(g,'Description <span class="muted">— facultative</span>')}
       ${chErr(g)}
       <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="chFeSave">Enregistrer</button></div>
-      ${f?`<div class="fidel">${g.confirm?`<div class="actions"><button class="btn ghost" data-act="chSet" data-k="confirm" data-v="">Garder</button><button class="btn" style="color:var(--bad)" data-act="chFeDelOk">Supprimer</button></div>`:`<button class="btn ghost" style="color:var(--bad)" data-act="chSet" data-k="confirm" data-v="1">Supprimer la fête</button>`}</div>`:''}`);}
+      ${f?`<div class="fidel">${g.confirm?`<div class="actions"><button class="btn ghost" data-act="chSet" data-k="confirm" data-v="">Annuler</button><button class="btn" style="color:var(--bad)" data-act="chFeDelOk">Confirmer</button></div>`:`<button class="btn ghost" style="color:var(--bad)" data-act="chSet" data-k="confirm" data-v="1">Supprimer la fête</button>`}</div>`:''}`);}
   if(g.kind==='chNa'){const c=S.chars[g.cid];if(!c||!canEditC(c))return null;const pnj=c.type==='PNJ',lib=pnj&&g.lib;
     return fiShell(g,'Âge de '+(c.court||c.nom),`<h2>Âge · ${esc(c.court||c.nom)}</h2>
       ${pnj?chSeg('lib',lib?'1':'',[['','Date de naissance'],['1','Âge libre']],'Saisie'):''}
@@ -406,6 +409,10 @@ function chAct(a,d){
     if(g.sess&&canEdit()){saveEvents(S.events.map(e=>e.id===g.sess?{...e,evt:f.id}:e));}
     if(!g.id&&!g.stay){S.fi=f.id;S.uni='evenement';S.view='univers';window.scrollTo(0,0);} /* créé depuis le journal d'XP : on y reste */
     render();setTimeout(()=>toast(g.id?'Événement enregistré':'Événement créé'),0);return true;}
+  if(a==='chDelAsk'||a==='chDelNo'||a==='chDelOk'){const x=S.fiches[S.fi];if(!x)return true;const ok=x.genre==='agenda'?chCanAg(x):chCanEv()&&isUser();if(!ok)return true; /* passe UX (Z1-2) */
+    if(a==='chDelAsk')S.chDelAsk=x.id;else if(a==='chDelNo')S.chDelAsk=null;
+    else{S.chDelAsk=null;S.fi=null;S.uni='chron';fiRemove(x.id);setTimeout(()=>toast(x.genre==='agenda'?'Rendez-vous supprimé':'Événement supprimé'),0);}
+    render();return true;}
   if(a==='chEvDelOk'){if(!g||g.kind!=='chEv'||!chCanEv())return true;const x=S.fiches[g.id];S.dlg=null;if(x){S.fi=null;S.uni='chron';fiRemove(x.id);}render();setTimeout(()=>toast('Événement supprimé'),0);return true;}
   if(a==='chTxt'){const f=S.fiches[S.fi];if(!f||!chCanEv()||(d.b==='notes'&&!isGest()))return true;fiOpenDlg({kind:'chTxt',fid:f.id,b:d.b==='notes'?'notes':'desc',txt:d.b==='notes'?(f.notes||''):(f.desc||'')});render();return true;}
   if(a==='chTxtSave'){if(!g||g.kind!=='chTxt')return true;const x=S.fiches[g.fid];if(!x||!chCanEv()||(g.b==='notes'&&!isGest()))return true;const ed=document.getElementById('fiEd'),txt=ed?fiSer(ed):(g.txt||'');

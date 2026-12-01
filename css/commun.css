@@ -1280,3 +1280,43 @@ button.rv3b:hover{background:var(--surface2)}
 .cwsofl{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
 .cwsofr{display:flex;gap:6px}.cwsofr select{flex:0 0 42%;min-width:0}.cwsofr input{flex:1;min-width:0}
 .lg7{margin:2px 0 6px;line-height:1.7}
+/* ===== Passe UX — lot A (01/12/2026) : socle ===== */
+/* Z1-1 : ✕ ajouté aux fenêtres qui n'en avaient pas */
+.sheet .in{position:relative}
+.shx{position:absolute;top:-4px;right:-4px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;z-index:2}
+.shx:hover,.shx:focus-visible{background:var(--surface2);color:var(--ink)}
+.sheet.hasx .in>h2:first-of-type,.sheet.hasx .in>div:first-of-type>h2,.sheet.hasx .in>.blkhd{padding-right:34px}
+/* Z1-5 : chevron au bord droit (⌄ replié / ⌃ ouvert), crayon juste à gauche */
+.rbchev{flex:none;width:28px;height:36px;border:0;background:none;color:var(--brass-lo);font-size:18px;line-height:1;cursor:pointer;padding:0}
+.rbh{padding-right:6px}
+/* Z1-6 : titres de blocs en petites capitales (sauf « Dans le jeu » et « Prochaine partie » de l'accueil) */
+.rbt .t,.fimg,.blkhd h3,.hlab{text-transform:none;font-variant-caps:small-caps;letter-spacing:.04em}
+.rbt .t{font-size:15px}
+.hmt .hlab{text-transform:uppercase;font-variant-caps:normal}
+/* D1 : confirmation en ligne de la fermeture d'une jauge */
+.jgdc{margin:6px 0 0;width:100%}
+.btn.sm{min-height:32px;padding:4px 12px;font-size:13px}
+/* C1 : barre de liste commune (recherche · Filtres ▾ · Tri ▾) */
+.lbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;position:relative}
+.lbar input[type=search]{flex:1 1 180px;min-width:0;height:38px;border-radius:19px}
+.lbar .lbflt{position:static}
+.lbar .lbflt[open]>summary{border-color:var(--accent)}
+.lbar .lbflt>summary.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.lbpan{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:15;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lbso{position:relative;padding:0 12px;cursor:pointer}
+.lbso span{color:var(--ink)}
+.lbso select{position:absolute;inset:0;opacity:0;cursor:pointer;max-width:none;width:100%}
+/* A1-A3 : en-tête PJ compact */
+.shtop.ux2top{flex-wrap:nowrap}
+.shid .shname{align-items:center;gap:8px;font-size:22px}
+.shid .shname>span{flex:0 1 auto}
+.shname .shxp{flex-direction:row;align-items:baseline;gap:3px;padding:3px 9px;border-radius:14px;margin-left:auto}
+.shname .shxp b{font-size:17px}
+.shname .shxp .pill{margin:0 0 0 4px}
+@media (max-width:599px){.shid .shmed{width:40px;height:40px}.shid .shname{font-size:20px}}
+/* A4 : en-tête de race */
+.rtop.ux2top .btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
+/* Z5-6 : textes ton sur ton rendus lisibles (contraste ≥ 4,5:1 dans les deux thèmes) */
+.seg button[aria-pressed="true"]{color:var(--accent-fg,#fff)}
+:root[data-theme="dark"] .bdg{color:#2a0d0b}
+:root[data-theme="dark"] .chnum,:root[data-theme="dark"] .qbtn,:root[data-theme="dark"] .ux2prep,:root[data-theme="dark"] .gaadd{color:var(--brass)}

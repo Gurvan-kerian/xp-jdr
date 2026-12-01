@@ -123,7 +123,7 @@ const DBG=process.env.DBG;
         await page.evaluate(()=>{S.view='sheet';S.sel='kerian';S.shTab='situ';render();});t=await txt(page);if(DBG)console.log(t);
         ok(/Résidence et lieux/i.test(t)&&/Paris/.test(t)&&/· résidence/.test(t),'Situation de Kerian : Résidence et lieux (Paris, résidence)');
         await page.evaluate(()=>{S.view='univers';S.uni='objet';S.fi=null;render();});t=await txt(page);
-        ok(/Collection privée/.test(t)&&/Uniques/.test(t),'liste des objets : collections, filtre Uniques');
+        ok(/Collection privée/.test(t)&&await page.evaluate(()=>!!document.querySelector('.lbar [data-act=fi6Uq]')),'liste des objets : collections, filtre Uniques (dans « Filtres ▾ »)');
         await page.evaluate(()=>{S.fi='compas';render();});t=await txt(page);
         ok(/Effet/i.test(t)&&/Caractéristiques/i.test(t)&&/Détenteur et emplacement/i.test(t)&&/Fait partie de/i.test(t)&&/Unique/i.test(t),'fiche Objet : Effet, Caractéristiques, Détenteur et emplacement, collection, Unique');
         ok(errs.length===0,'aucune erreur JavaScript'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}

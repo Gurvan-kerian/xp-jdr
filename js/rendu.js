@@ -84,7 +84,7 @@ function viewTodo(){if(!isUser())return `<h2>À traiter</h2><div class="card emp
   if(R.length>1)h+=`<div class="chips atchips">${[['','Tout · '+A.length],...R.map(([k,l])=>[k,l+' · '+A.filter(x=>x.rub===k).length])].map(([k,l])=>`<button type="button" class="chip" data-act="atF" data-v="${k}" aria-pressed="${f===k}">${esc(l)}</button>`).join('')}</div>`;
   if(!A.length)h+=`<div class="card empty">Rien à traiter pour l'instant.</div>`;
   for(const [k,l] of AT_RUB){if(f&&f!==k)continue;const L=A.filter(x=>x.rub===k);if(!L.length)continue;
-    const who=k==='rev'||k==='perso'?'MJ':k==='sess'?'toute la table':'selon l\'élément';
+    const who=k==='rev'||k==='perso'?'MJ':k==='sess'?'toute la table':''; /* passe UX (Z5-6) : pastille « selon l'élément » retirée */
     let body;
     if(k==='rev')body=`<div class="atrow"><span class="cmain"><b>${L[0].lot} élément${L[0].lot>1?'s':''} en attente</b><small>Invisibles des joueurs jusqu'à la validation · une seule notification</small></span></div><div class="actions"><button type="button" class="btn pri" data-act="lotOpen">Valider le lot</button><button type="button" class="btn ghost" data-act="atSec">Ouvrir les secrets</button></div>`;
     else if(k==='sig'){const T=isTech(),sf=S.sigF=S.sigF||{st:'',t:'',res:false},Lf=L.filter(x=>(!sf.st||x.sg.statut===sf.st)&&(!sf.t||x.sg.obj.t===sf.t));
@@ -93,7 +93,7 @@ function viewTodo(){if(!isUser())return `<h2>À traiter</h2><div class="card emp
       if(T&&typeof sigForm==='function')body+=sigForm();
       const res=sigStored().filter(s=>s.ok&&atSigSee(s));if(T&&res.length)body+=`<details class="atres"><summary class="muted small">Résolus · ${res.length}</summary>${res.map(s=>`<div class="atsig"><div class="atrow"><span class="cmain"><b>${esc((SIG_OBJ[s.obj.t]||'')+' · '+sigObjName(s.obj)+' › '+s.champ)}</b><small>résolu le ${fmtDate(s.okDate||'')}</small></span></div><button class="btn ghost ui-xs" data-act="sigOk" data-id="${esc(s.id)}">Rouvrir</button></div>`).join('')}</details>`;}
     else body=L.filter(x=>!x.r6).map(atRowH).join('')+(k==='sess'&&L.some(x=>x.r6)&&typeof fi6RattView==='function'?fi6RattView():'');
-    h+=`<section class="card atsec"><div class="blkhd"><h3>${esc(l)}</h3><span class="tag2">${esc(who)}</span>${k==='sig'?`<span class="muted small">${L.length} ouvert${L.length>1?'s':''}</span>`:''}</div>${body}</section>`;}
+    h+=`<section class="card atsec"><div class="blkhd"><h3>${esc(l)}</h3>${who?`<span class="tag2">${esc(who)}</span>`:''}${k==='sig'?`<span class="muted small">${L.length} ouvert${L.length>1?'s':''}</span>`:''}</div>${body}</section>`;}
   return h;}
 function homeAct(a,d){
   if(a==='hmGo'){if(d.k==='fief'){S.fiTab='gest';if(navGo({t:'fiche',id:d.id}))render();return true;}
@@ -154,9 +154,14 @@ let SH_PREV=null;
 function renderSheet(){const root=document.getElementById('sheetRoot'),sh0=root&&root.querySelector('.sheet');
   if(sh0&&SH_PREV)SH_PREV._st=sh0.scrollTop;const ed0=sh0?sh0.querySelectorAll('.fxed,.elvar.ed').length:0,same=S.dlg&&S.dlg===SH_PREV;
   renderSheet0();const sh=root&&root.querySelector('.sheet');
+  if(sh)shCloseX(root,sh);
   if(sh&&S.dlg){const st=S.dlg._st;if(st)sh.scrollTop=st;
     const eds=sh.querySelectorAll('.fxed,.elvar.ed');if(same&&eds.length>ed0)inView(sh,eds[eds.length-1]);}
   SH_PREV=S.dlg||null;uiAfter();}
+/* Passe UX (Z1-1, 01/12/2026) : toute fenêtre porte un ✕ en haut à droite (sauf menu « Plus » et confirmations) */
+function shCloseX(root,sh){if(sh.classList.contains('pmenu')||sh.getAttribute('role')==='alertdialog')return;const inn=sh.querySelector('.in');if(!inn)return;
+  if(sh.querySelector('button.x,button.shx,[aria-label="Fermer"]'))return;const bg=root.querySelector('.sheet-bg'),act=(bg&&bg.dataset.act)||'closeSheet';
+  const b=document.createElement('button');b.type='button';b.className='shx';b.dataset.act=act;b.setAttribute('aria-label','Fermer');b.textContent='✕';inn.prepend(b);sh.classList.add('hasx');}
 function inView(sh,e){const r=e.getBoundingClientRect(),R=sh.getBoundingClientRect();if(r.top<R.top||r.bottom>R.bottom)sh.scrollTop+=Math.min(r.top-R.top-12,r.bottom-R.bottom+12);}
 function uiAfter(){if(!S._errScroll)return;S._errScroll=false;const sh=document.querySelector('#sheetRoot .sheet');
   const e=(sh&&sh.querySelector('[role=alert]'))||document.querySelector('#app [role=alert]');if(!e)return;if(sh&&sh.contains(e))inView(sh,e);else e.scrollIntoView({block:'center'});}
@@ -260,7 +265,7 @@ function renderSheet0(){
       root.innerHTML=`<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="alertdialog" aria-modal="true" aria-label="Confirmer l'achat"><div class="in"><div><h2>Acheter ${esc(lab)} ?</h2><div class="muted small">${esc(c.court)}</div></div>${field}${g.gain?`<div class="xpbox">Gain en jeu : le niveau monte sans dépense d'XP.</div><div class="field"><label for="gm">Motif (facultatif)</label><input id="gm" type="text" data-gm="1" value="${esc(g.motif||'')}" placeholder="ex. Bénédiction de la Dame du lac"></div><div class="field"><label for="sxs">Session (obligatoire)</label><select id="sxs" data-sxs="1">${sessOptions(g.sess)}</select></div><div class="actions"><button class="btn" data-act="gainOff">Retour</button><button class="btn pri" data-act="gainOk"${(named&&!(g.nom||'').trim())||!g.sess?' disabled':''}>Valider le gain</button></div>`:`<div class="calc"><span>Coût</span><b>${k} XP</b><span>Disponible</span><b>${dispo} XP</b><span>Après achat</span><b>${dispo-k} XP</b></div>${ensOk?ensSeg(g.ens||0,'bEns'):''}<div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="dlgOk"${(named&&!(g.nom||'').trim())||k>dispo?' disabled':''}>Acheter</button></div><div class="actions" style="margin-top:4px"><button class="btn ghost" data-act="gainOn">Gain en jeu (0 XP)</button></div>`}</div></div>`;
       return;}
     else{const e=S.events.find(x=>x.id===g.id);if(!e){S.dlg=null;root.innerHTML='';return;}titre='Supprimer « '+e.titre+' » ?';txt="Ce gain d'XP est retiré pour tous les personnages concernés.";}
-    root.innerHTML=`<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="alertdialog" aria-modal="true" aria-label="Confirmation"><div class="in"><h2>${esc(titre)}</h2><div class="muted">${esc(txt)}</div><div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn" style="background:var(--bad);border-color:var(--bad);color:#fff" data-act="dlgOk">Supprimer définitivement</button></div></div></div>`;
+    root.innerHTML=`<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="alertdialog" aria-modal="true" aria-label="Confirmation"><div class="in"><h2>${esc(titre)}</h2><div class="muted">${esc(txt)}</div><div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn" style="background:var(--bad);border-color:var(--bad);color:#fff" data-act="dlgOk">Confirmer</button></div></div></div>`;
     return;
   }
   if(S.asheet){
@@ -299,6 +304,8 @@ function renderSheet0(){
   root.innerHTML=`<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(r.nom)}"><div class="in"><div><h2>${esc(r.nom)}</h2><div class="muted small">${esc(c.court)}</div></div>${body}${fix}<div class="actions"><button class="btn" data-act="closeSheet">Fermer</button></div></div></div>`;
 }
 /* UX1 (28/11/2026) : menu « Plus » — identité, Joueurs, Règles, Paramètres (mode édition), Voir comme un joueur, thème, notifications, déconnexion */
+/* Passe UX (Z1-4 b) : une icône sur chaque entrée du menu « Plus » */
+const PM_IC={cloche:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',sortie:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>'};
 function plusMenu(){const me=ME&&S.players[ME],dark=(document.documentElement.getAttribute('data-theme')||((window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'))==='dark';
   const sw=on=>`<span class="pmsw${on?' on':''}" aria-hidden="true"><i></i></span>`;
   const row=(act,ic,lab,extra,attrs)=>`<button type="button" class="pmrow" data-act="${act}"${attrs||''}>${ic||''}<span class="pml">${lab}</span>${extra||''}</button>`;
@@ -307,12 +314,12 @@ function plusMenu(){const me=ME&&S.players[ME],dark=(document.documentElement.ge
   let h=`<div class="pmid">${me?`<span class="mepast big">${esc((me.nom||'?').charAt(0).toUpperCase())}</span><span class="pml"><b>${esc(me.nom)}</b><span class="muted small">${role}${S.visit?' · lecture seule':''}</span></span>`:'<span class="pml">Personne</span>'}<button type="button" class="lnk" data-act="meOpen">Changer</button></div>`;
   h+=row('tab',ICON.groupe,'Joueurs','',` data-v="players"${S.view==='players'?' aria-current="page"':''}`);
   h+=row('tab',ICON.de,'Règles','',` data-v="rules"${S.view==='rules'?' aria-current="page"':''}`);
-  if(isTech())h+=canEdit()?row('tab',ICON.baguette,'Paramètres','',` data-v="params"${S.view==='params'?' aria-current="page"':''}`):`<div class="pmrow dis" aria-disabled="true">${ICON.baguette}<span class="pml">Paramètres</span><span class="muted small">mode édition requis</span></div>`;
-  if(me&&isMJ(me)&&!S.visit)h+=S.asPlayer?row('asPlayerOff','','Revenir à ma vue (MJ)'):row('asPlayer','','Voir comme un joueur');
-  h+=`<hr class="pmhr">`+row('themeToggle','','Thème sombre',sw(dark));
-  if(pk)h+=row(S.pushSub?'pushOff':'pushOn','','Notifications',sw(!!S.pushSub));
-  else if(pushOK()&&typeof Notification!=='undefined'&&Notification.permission==='denied')h+=`<div class="pmrow dis"><span class="pml">Notifications</span><span class="muted small">bloquées dans le navigateur</span></div>`;
-  h+=row('logout','','Se déconnecter','',' style="color:var(--bad)"');
+  if(canEdit())h+=row('tab',ICON.baguette,'Paramètres','',` data-v="params"${S.view==='params'?' aria-current="page"':''}`); /* Passe UX (Z1-4) : MJ et gestion, sans mode édition */
+  if(me&&isMJ(me)&&!S.visit)h+=S.asPlayer?row('asPlayerOff',EYE_C,'Revenir à ma vue (MJ)'):row('asPlayer',EYE_O,'Voir comme un joueur');
+  h+=`<hr class="pmhr">`+row('themeToggle',ICON.lune,'Thème sombre',sw(dark));
+  if(pk)h+=row(S.pushSub?'pushOff':'pushOn',PM_IC.cloche,'Notifications',sw(!!S.pushSub));
+  else if(pushOK()&&typeof Notification!=='undefined'&&Notification.permission==='denied')h+=`<div class="pmrow dis">${PM_IC.cloche}<span class="pml">Notifications</span><span class="muted small">bloquées dans le navigateur</span></div>`;
+  h+=row('logout',PM_IC.sortie,'Se déconnecter','',' style="color:var(--bad)"');
   return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet pmenu" role="dialog" aria-modal="true" aria-label="Plus"><div class="in">${h}</div></div>`;}
 /* Lot 5 bis (29/11/2026) : mode édition = clé à molette (le crayon veut toujours dire « modifier ceci ») */
 const ED_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
@@ -327,8 +334,9 @@ function render(){
   if(S.gate)return;
   if(typeof CA_BUSY!=='undefined'&&CA_BUSY&&Date.now()-CA_G.t0<4000){CA_PEND=true;return;} /* lot Cartes : pas de redessin pendant un geste sur la carte */
   if(S.caFull&&!(S.view==='univers'&&S.fi&&S.fiches[S.fi]&&S.fiches[S.fi].genre==='carte')){S.caFull=false;document.body.classList.remove('cafull');} /* écran du code : rien ne doit le remplacer */
-  const cur=k=>S.view===k||(k==='team'&&(S.view==='sheet'||S.view==='crea'));
-  if(S.edit&&(!isTech()||S.visit)){S.edit=false;S.rfEd=false;S.edQuit=false;}
+  /* Passe UX (B1) : page d'un PNJ (hors féal) → « Univers » allumé ; PJ et féal → « Personnages » */
+  const pnjPg=S.view==='sheet'&&S.sel&&S.chars[S.sel]&&S.chars[S.sel].type==='PNJ'&&!isFeal(S.chars[S.sel]);
+  const cur=k=>(S.view===k&&!(k==='sheet'))||(k==='team'&&((S.view==='sheet'&&!pnjPg)||S.view==='crea'))||(k==='univers'&&pnjPg);
   if(S.view==='params'&&!canEdit())S.view='home'; /* lot 4 bis : Paramètres seulement en mode édition */
   const tabs=[['home','Accueil'],['univers','Univers'],['team','Personnages'],['gains','XP'],['planning','Planning']]; /* UX1 : même structure partout */
   const nb=unseenProps(),ns=propBadge(),bdg=k=>k==='planning'&&nb?`<span class="bdg" aria-label="${nb} date${nb>1?'s':''} proposée${nb>1?'s':''} sans réponse">${nb}</span>`:k==='univers'&&ns?`<span class="bdg" aria-label="${ns} proposition${ns>1?'s':''} de découverte en attente">${ns}</span>`:'';
@@ -338,12 +346,11 @@ function render(){
   document.getElementById('bnav').innerHTML=bn.map(([k,l,ic])=>`<button data-act="tab" data-v="${k}" aria-current="${cur(k)}" style="position:relative">${ICON[ic]||ICON.livre}<span>${l}</span>${bdg(k)}</button>`).join('')+
     `<button data-act="menu" aria-current="${inMenu}" aria-label="Plus : Joueurs, Règles, Paramètres, thème, identité" aria-haspopup="dialog">${ICON.menu}<span>Plus</span></button>`;
   {const h1a=document.querySelector('.brand h1 a');if(h1a&&h1a.textContent!=='La belle appli')h1a.textContent='La belle appli';}
-  document.body.classList.toggle('edmode',canEdit());
+  document.body.classList.remove('edmode');
   document.body.classList.toggle('home',S.view==='home');document.body.classList.toggle('crea',S.view==='crea'); /* lot C : assistant en plein écran */
-  {const mb=document.getElementById('meBtn');if(mb&&mb.parentNode){let eb=document.getElementById('edBtn');const show=isTech()&&!S.visit;
+  {const mb=document.getElementById('meBtn');if(mb&&mb.parentNode){let eb=document.getElementById('edBtn');
     {let sb=document.getElementById('srBtn');if(!sb){sb=document.createElement('button');sb.type='button';sb.id='srBtn';sb.className='edbtn srbtn';sb.dataset.act='srOpen';sb.setAttribute('aria-label','Rechercher (Ctrl + K)');sb.title='Rechercher (Ctrl + K)';sb.innerHTML=SR_IC;mb.parentNode.insertBefore(sb,mb);}sb.classList.toggle('on',S.view==='srch');sb.hidden=!!S.gate;} /* recherche globale */
-    if(!eb&&show){eb=document.createElement('button');eb.type='button';eb.id='edBtn';eb.className='edbtn';eb.dataset.act='editToggle';mb.parentNode.insertBefore(eb,mb);}
-    if(eb){eb.hidden=!show;const on=!!S.edit;eb.classList.toggle('on',on);eb.setAttribute('aria-pressed',String(on));const lab=on?'Quitter le mode édition (gestion)':'Passer en mode édition (gestion)';eb.setAttribute('aria-label',lab);eb.title=lab;if(eb.dataset.ic!=='cle'){eb.innerHTML=ED_IC;eb.dataset.ic='cle';}}}}
+    if(eb)eb.remove(); /* Passe UX (Z1-4) : plus de bouton de mode édition */}}
   {const mb=document.getElementById('meBtn');if(mb){const me=ME&&S.players[ME];const html=me?`<span class="mepast">${esc((me.nom||'?').trim().charAt(0).toUpperCase())}</span>`:`${ICON.perso}`;if(mb.innerHTML!==html)mb.innerHTML=html;mb.dataset.act='menu';mb.setAttribute('aria-label',me?me.nom+' — menu Plus':'Choisir qui tu es');}}
   const ae=document.activeElement;
   if(ae&&ae.closest&&ae.closest('#app')&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)&&!S._force){S.dirty=true;renderSheet();return;}

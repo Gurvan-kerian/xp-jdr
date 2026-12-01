@@ -112,7 +112,7 @@ const DBG=process.env.DBG;
     {const {page,errs,ctx}=await open(browser,base,db,'lorenzo');
       await page.evaluate(()=>{S.view='univers';S.uni='pnj';render();});await wait(page);let t=await txt(page);
       ok(/Armand/.test(t)&&/préparé/.test(t),'gestion : PNJ préparé listé avec « préparé »');
-      ok(!(await page.$('[data-act="pnNew"]')),'hors mode édition : pas de « + Nouveau PNJ »');
+      ok(!!(await page.$('[data-act="pnNew"]')),'passe UX (C4) : « + Nouveau PNJ » sans mode édition');
       await page.evaluate(()=>{S.edit=true;render();});await click(page,'[data-act="pnNew"]');
       ok(/Préparé/.test(await sheet(page)),'mode édition : choix Préparé / Révélé');
       await fill(page,'nom','Le Corbeau');await click(page,'[data-act="pnCreate"]');await wait(page);

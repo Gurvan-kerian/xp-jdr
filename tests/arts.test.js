@@ -80,10 +80,10 @@ const SHOTS=process.env.SHOTS;
         await click(page,'[data-act="aoUnlock"][data-f="dru"]');await wait(page,400);
         ok(!!db.get('chars/sloan').arts&&db.get('chars/sloan').arts.dru.cur===0,'déblocage enregistré (rang 0)');
         /* UX3 : réglages de l'art sur sa fiche (mode édition) ; chiffres dans Paramètres › Coûts et gains d'XP */
-        await page.evaluate(()=>{S.edit=true;S.view='univers';S.uni='art';S.fi='dru';S._force=true;render();});t=await txt(page);
-        ok(/Compétence cachée/.test(t)&&/Prérequis/i.test(t)&&/Réglages de l'art/i.test(t),'réglages de l\'art sur sa fiche');
+        await page.evaluate(()=>{S.view='univers';S.uni='art';S.fi='dru';fiOpenDlg({kind:'aoReg',f:'dru'});S._force=true;render();});t=await page.evaluate(()=>document.getElementById('sheetRoot').innerText);
+        ok(/Compétence cachée/.test(t)&&/Prérequis/i.test(t)&&/Réglages de l'art/i.test(t),'réglages de l\'art dans leur fenêtre (passe UX)');
         await page.evaluate(()=>{S.aoPd.org='';aoParamAct('aoPSave',{});});await wait(page,300);ok(db.get('fiches/dru').org==='','réglage enregistré (organisation liée)');
-        await page.evaluate(()=>{S.aoPd=null;S._force=true;render();S.aoPd.org='org';aoParamAct('aoPSave',{});});await wait(page,300);
+        await page.evaluate(()=>{S.aoPd=null;fiOpenDlg({kind:'aoReg',f:'dru'});S._force=true;render();S.aoPd.org='org';aoParamAct('aoPSave',{});});await wait(page,300);
         t=await page.evaluate(()=>{S.view='params';S.ptab='couts';S.shFold={'pu-a':false};S._force=true;render();return document.getElementById('app').innerText;});
         ok(/coût d'un sort/i.test(t)&&/rang maximum/i.test(t)&&/sorts requis/i.test(t),'Paramètres › Coûts et gains d\'XP : arts obscurs');
         await page.evaluate(()=>{S.view='univers';S.uni='art';S.fi='dru';S._force=true;render();});

@@ -134,14 +134,13 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
       ok(/Population féerique/i.test(t),'fief : réglages descriptifs');
       t=await go(page,"S.view='rules';S.shFold={'rg-f':false}");
       ok(!/Réglages des fiefs/.test(t),'plus de réglages dans Règles › Gestion de fief');
-      t=await go(page,"S.view='univers';S.uni='art';S.fi='f-art'");
-      ok(/Réglages de l'art/i.test(t)&&/Prérequis/i.test(t),'réglages de l\'art sur sa fiche (mode édition)');
-      t=await go(page,"S.edit=false");
-      ok(!/Réglages de l'art/i.test(t),'réglages de l\'art masqués hors mode édition');
+      t=await go(page,"S.view='univers';S.uni='art';S.fi='f-art';fiOpenDlg({kind:'aoReg',f:'f-art'})");
+      ok(/Réglages de l'art/i.test(await E(page,()=>document.getElementById('sheetRoot').innerText))&&/Prérequis/i.test(t),'passe UX : réglages de l\'art dans leur fenêtre');
+      t=await go(page,"S.dlg=null");
+      ok(await E(page,()=>!document.querySelector('#app .aoreg')),'réglages de l\'art absents de la page');
       ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs[0]:''));await ctx.close();}
     {const {page,ctx}=await open(browser,base,db,'paul');
-      await E(page,()=>editToggle());
-      ok(await E(page,()=>S.edit===true),'gestion : mode édition accessible');
+      ok(await E(page,()=>canEdit()),'gestion : droits de structure sans mode édition (passe UX)');
       await ctx.close();}
 
     console.log('6. Joueurs');

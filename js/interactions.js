@@ -364,7 +364,9 @@ document.addEventListener('click',ev=>{
   else if(a==='asPlayerOff'){S.asPlayer=false;}
   else if(a==='partiToggle'){if(!isGest()||lastMJ(S.players[d.pid]))return; /* UX3 : MJ seulement */const p=clone(S.players[d.pid]);p.parti=!p.parti;savePlayer(p);return;}
   else if(a==='pDel'){if(!isGest())return;S.dlg={kind:'p',id:d.pid};}
-  else if(a==='cDel'){if(!isGest())return;S.dlg={kind:'c',id:d.id};}
+  else if(a==='cDel'){if(!cCanDel(S.chars[d.id]))return;S.cDelAsk=d.id;} /* passe UX (Z1-2, Z1-3) : confirmation en ligne sous l'en-tête */
+  else if(a==='cDelNo'){S.cDelAsk=null;}
+  else if(a==='cDelOk'){const c=S.chars[d.id];S.cDelAsk=null;if(!cCanDel(c))return;const pj=c.type==='PJ';removeChar(c.id);if(S.sel===c.id){S.sel=null;S.view='team';if(!pj)S.teamSel='pnj';}setTimeout(()=>toast(pj?'Personnage supprimé':'PNJ supprimé'),0);}
   else if(a==='logout'){try{localStorage.removeItem('xp.code');}catch(e){}location.reload();return;}
   else if(a==='dlgOk'){const g=S.dlg;S.dlg=null;
     if(g.kind==='a'){const c=S.chars[g.id],p=Math.floor(+g.pts);if(!(c&&p>=1&&p<=summary(c,S.events).dispo)){render();return;}

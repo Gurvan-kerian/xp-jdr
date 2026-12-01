@@ -67,8 +67,8 @@ function viewUniPw(){const k=S.pcat==='cap'?'cap':'pw',pw=k==='pw',E=canEdit(),M
   R.sort((a,b)=>so==='cat'&&pw?(['ordinaire','profond','legendaire'].indexOf(pwCatK(a.el))-['ordinaire','profond','legendaire'].indexOf(pwCatK(b.el)))||a.el.nom.localeCompare(b.el.nom,'fr'):a.el.nom.localeCompare(b.el.nom,'fr'));
   const sel=(key,lab,opts)=>`<label class="ux2dd"><span>${lab}</span><select class="ux2sel" data-pwf="${key}"><option value="">Tous</option>${opts.map(([v,l])=>`<option value="${esc(v)}"${F[key]===v?' selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
   const nf=['cat','nat','race','prep'].filter(x=>F[x]).length;
-  h+=`<div class="ux2tb"><input type="search" data-pq="${k}" value="${esc(qv)}" placeholder="Filtrer" aria-label="Filtrer"><label class="ux2dd"><span>Tri</span><select class="ux2sel" data-pwso="1"><option value="az"${so==='az'?' selected':''}>A-Z</option>${pw?`<option value="cat"${so==='cat'?' selected':''}>Catégorie</option>`:''}</select></label></div>
-    <details class="ux2flt"${nf?' open':''}><summary class="${nf?'on':''}">Filtres${nf?' · '+nf:''} ▾</summary><div class="ux2fltb">${pw?sel('cat','Catégorie',Object.entries(CAT_L))+sel('nat','Forme',Object.entries(NAT_L)):''}${sel('race','Race',raceOpts.map(n=>[n,n]))}${E?`<label class="chtyc"><input type="checkbox" data-pwf="prep"${F.prep?' checked':''}> Préparés seulement</label>`:''}</div></details>`;
+  h+=listBar(`<input type="search" data-pq="${k}" value="${esc(qv)}" placeholder="Filtrer" aria-label="Filtrer">`,`${pw?sel('cat','Catégorie',Object.entries(CAT_L))+sel('nat','Forme',Object.entries(NAT_L)):''}${sel('race','Race',raceOpts.map(n=>[n,n]))}${E?`<label class="chtyc"><input type="checkbox" data-pwf="prep"${F.prep?' checked':''}> Préparés seulement</label>`:''}`,nf,
+    `<label class="ux2dd lbso"><span>Tri ▾</span><select data-pwso="1" aria-label="Tri"><option value="az"${so==='az'?' selected':''}>A-Z</option>${pw?`<option value="cat"${so==='cat'?' selected':''}>Catégorie</option>`:''}</select></label>`,'pw-'+k); /* passe UX (C1) */
   const row=r=>{const el=r.el,meta=[];if(pw){meta.push(CAT_L[pwCatK(el)]);const n=pwNat(r.id);if(n)meta.push(NAT_L[n]);}else if(el.type)meta.push(TYPE_L[el.type]||el.type);
     if(r.races.length)meta.push(pwRaceSum(r.races));
     const prep=E&&!r.seen.length,fx=E?(el.fx||[]).length:0,warn=[];
@@ -77,7 +77,10 @@ function viewUniPw(){const k=S.pcat==='cap'?'cap':'pw',pw=k==='pw',E=canEdit(),M
   return h+`<div class="card ux2lst">${R.map(row).join('')||`<div class="muted small">${q||nf?'Aucun résultat.':pw?'Aucun pouvoir connu pour l\'instant.':'Aucune capacité connue pour l\'instant.'}</div>`}</div>`;}
 /* Page d'un pouvoir ou d'une capacité (S.uni='pouvoirs', S.fi='pw:<id>' ou 'cap:<id>') */
 function pwPageView(t,id){const pw=t==='pw',el=elFull(elMap(t)[id]||{}),E=canEdit();
-  let h=`<div class="ux2top">${crumb(CR_UNI,['Pouvoirs et capacités','data-act="uni" data-v="pouvoirs"'],[esc(el.nom||'?')])}<span class="ux2sp"></span>${el.nom?sigBtn(pw?'pouvoir':'capacite',id):''}${el.nom&&canElEd(t,id)?`<button type="button" class="ibtn" data-act="pwPgEd" aria-label="Modifier">${ICON.crayon}</button>`:''}</div>`;
+  /* Passe UX (A1, A5, Z1-2) : nom non répété dans le fil d'Ariane ; corbeille dans l'en-tête (confirmation en ligne), plus de « Zone sensible » dans la fenêtre */
+  const dOk=el.nom&&canElEd(t,id)&&isUser();
+  let h=`<div class="ux2top">${crumb(CR_UNI,['Pouvoirs et capacités','data-act="uni" data-v="pouvoirs"'])}<span class="ux2sp"></span>${el.nom?sigBtn(pw?'pouvoir':'capacite',id):''}${el.nom&&canElEd(t,id)?`<button type="button" class="ibtn" data-act="pwPgEd" aria-label="Modifier">${ICON.crayon}</button>`:''}${dOk?`<button type="button" class="ibtn del" data-act="pwPgDel" aria-label="Supprimer ${pw?'le pouvoir':'la capacité'}">${ICON.corbeille}</button>`:''}</div>`;
+  if(dOk&&S.pwDelAsk===t+':'+id){const busy=elUses(t,id).length||(pw&&pwCharsUsing(id).length);h+=`<div class="delconf"><div>${busy?`<b>Suppression impossible :</b> ${pw?'pouvoir utilisé':'capacité utilisée'} par une race, un PNJ ou un personnage.`:`<b>Supprimer « ${esc(el.nom)} » ?</b> Suppression définitive.`}</div><div class="acts"><button class="btn" data-act="pwPgDelNo">Annuler</button>${busy?'':`<button class="btn danger" data-act="pwPgDelOk">Confirmer</button>`}</div></div>`;}
   if(!el.nom)return h+`<div class="card empty">Élément introuvable.</div>`;
   const uses=elUses(t,id).map(u=>({...u,seen:elUseSeen(t,u)})).filter(u=>E||u.seen);
   const rn=[...new Set(uses.map(u=>raceNm(raceRec(u.cr))))],cat=pw?pwCatK(el):'';
@@ -153,7 +156,7 @@ function elEditSheet(g){const k=g.k,pw=k==='pw',u=g.id?elUses(k,g.id).filter(x=>
   h+=`${g.err?`<div class="pinerr" role="alert">${esc(g.err)}</div>`:''}
     <div class="muted small" style="margin-top:6px">${req} obligatoire : ${pw?'nom, catégorie, nature et type':'nom et type'}.</div>
     <div class="actions" style="margin-top:10px"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="elSave"${g.vEd?' disabled title="Valide d\'abord le sous-type en cours"':''}>Enregistrer</button></div>
-    ${g.id?`<div class="danger2"><span>Zone sensible</span>${u.length||chs.length?`<span class="muted small">Suppression impossible : ${pw?'pouvoir':'capacité'} utilisé${pw?'':'e'}</span>`:arm?`<button class="lnk-bad" data-act="elDelOk">Confirmer la suppression</button>`:`<button class="lnk-bad" data-act="elDel">Supprimer ${pw?'le pouvoir':'la capacité'}</button>`}</div>`:''}</div></div>`;
+    </div></div>`;
   return h;}
 function elVarEditor(g){const v=g.vEd,us=v.i>=0&&g.id?elVarUses(g.k,g.id,g.var[v.i].id):[];
   return `<div class="elvar ed"><div class="field"><label for="elv-n">Nom du sous-type</label><input id="elv-n" type="text" data-pwv="nom" value="${esc(v.nom)}"></div>

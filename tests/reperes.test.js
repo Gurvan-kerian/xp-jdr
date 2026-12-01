@@ -127,7 +127,7 @@ const wait=(page,n)=>page.waitForTimeout(n||200);
       await page.evaluate(id=>{navGo({t:'fiche',id});S._force=true;render();},cid);await wait(page,400);
       const m=await page.evaluate(()=>{const w=document.querySelector('.wrap').getBoundingClientRect().width,c=document.getElementById('caMap').getBoundingClientRect();return {w,cw:c.width,ch:c.height};});
       ok(m.w>1300&&m.cw>900&&m.ch>=420,'appli élargie et carte large ('+Math.round(m.w)+' / '+Math.round(m.cw)+' × '+Math.round(m.ch)+')');
-      ok(await page.evaluate(()=>{const b=document.getElementById('edBtn');return !!b&&b.dataset.ic==='cle'&&/gestion/.test(b.title);}),'mode édition : clé à molette');
+      ok(await page.evaluate(()=>!document.getElementById('edBtn')),'passe UX : plus de bouton de mode édition');
       console.log('Lot 5 ter : outils de la carte et volet');
       ok(await page.evaluate(()=>!S.edit&&!!document.querySelector('.catl [data-act=caAdd]')),'MJ hors mode édition : « + Repère » visible');
       await page.click('.catl [data-act=caRegle]');await wait(page,300);ok(await page.evaluate(()=>S.caMode==='regle'),'vrai clic sur « Règle » : mode règle');

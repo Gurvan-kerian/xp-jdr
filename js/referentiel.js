@@ -53,7 +53,7 @@ function refSheet(){const g=S.rf,cr=g.id&&S.creatures.find(c=>c.id===g.id),rec=r
     <h3 class="rs">Spécialités de prédilection</h3><div class="muted small">Offertes à la création d'un personnage de cette race. Un nom contenant « au choix » est précisé par le joueur.</div>
     ${[['sp','Utiles'],['spf','Futiles']].map(([k,l])=>`<div class="small" style="margin:8px 0 4px"><b>${l}</b></div><div class="rgrid" style="grid-template-columns:1.3fr 1fr 1fr auto">${(g[k]||[]).map((e,i)=>`<input type="text" data-rfsp="${k}" data-i="${i}" data-p="0" value="${esc(e[0])}" placeholder="Spécialité" aria-label="Spécialité ${l.toLowerCase()} ${i+1}">${k==='sp'?`<select data-rfsp="sp" data-i="${i}" data-p="1" aria-label="Compétence de la spécialité ${i+1}">${copt(e[1],'— compétence —')}</select>`:`<input type="text" data-rfsp="spf" data-i="${i}" data-p="1" value="${esc(e[1])}" placeholder="Compétence futile" aria-label="Compétence futile de la spécialité ${i+1}">`}<input type="text" data-rfsp="${k}" data-i="${i}" data-p="2" value="${esc(e[2])}" placeholder="Note (facultatif)" aria-label="Note de la spécialité ${i+1}"><button class="x" data-act="rfSpDel" data-k="${k}" data-i="${i}" aria-label="Retirer la spécialité">✕</button>`).join('')||'<span class="muted small" style="grid-column:1/-1">Aucune.</span>'}</div><button class="btn ghost" style="margin-top:4px;padding:4px 10px" data-act="rfSpAdd" data-k="${k}">+ Ajouter</button>`).join('')}
     ${rfNewBlocks(g)}
-    ${g.unkAsk?rfUnkBox(g):''}<div class="actions" style="margin-top:14px">${(g.sing.trim()||(g.fem||'').trim())?'':'<div class="bad small" role="status" style="flex-basis:100%">Renseigne au moins un nom (masculin ou féminin) pour enregistrer.</div>'}<button class="btn pri" data-act="rfSave"${(g.sing.trim()||(g.fem||'').trim())?'':' disabled'}>Enregistrer la race</button>${g.id&&canRaceFull(g.id)?(g.confirm?`<button class="btn" style="color:var(--bad)" data-act="rfDelOk">Confirmer la suppression</button>`:`<button class="btn ghost" data-act="rfDel">Supprimer</button>`):''}</div>
+    ${g.unkAsk?rfUnkBox(g):''}<div class="actions" style="margin-top:14px">${(g.sing.trim()||(g.fem||'').trim())?'':'<div class="bad small" role="status" style="flex-basis:100%">Renseigne au moins un nom (masculin ou féminin) pour enregistrer.</div>'}<button class="btn pri" data-act="rfSave"${(g.sing.trim()||(g.fem||'').trim())?'':' disabled'}>Enregistrer la race</button>${g.id&&canRaceFull(g.id)?(g.confirm?`<button class="btn" style="color:var(--bad)" data-act="rfDelOk">Confirmer</button>`:`<button class="btn ghost" data-act="rfDel">Supprimer</button>`):''}</div>
     ${g.err?`<div class="small" role="alert" style="color:var(--bad);margin-top:6px">${esc(g.err)}</div>`:''}</div>`;
   return g.id&&cr&&isGest()?rfEyes(h,cr):h;} /* yeux : MJ seulement (le joueur peut modifier un bloc) */
 function viewCreatures(){
@@ -83,7 +83,7 @@ function creSheet(g){
   /* ce : modifier */
   const rlink=`<div><button class="btn ghost" data-act="rfOpen" data-id="${esc(c.id)}">Règles de la race ›</button></div>`;
   if(c.done){const ev=creEv(c.id);return head(c.nom,'Complète'+(c.date?' depuis le '+fmtDate(c.date):'')+' · +1 XP')+rlink+(ev?`<div class="field"><label for="sxs">Session de rattachement</label><select id="sxs" data-sxs="1">${sessOptions(g.sess)}</select></div>`:'')+`<div class="muted small">Pour la renommer ou la supprimer, décoche-la d'abord.</div><div class="actions"><button class="btn" data-act="closeSheet">Fermer</button>${ev?'<button class="btn pri" data-act="creSess">Enregistrer</button>':''}</div></div></div>`;}
-  return head('Modifier la race','')+nameField+warn+famPick+rlink+`<div class="actions"><button class="btn pri" data-act="creSave"${g.nom.trim()&&!dup?'':' disabled'}>Enregistrer</button>${g.confirm?`<button class="btn" style="color:var(--bad)" data-act="creDelOk">Confirmer la suppression</button>`:`<button class="btn" data-act="creDel">Supprimer</button>`}<button class="btn ghost" data-act="closeSheet">Fermer</button></div></div></div>`;
+  return head('Modifier la race','')+nameField+warn+famPick+rlink+`<div class="actions"><button class="btn pri" data-act="creSave"${g.nom.trim()&&!dup?'':' disabled'}>Enregistrer</button>${g.confirm?`<button class="btn" style="color:var(--bad)" data-act="creDelOk">Confirmer</button>`:`<button class="btn" data-act="creDel">Supprimer</button>`}<button class="btn ghost" data-act="closeSheet">Fermer</button></div></div></div>`;
 }
 function saveCreatures(list){S.creatures=list;persist('meta/creatures',{list});}
 function creSlug(n){return slug(n);}
@@ -168,7 +168,7 @@ const rfFolded=k=>{const f=(S.rfFold||{})[k];return f==null?!!RFOLD0[k]:f;};
 /* Un bloc : en-tête (titre, résumé, « Modifier » en mode édition, œil pour la gestion) et contenu repliable */
 function rBlk(k,title,sum,body,o){o=o||{};const fold=rfFolded(k),id='rb-'+k;
   const ed=o.edit&&rfBlkCan(S.rf&&S.rf.id,o.edit)?`<button type="button" class="edl" data-act="rfEdBlk" data-b="${o.edit}">${ICON.crayon} Modifier</button>`:'';
-  return `<section class="rblk"><div class="rbh"><button type="button" class="rbt" data-act="rfFold" data-k="${k}" aria-expanded="${!fold}" aria-controls="${id}"><span class="tt"><span class="t">${title}</span>${sum?`<span class="n">${sum}</span>`:''}</span><span class="chev" aria-hidden="true">${fold?'›':'⌄'}</span></button>${ed}${o.eye||''}</div>${fold?'':`<div class="rbb" id="${id}">${body}</div>`}</section>`;}
+  return `<section class="rblk"><div class="rbh"><button type="button" class="rbt" data-act="rfFold" data-k="${k}" aria-expanded="${!fold}" aria-controls="${id}"><span class="tt"><span class="t">${title}</span>${sum?`<span class="n">${sum}</span>`:''}</span><span class="chev" aria-hidden="true">${fold?'⌄':'⌃'}</span></button>${ed}${o.eye||''}</div>${fold?'':`<div class="rbb" id="${id}">${body}</div>`}</section>`;}
 function refRead(){const g=S.rf,cr=g.id&&S.creatures.find(c=>c.id===g.id);if(!cr){S.rf=null;return viewRaces();}
   const x=raceRec(cr),r=S.races[cr.id]||{},F={trad:'Fée traditionnelle',mod:'Fée moderne',exo:'Fée exotique'},mine=myRace(x.sing);
   if(!raceVisible(cr,x)){S.rf=null;return viewRaces();}
@@ -181,15 +181,17 @@ function refRead(){const g=S.rf,cr=g.id&&S.creatures.find(c=>c.id===g.id);if(!cr
   const fxs=(k,nm)=>{const L=(x.fx&&x.fx[fxKey(k,nm)])||[];return L.length?`<div class="fxl">${L.map(f=>fxChip(f)).join('')}</div>`:'';};
   const items=(l,k,sign)=>{const L=(l||[]).filter(a=>a&&a[0]);return L.length?L.map(a=>`<div class="rit">${sign?`<span class="pm ${sign}" aria-hidden="true">${sign==='p'?'+':'−'}</span>`:''}<div><b>${k==='cap'?capLk(a):esc(a[0])}</b>${a[1]?`<div class="d">${esc(a[1])}</div>`:''}${fxs(k,a[0])}</div></div>`).join(''):none;};
   /* en-tête */
-  let h=`<div class="rtop">${crumb(CR_UNI,['Races','data-act="rfBack"'],[''])}${sigBtn('race',cr.id)}${canRaceFull(cr.id)?`<button class="btn" style="white-space:nowrap" data-act="rfEdOn">${ICON.crayon} Modifier toute la fiche</button>`:''}</div>
+  /* Passe UX (A4, 01/12/2026) : crayon dans l'en-tête (nom, famille), onglets sous le nom, image et accroche dans l'onglet Portrait */
+  let h=`<div class="rtop ux2top">${crumb(CR_UNI,['Races','data-act="rfBack"'])}<span class="ux2sp"></span>${sigBtn('race',cr.id)}${canRaceFull(cr.id)?`<button class="btn sm" style="white-space:nowrap" data-act="rfEdOn">Modifier toute la fiche</button>`:''}${canRaceEd(cr.id)?`<button type="button" class="ibtn" data-act="rfEdBlk" data-b="id" aria-label="Modifier le nom et la famille">${ICON.crayon}</button>`:''}</div>
   <div class="card rhead"><div class="rhd2"><div style="flex:1;min-width:0"><h2 class="rn2">${esc(raceNm(x))}<small>${esc(raceNmOther(x))}</small></h2><div class="muted small">${F[cr.fam]||''}${cr.done?' · <span class="rdot">✓ fiche complète</span>':''}${mine?' · ta race':''}${pjs.length?' · '+pjs.map(c=>lk({t:'perso',id:c.id},c.court)).join(', '):''}</div></div>${kankaBtn(x.kanka,x.sing,'Fiche Kanka : '+x.sing)}</div>
-  ${tab==='por'&&illOf('race',cr.id)?`<div class="fibigw rimg40">${bigImg(illId('race',cr.id),illOf('race',cr.id),raceNm(x))}</div>`:''}
-  ${pv&&(por.acc||'').trim()?`<div class="racc">${esc(por.acc)}</div>`:''}${canRaceEd(cr.id)?`<div style="margin-top:6px"><button type="button" class="edl" data-act="rfEdBlk" data-b="id">${ICON.crayon} Nom, famille, Kanka</button></div>`:''}`;
+`;
   if(G)h+=`<div class="hd2" style="margin-top:8px"><div class="vis ${e.fiche?'v':'c'}" style="display:flex;align-items:center;gap:6px">${eyeBtn('eye',`data-id="${esc(cr.id)}" data-k="fiche"`,e.fiche,'Fiche '+x.sing)} ${e.fiche?'Fiche visible par la table':'Fiche cachée aux joueurs'}</div><button class="cpl${raceAllOpen(cr)?' on':''}" data-act="raceFull" data-id="${esc(cr.id)}" role="switch" aria-checked="${raceAllOpen(cr)}"${raceAllOpen(cr)?' aria-disabled="true"':''}><span class="tg${raceAllOpen(cr)?' on':''}"></span><small>Fiche complète</small></button></div>
     <div class="rgau"><span>Visibilité</span><span class="gau"><i style="width:${Math.round(100*n/t)}%"></i></span><b>${n} / ${t}</b></div>`;
   h+=`</div>${raceTabs()}`;
   /* onglets */
   if(tab==='por'){
+    if(illOf('race',cr.id))h+=`<div class="fibigw rimg40">${bigImg(illId('race',cr.id),illOf('race',cr.id),raceNm(x))}</div>`;
+    if(pv&&(por.acc||'').trim())h+=`<div class="racc">${esc(por.acc)}</div>`;
     if(G)h+=`<div class="rporv">${eyeBtn('eye',`data-id="${esc(cr.id)}" data-k="por"`,!!e.por,'Portrait')} <span class="small">${e.por?'Portrait visible par la table':'Portrait caché aux joueurs'} <span class="muted">(sans effet sur l'XP)</span></span></div>`;
     if(EP&&S.rfPor)h+=rPorForm();
     else if(!pv)h+=seal;
@@ -283,8 +285,9 @@ function fxLine(g,k,name){if(!(name||'').trim())return '';const key=fxKey(k,name
 /* ---------- Univers › Races : liste par famille, œil de fiche (gestion), compteur d'XP ---------- */
 function viewRaces(){if(!S.creaturesReady||!S.racesReady||!S.pouvoirsReady)return `<div class="card empty">Chargement des races…</div>`;
   if(S.rf){if(S.rf.hum)return viewRef();return viewRef();}
-  const G=isGest(),rows=refRows(),n=S.creatures.filter(c=>c.done).length,xp=+PRM.creXP||1;
-  let h=`<div class="card secsum"><div style="display:flex;align-items:baseline;gap:10px"><span class="big num">${n*xp}</span><span>XP de groupe<br>issue des races</span></div><div class="muted small" style="text-align:right">${n} complète${n>1?'s':''} sur ${S.creatures.length}<br>${xp} XP par fiche complète</div></div>`;
+  const G=isGest(),q=nrm(S.rfq||''),rows=refRows().filter(r=>!q||nrm(raceNm(r.x)).includes(q)||nrm(r.x.sing).includes(q)||nrm(r.x.fem||'').includes(q)),n=S.creatures.filter(c=>c.done).length,xp=+PRM.creXP||1;
+  let h0=`<div class="lbar"><input type="search" data-rfq="1" placeholder="Rechercher une race" aria-label="Rechercher une race" value="${esc(S.rfq||'')}" autocomplete="off"></div>`; /* passe UX (Z4-13) */
+  let h=h0+`<div class="card secsum"><div style="display:flex;align-items:baseline;gap:10px"><span class="big num">${n*xp}</span><span>XP de groupe<br>issue des races</span></div><div class="muted small" style="text-align:right">${n} complète${n>1?'s':''} sur ${S.creatures.length}<br>${xp} XP par fiche complète</div></div>`;
   if(G)h+=`<div class="muted small" style="margin:8px 2px">L'œil de la liste rend la fiche visible par toute la table ; elle s'ouvre alors avec les seuls éléments dévoilés.</div>`;
   for(const [f,lab] of CFAM){const L=rows.filter(r=>r.cr.fam===f);if(!L.length)continue;
     h+=`<h2>${lab}</h2><div class="card" style="padding:2px 12px">`+L.map(r=>{const e=eyeOf(r.cr,r.x),[o,t]=eyeCount(e),full=eyeFull(e);
@@ -293,7 +296,6 @@ function viewRaces(){if(!S.creaturesReady||!S.racesReady||!S.pouvoirsReady)retur
   if(!rows.length)h+=`<div class="card empty" style="margin-top:12px">Aucune race découverte pour l'instant.</div>`;
   const pn=Object.values(S.chars).filter(isHum);
   h+=`<h2>Hors féerie</h2><div class="card" style="padding:2px 12px"><div class="lr"><button class="nm" data-act="rfHum"><b>${HUMAIN}</b>${pn.length?` <span class="rpj">· ${pn.map(c=>esc(c.court)).join(', ')}</span>`:''}</button><span class="muted small">règles</span><span></span></div></div>`;
-  if(canRaceEd(null))h+=`<div class="actions" style="margin-top:12px"><button class="btn pri cta" data-act="rfNew">+ Nouvelle race</button></div>`;
   return h;}
 /* ---------- Lot 4 : fiche de race, onglet Informations (traits de caractère, informations libres) ---------- */
 const RI_ACTS=new Set(['rfTab','rfTrAdd','rfTrDel','rfInfAdd','rfInfDel','riEye','riEyeOk','rfFold','rfEdBlk','rfPorSave','rfPorCancel']);

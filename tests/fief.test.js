@@ -92,7 +92,7 @@ const fill=async(page,sel,v)=>{await page.fill(sel,String(v));await page.dispatc
       ok(f.gest.res.length===2&&f.gest.res[1].nom==='Salons bourgeois'&&db.get('chars/kerian').achats.some(a=>a.cout===16&&a.grp),'ressource créée, payée par Kerian');
 
       console.log('5. Mode édition');
-      await page.evaluate(()=>{S.edit=true;});t=await gest(page,'vda');ok(!!(await page.$('[data-act="fgEd"]'))&&/Ajouter sans XP/.test(t),'boutons du mode édition'); /* UX1 */
+      t=await gest(page,'vda');ok(!!(await page.$('[data-act="fgEd"]'))&&!/Ajouter sans XP/.test(t),'crayon de la gestion ; « Ressource sans XP » dans la fenêtre (passe UX)'); /* UX1 */
       await page.click('[data-act="fgEd"]');await wait(page);await fill(page,'#fge-sou',11);await wait(page,100);ok(/de 0 à 10/.test(await sheet(page)),'score > 10 refusé');
       await fill(page,'#fge-sou',5);await fill(page,'#fge-tr1','Mondain');await page.selectOption('#fge-e','Prospère');await page.dispatchEvent('#fge-e','input');await page.click('#sheetRoot [data-act="fgEdOk"]');await wait(page,400);
       f=db.get('fiches/vda');ok(f.gest.car.sou===5&&f.gest.traits[1]==='Mondain'&&f.gest.eco==='Prospère','saisie libre enregistrée');
