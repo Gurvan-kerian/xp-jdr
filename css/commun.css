@@ -647,7 +647,7 @@ header.top{padding:5px 0 0;margin-bottom:12px}
 header.top::after{display:none}
 .brand{align-items:center;min-height:50px}
 .brand h1{font-size:23px!important;line-height:1.1;white-space:nowrap}
-.brand h1::before{width:20px;height:20px;margin-right:6px;vertical-align:-3px}
+.brand h1::before{width:32px;height:32px;margin-right:8px;vertical-align:-8px}
 .themebtn,.sync span{display:none!important}
 .sync{gap:0}
 .brandr{gap:6px}
