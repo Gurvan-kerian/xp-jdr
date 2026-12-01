@@ -1342,3 +1342,17 @@ button.rv3b:hover{background:var(--surface2)}
 .hhd .lbar{position:static}
 .hhd .lbpan{left:auto;right:0;width:max-content;max-width:calc(100vw - 48px);flex-wrap:wrap}
 .hhd .lbflt>summary{height:30px;font-size:12.5px}
+/* 01/12 : barre compacte collée de la fiche (portrait ▾ + onglets) */
+.shstk{position:fixed;top:var(--hdb,56px);left:var(--stkl,0);width:var(--stkw,100%);z-index:8;display:none;align-items:center;gap:6px;padding:6px 8px;box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+body.shstuck .shstk{display:flex}
+.shstk .shpkb{flex:none}
+.shstkt{flex:1;display:flex;min-width:0;gap:2px}
+.shstkt button{flex:1;min-width:0;height:40px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;background:transparent;color:var(--fg);font:inherit;font-size:13px;cursor:pointer}
+.shstkt button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg,#fff)}
+.shstl{display:none}
+@media (min-width:900px){.shstl{display:inline}.shstkt button{padding:0 8px}}
+.shstkp{position:absolute;left:8px;right:8px;top:calc(100% + 4px);box-shadow:0 8px 24px rgba(0,0,0,.18);border-radius:14px}
+/* 01/12 : collections d'objets pliables */
+.ocolh{align-items:center}.ocolb{border:0;background:none;color:var(--brass-lo);font-size:16px;width:28px;height:32px;cursor:pointer;padding:0;flex:none}
+.ocolh>span{flex:1}.ocolk{padding-left:22px;border-left:2px solid var(--line);margin:0 0 6px 12px}
+:root[data-theme="dark"] .ocolb{color:var(--brass)}

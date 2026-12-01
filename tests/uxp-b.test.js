@@ -151,6 +151,38 @@ const hasX=page=>page.evaluate(()=>{const sh=document.querySelector('#sheetRoot 
       ok(!/Calculé depuis les Relations des PJ/.test(t),'Z2-12 : phrase retirée');
       ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs[0]:''));await ctx.close();}
 
+    console.log('2 bis. Situation : terminer, fenêtres de ligne, collections, barre collée');
+    {const {page,errs,ctx}=await open(browser,base,db,'anne');
+      await page.evaluate(()=>{const n=clone(S.chars.kerian);n.situ={...(n.situ||{}),orgs:[{id:'so1',nom:'Héritiers'}]};saveChar(n);
+        const now=new Date().toISOString(),mk=(id,nom,o)=>fiSave({id,genre:'objet',nom,type:'Artefact',parent:'',vis:'rev',eye:{det:true,desc:true},desc:'',sait:[],par:'anne',cree:now,modif:now,det:[{id:'kerian'}],...o},true);
+        mk('col','Collection privée',{});mk('o1','Stèle',{parent:'col',cat:'rem'});mk('o2','Tube',{parent:'col',cat:'rem'});});
+      let t=await go(page,"navGo({t:'perso',id:'kerian'});S.shTab='situ'");
+      const blkN=await E(page,()=>{const b=[...document.querySelectorAll('#app .rblk')].find(x=>/Possessions notables/i.test(x.innerText));return b?b.innerText:'';});
+      ok(/Collection privée · 2 objets/.test(blkN)&&!/Stèle/.test(blkN),'collection en Possessions notables, repliée, objets non répétés');
+      await page.click('#app [data-act=fiOcFold]');await page.waitForTimeout(100);
+      ok(await E(page,()=>/Stèle/.test(document.querySelector('#app .ocol').innerText)),'collection dépliée : ses objets');
+      await page.click('#app .ocolk [data-act=objHoldEd][data-o=o1]');await page.waitForTimeout(150);
+      await page.click('#sheetRoot [data-act=objEnd]');await page.waitForTimeout(300);
+      ok(((db.get('fiches/o1').det||[])[0]||{}).fin!=null,'objet : « Terminer » enregistré sur le détenteur');
+      ok(await E(page,()=>!!document.querySelector('#app .ocolk .srow.end')),'objet terminé grisé');
+      await page.click('#app [data-act=situEd][data-k=orgs][data-i=so1]');await page.waitForTimeout(150);
+      await page.click('#sheetRoot [data-act=situEnd]');await page.waitForTimeout(300);
+      ok(!!((db.get('chars/kerian').situ.orgs||[])[0]||{}).fin,'organisation quittée : fin enregistrée');
+      ok(await E(page,()=>[...document.querySelectorAll('#app .srow.end')].some(r=>/Héritiers/.test(r.innerText))),'organisation quittée grisée « jusqu\'au … »');
+      await page.click('#app [data-act=ppAb]');await page.waitForTimeout(150);
+      ok(await E(page,()=>!!document.querySelector('#sheetRoot [data-ppl=prec]')&&!!document.querySelector('#sheetRoot [data-ppl=note]')),'ligne de PP : fenêtre avec nom affiché et détail');
+      await page.fill('#sheetRoot [data-ppl=note]','Mouillé à Saint-Malo');await page.click('#sheetRoot [data-act=ppLineSave]');await page.waitForTimeout(300);
+      ok((db.get('chars/kerian').achats||[]).some(a=>a.ppel&&a.ppel.note==='Mouillé à Saint-Malo'),'détail enregistré');
+      ok(!/Abandonner \/ retirer/.test(await E(page,()=>document.getElementById('app').innerText)),'plus de lien « Abandonner / retirer » sur les lignes');
+      await page.evaluate(()=>{S.shTab='prog';S._force=true;render();window.scrollTo(0,0);shStuck();});
+      ok(await E(page,()=>!document.body.classList.contains('shstuck')),'haut de la fiche : barre collée masquée');
+      await page.evaluate(()=>{window.scrollTo(0,1500);shStuck();});
+      ok(await E(page,()=>document.body.classList.contains('shstuck')&&getComputedStyle(document.querySelector('.shstk')).display==='flex'),'fiche défilée : barre collée visible');
+      ok(await E(page,()=>document.querySelectorAll('.shstk .shstkt button').length===7&&!!document.querySelector('.shstk [data-act=shPick]')),'barre : portrait ▾ et 7 onglets');
+      await page.click('.shstk [data-act=shTab][data-v=fiche]');await page.waitForTimeout(150);
+      ok(await E(page,()=>S.shTab==='fiche'),'onglet changé depuis la barre');
+      ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs[0]:''));await ctx.close();}
+
     console.log('3. Tour des écrans');
     for(const [me,vp] of [['lorenzo',{width:1280,height:900}],['anne',null]]){const {page,errs,ctx}=await open(browser,base,db,me,vp);
       for(const st of [...['prog','fiche','feer','situ','rel','jour','gal'].map(t=>({view:'sheet',sel:'kerian',shTab:t})),...['prog','por','rel'].map(t=>({view:'sheet',sel:'ism',shTab:t})),{view:'sheet',sel:'wag'},{view:'params',ptab:'pnj'}])

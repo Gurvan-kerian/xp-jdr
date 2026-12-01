@@ -283,7 +283,7 @@ function fiUniView(){const f=S.fi&&S.fiches[S.fi];
   return fiListView(S.uni);}
 
 /* ---------- Fenêtres ---------- */
-const FI_DLG=new Set(['fmEd','fiNew','fiHead','fiTxt','fiTyp','fiSpec','jrHead','jrEnt','jrJg']);
+const FI_DLG=new Set(['objHold','fmEd','fiNew','fiHead','fiTxt','fiTyp','fiSpec','jrHead','jrEnt','jrJg']);
 const FI_ED=new Set(['fiTxt','fiSpec','jrHead','jrEnt']); /* fenêtres avec l'éditeur « @ » (lot 2 : journaux et quêtes) */
 let FI_K=0;
 function fiOpenDlg(g){g._k='fd'+(++FI_K);S.dlg=g;S._fiRedraw=true;}
@@ -302,6 +302,7 @@ function fiParOpts(g,cur,self){const L=fiSort(fiAll().filter(x=>x.genre===g&&fiS
 function fiTypeField(g,val){const T=fiTypes(g,isGest()),v=(val||'').trim(),known=!v||T.some(t=>t[0]===v);
   return `<div class="field"><label for="fiTy">Type</label><input id="fiTy" type="text" list="fiTyL" data-fin="type" value="${esc(val||'')}" autocomplete="off"><datalist id="fiTyL">${T.map(t=>`<option value="${esc(t[0])}">`).join('')}</datalist><div class="muted small" id="fiTyN"${known?' hidden':''}>Nouveau type : il s'ajoutera à la liste de valeurs.</div></div>`;}
 function fiSheet(g){
+  if(g.kind==='objHold')return objHoldSheet(g); /* 01/12 */
   if(/^ga[A-Z]/.test(g.kind)&&typeof gaSheet==='function')return gaSheet(g); /* lot 6 : galerie */
   if(g.kind==='fmEd'&&typeof fmSheet==='function')return fmSheet(g); /* lot 7 : familiers */
   if(/^ao[A-Z]/.test(g.kind))return aoSheet(g); /* arts obscurs */
@@ -460,6 +461,11 @@ document.addEventListener('focusout',ev=>{if(ev.target&&ev.target.id==='fiEd')se
 
 /* ---------- Clics ---------- */
 function fiAct(a,d){
+  if(a==='fiOcFold'){S.ocOpen={...(S.ocOpen||{}),[d.k]:!(S.ocOpen||{})[d.k]};render();return true;} /* 01/12 : collection pliable */
+  if(a==='objHoldEd'){const c=S.chars[d.c];if(!canEditC(c))return true;fiOpenDlg({kind:'objHold',c:d.c,o:d.o});render();return true;}
+  if(a==='objHoldOpen'){S.dlg=null;navGo({t:'fiche',id:d.o});return true;}
+  if(a==='objEnd'||a==='objUnend'){const g=S.dlg,o=g&&S.fiches[g.o],c=g&&S.chars[g.c];if(!o||!c||!canEditC(c))return true;const n=clone(o);
+    n.det=(n.det||[]).map(x=>{if(x.id!==c.id)return x;const y={...x};if(a==='objEnd')y.fin=(typeof chNow==='function'&&chNow())||{};else delete y.fin;return y;});S.dlg=null;fiSave(n,true);setTimeout(()=>toast(a==='objEnd'?'Terminé':'Repris'),0);return true;}
   if(/^sr[A-Z]/.test(a)&&srAct(a,d))return true; /* recherche globale */
   if(/^ga[A-Z]/.test(a)&&typeof gaAct==='function'&&gaAct(a,d))return true; /* lot 6 : galerie */
   if(/^fm[A-Z]/.test(a)&&typeof fmAct==='function'&&fmAct(a,d))return true; /* lot 7 : familiers */
@@ -1199,7 +1205,19 @@ const situFk={fiefs:['lieu'],lieux:['lieu'],poss:['lieu','objet'],possN:['lieu',
 function situFField(k,v){const G=situFk[k];if(!G)return '';const L=fiSort(fiAll().filter(x=>G.includes(x.genre)&&fiSee(x)));
   return `<div class="field"><label for="dk-f">Fiche</label><select id="dk-f" data-dk="f"><option value="">— aucune (texte libre) —</option>${L.map(x=>`<option value="${esc(x.id)}"${x.id===v?' selected':''}>${esc((G.length>1?(x.genre==='lieu'?'Lieu · ':'Objet · '):'')+fiPath(x).filter(fiSee).map(p=>p.nom).concat([x.nom]).join(' › '))}</option>`).join('')}</select>${['poss','possN'].includes(k)?'<div class="muted small">Un objet choisi ici est inscrit sur la fiche de l\'objet (détenteur) ; un lieu, dans Résidence et lieux (propriétaire).</div>':''}</div>`;}
 /* Lignes d'objets calculées (Possessions) */
-const situObjRows=(c,rem)=>{const pk=new Set(Object.values(c.ppLk||{}));return fi6ObjsOf(c.id).filter(o=>!pk.has(o.id)&&(rem==null||objCatRem(o.cat)===!!rem)).map(o=>`<div class="srow"><span>${lk({t:'fiche',id:o.id},o.nom)}${o.type?` <span class="muted">· ${esc(o.type)}</span>`:''}</span></div>`);}; /* passe UX (Z2-7) : mot « objet » retiré */
+/* 01/12 : objets détenus — collection détenue (objet parent d'autres objets détenus) = groupe pliable, ses objets non répétés à part ;
+   groupe en Possessions notables dès qu'un de ses objets est Remarquable ; crayon → fenêtre (Terminer : perdu, détruit, cédé) ; ligne terminée grisée */
+const objDetOf=(o,cid)=>(o.det||[]).find(x=>x.id===cid)||{};
+function situObjRows(c,rem){const pk=new Set(Object.values(c.ppLk||{})),O=fi6ObjsOf(c.id).filter(o=>!pk.has(o.id)),ids=new Set(O.map(o=>o.id)),E=canEditC(c);
+  const kids=p=>O.filter(o=>o.parent===p.id),remOf=o=>objCatRem(o.cat)||kids(o).some(remOf);
+  const row=o=>{const dt=objDetOf(o,c.id),end=!!dt.fin;return `<div class="srow${end?' end':''}"><span>${lk({t:'fiche',id:o.id},o.nom)}${o.type?` <span class="muted">· ${esc(o.type)}</span>`:''}${end?`<span class="d">${esc(ppGd(dt.fin)?"jusqu'au "+ppGd(dt.fin):'terminé')}</span>`:''}</span>${E?`<button type="button" class="ibtn sm" data-act="objHoldEd" data-c="${esc(c.id)}" data-o="${esc(o.id)}" aria-label="Modifier ${esc(o.nom)}">${ICON.crayon}</button>`:''}</div>`;};
+  const grp=o=>{const K=kids(o),k=c.id+'|'+o.id,op=!!(S.ocOpen||{})[k];return `<div class="ocol"><div class="srow ocolh"><button type="button" class="ocolb" data-act="fiOcFold" data-k="${esc(k)}" aria-expanded="${op}"><span class="chev" aria-hidden="true">${op?'⌃':'⌄'}</span></button><span>${lk({t:'fiche',id:o.id},o.nom)} <span class="muted">· ${K.length} objet${K.length>1?'s':''}</span></span>${E?`<button type="button" class="ibtn sm" data-act="objHoldEd" data-c="${esc(c.id)}" data-o="${esc(o.id)}" aria-label="Modifier ${esc(o.nom)}">${ICON.crayon}</button>`:''}</div>${op?`<div class="ocolk">${K.map(x=>kids(x).length?grp(x):row(x)).join('')}</div>`:''}</div>`;};
+  return O.filter(o=>!(o.parent&&ids.has(o.parent))&&(rem==null||remOf(o)===!!rem)).map(o=>kids(o).length?grp(o):row(o));}
+function objHoldSheet(g){const o=S.fiches[g.o],c=S.chars[g.c];if(!o||!c||!canEditC(c))return null;const dt=objDetOf(o,c.id),end=!!dt.fin;
+  return fiShell(g,o.nom,`<h2>${esc(o.nom)}</h2><div class="muted small">${esc(c.court||c.nom)} · ${end?'n\'en dispose plus':'détenteur'}</div>
+    <div class="relbtns"><button type="button" class="btn" data-act="objHoldOpen" data-o="${esc(o.id)}">Ouvrir la fiche de l'objet ›</button></div>
+    <div class="muted small">Le nom, la description et la catégorie se modifient sur la fiche de l'objet.</div>
+    <div class="actions">${end?`<button class="btn ghost" data-act="objUnend" style="margin-right:auto">Reprendre</button>`:`<button class="btn ghost" data-act="objEnd" style="margin-right:auto">Terminer (perdu, détruit, cédé)</button>`}<button class="btn" data-act="closeSheet">Fermer</button></div>`);}
 /* Enregistrement d'une ligne de Situation avec fiche (fenêtre situEd) : renvoie true si traité ici */
 function situSaveF(cc,g){const fx=g.f.f&&S.fiches[g.f.f];if(!fx||!['poss','possN'].includes(g.k))return false;
   if(fx.genre==='objet'){const n=clone(fx);if(!(n.det||[]).some(y=>y.id===cc.id))n.det=n.uniq?[{id:cc.id}]:(n.det||[]).concat([{id:cc.id}]);fiSave(n,true);}
@@ -1339,12 +1357,12 @@ function ogBlocks(f,t){const G=isGest(),ed=fiCanEd(f),e=fiEyeOf(f),eye=(k,l)=>G?
   return h;}
 const ogLieux=o=>fiSort(fiAll().filter(l=>l.genre==='lieu'&&fiSee(l)&&fiBlkSee(l,'orgs')&&(l.orgs||[]).some(y=>y.f===o.id))).map(l=>({l,y:(l.orgs||[]).find(y=>y.f===o.id)}));
 /* ---------- Situation : Organisations et Titres ---------- */
-function ogSitRows(c,k){const E=canEditC(c),btn=e=>E?`<button type="button" class="ibtn sm" data-act="situEd" data-k="${k}" data-i="${esc(e.id)}" aria-label="Modifier ${esc(e.nom||'')}">✎</button>`:'';
+function ogSitRows(c,k){const E=canEditC(c),btn=e=>E?`<button type="button" class="ibtn sm" data-act="situEd" data-k="${k}" data-i="${esc(e.id)}" aria-label="Modifier ${esc(e.nom||'')}">${ICON.crayon}</button>`:'';
   if(k==='titres'){const T=ogTitles(c).filter(x=>!x.t.pp),ids=new Set(T.map(x=>x.t.id));
-    return T.map(x=>`<div class="srow"><span><b>${esc(ogRL(x.r,c))}</b>${x.t.dom&&ogDomN(x.t.dom)?' '+deN(ogDomN(x.t.dom)).replace(/(de |d')$|(d'|de ).*/,'$1$2')+ogDomH(x.t.dom):''}${x.t.suz&&ogPersN(x.t.suz)?` <span class="muted">· sous ${ogPers(x.t.suz)}</span>`:''}${ogTOrgs().length>1?` <span class="muted">· ${fi6Ref(x.o.id)}</span>`:''}${x.t.note?`<span class="d">${esc(x.t.note)}</span>`:''}</span>${btn(x.t)}</div>`)
-      .concat(((c.situ||{}).titres||[]).filter(e=>!ids.has(e.id)).map(e=>`<div class="srow"><span><b>${esc(elid(e.nom))}</b>${e.note?`<span class="d">${esc(e.note)}</span>`:''}</span>${btn(e)}</div>`));}
+    return T.map(x=>`<div class="srow${situEndCls(x.t)}"><span><b>${esc(ogRL(x.r,c))}</b>${x.t.dom&&ogDomN(x.t.dom)?' '+deN(ogDomN(x.t.dom)).replace(/(de |d')$|(d'|de ).*/,'$1$2')+ogDomH(x.t.dom):''}${x.t.suz&&ogPersN(x.t.suz)?` <span class="muted">· sous ${ogPers(x.t.suz)}</span>`:''}${ogTOrgs().length>1?` <span class="muted">· ${fi6Ref(x.o.id)}</span>`:''}${x.t.note?`<span class="d">${esc(x.t.note)}</span>`:''}${situEndH(x.t)}</span>${btn(x.t)}</div>`)
+      .concat(((c.situ||{}).titres||[]).filter(e=>!ids.has(e.id)).map(e=>`<div class="srow${situEndCls(e)}"><span><b>${esc(elid(e.nom))}</b>${e.note?`<span class="d">${esc(e.note)}</span>`:''}${situEndH(e)}</span>${btn(e)}</div>`));}
   const L=(c.situ||{}).orgs||[],rows=L.map(e=>{const o=e.f&&S.fiches[e.f],r=o&&ogLineR(o,e),role=(e.role||'').trim(),showRole=role&&!(r&&(!e.rang||ogRFind(o,role)===r));
-    return `<div class="srow"><span>${situNm(e)}${r?` <span class="muted">· ${esc(ogRL(r,c))}</span>`:''}${showRole?` <span class="muted">· ${esc(role)}</span>`:''}${ogPreWarn(c,o,r)}${e.sup&&ogPersN(e.sup)?` <span class="muted">· sous ${ogPers(e.sup)}</span>`:''}${e.note?`<span class="d">${esc(e.note)}</span>`:''}</span>${btn(e)}</div>`;});
+    return `<div class="srow${situEndCls(e)}"><span>${situNm(e)}${r?` <span class="muted">· ${esc(ogRL(r,c))}</span>`:''}${showRole?` <span class="muted">· ${esc(role)}</span>`:''}${ogPreWarn(c,o,r)}${e.sup&&ogPersN(e.sup)?` <span class="muted">· sous ${ogPers(e.sup)}</span>`:''}${e.note?`<span class="d">${esc(e.note)}</span>`:''}${situEndH(e)}</span>${btn(e)}</div>`;});
   const T=ogTitles(c),seen=new Set(L.map(e=>e.f).filter(Boolean));
   for(const o of [...new Set(T.map(x=>x.o))])if(!seen.has(o.id)&&fiSee(o)){const x=T.find(y=>y.o===o);rows.push(`<div class="srow"><span>${fi6Ref(o.id)} <span class="muted">· ${esc(ogRL(x.r,c))} (par ses titres)</span></span></div>`);}
   return rows;}
@@ -1356,7 +1374,10 @@ function ogCommon(c,p){if(!c||!p)return '';const a=ogKeysOf(c),b=ogKeysOf(p);for
 ['fiORangs','fiOMem','fiOSit','fiORel','fiOLieu'].forEach(k=>FI_DLG.add(k));
 const ogSel=(k,L,v,lab,emp,re)=>`<div class="field"><label for="og-${k}">${lab}</label><select id="og-${k}" data-fin="${k}"${re?' data-ogre="1"':''}>${emp!==false?`<option value="">${emp||'— choisir —'}</option>`:''}${L.map(([o,t])=>`<option value="${esc(o)}"${o===v?' selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
 const ogTxt=(k,v,lab,ph)=>`<div class="field"><label for="og-${k}">${lab}</label><input id="og-${k}" type="text" data-fin="${k}" value="${esc(v||'')}"${ph?` placeholder="${esc(ph)}"`:''} autocomplete="off"></div>`;
-const ogFoot=(g,ok,del)=>`${g.err?`<div class="small" role="alert" style="color:var(--bad)">${esc(g.err)}</div>`:''}<div class="actions">${del?`<button class="btn ghost" style="margin-right:auto;color:var(--bad)" data-act="${del}">${g.conf?'Confirmer le retrait':'Retirer'}</button>`:''}<button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="${ok}">Enregistrer</button></div>`;
+const ogFoot=(g,ok,del)=>`${ogEndBtn(g)}${g.err?`<div class="small" role="alert" style="color:var(--bad)">${esc(g.err)}</div>`:''}<div class="actions">${del?`<button class="btn ghost" style="margin-right:auto;color:var(--bad)" data-act="${del}">${g.conf?'Confirmer le retrait':'Retirer'}</button>`:''}<button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="${ok}">Enregistrer</button></div>`;
+/* 01/12 : « Terminer / retirer » une organisation ou un titre de la Situation (ligne gardée, grisée) */
+function ogEndBtn(g){if(!g||g.kind!=='fiOSit'||!g.i||!g.cid)return '';const c=S.chars[g.cid],e=c&&((c.situ||{})[g.k]||[]).find(x=>x.id===g.i);if(!e)return '';
+  return `<div class="relbtns">${e.fin?`<button type="button" class="btn ghost" data-act="situUnend">Reprendre (annuler la fin)</button>`:`<button type="button" class="btn ghost" data-act="situEnd">${g.k==='orgs'?'Quitter l\'organisation':'Terminer / retirer le titre'}</button>`}</div><div class="muted small">La ligne reste, grisée, « jusqu'au [date du jeu] » ; « Retirer » efface une erreur de saisie.</div>`;}
 const ogCh=()=>fi6CV().map(c=>[c.id,fiCN(c)+' · '+(c.type==='PJ'?'PJ':'PNJ')]);
 const ogRangOpts=(o,c)=>ogRangs(o).map((r,i)=>[r.id,(i+1)+'. '+(c?ogRL(r,c):r.m+((r.f||'').trim()&&r.f.trim()!==r.m?' / '+r.f.trim():''))]);
 /* Choix du supérieur : membres de l'organisation (sauf soi) */
@@ -1563,7 +1584,7 @@ function faBlocks(f){const G=isGest(),ed=fiCanEd(f),e=fiEyeOf(f),eye=(k,l)=>G?ey
   return h;}
 /* Situation › Familles : lignes saisies, puis familles mères des branches (ligne calculée) */
 function faSitRows(c){const E=canEditC(c),L=(c.situ||{}).familles||[],have=new Set(L.map(e=>e.f).filter(Boolean));
-  const rows=L.map(e=>{const x=e.f&&S.fiches[e.f];return `<div class="srow"><span>${situNm(e)}${x&&faIsBr(x)&&fiSee(x)?' <span class="tag2">Branche</span>':''}${e.note?`<span class="d">${esc(e.note)}</span>`:''}</span>${E?`<button type="button" class="ibtn" data-act="situEd" data-k="familles" data-i="${esc(e.id)}" aria-label="Modifier ${esc(e.nom||'')}">✎</button>`:''}</div>`;});
+  const rows=L.map(e=>{const x=e.f&&S.fiches[e.f];return `<div class="srow${situEndCls(e)}"><span>${situNm(e)}${x&&faIsBr(x)&&fiSee(x)?' <span class="tag2">Branche</span>':''}${e.note?`<span class="d">${esc(e.note)}</span>`:''}${situEndH(e)}</span>${E?`<button type="button" class="ibtn" data-act="situEd" data-k="familles" data-i="${esc(e.id)}" aria-label="Modifier ${esc(e.nom||'')}">✎</button>`:''}</div>`;});
   for(const e of L){const x=e.f&&S.fiches[e.f];for(const u of faUp(x))if(!have.has(u.id)){have.add(u.id);if(fiSee(u))rows.push(`<div class="srow"><span>${lk({t:'fiche',id:u.id},u.nom)} <span class="muted">· par sa branche</span></span></div>`);}}
   return rows;}
 /* ---------- Fenêtres et actions ---------- */

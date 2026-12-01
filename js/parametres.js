@@ -51,7 +51,7 @@ function viewProfils(){const G=isGest(),E=ppEls(),n={};for(const e of Object.val
   <div class="muted small" style="margin-top:10px">Les 6 profils et leurs compétences sont fixes. Noms, traits, spécialités, titre et tableau de points de personnage se modifient ici.</div>`;}
 const PF_KINDS=new Set(['pfEd','ppEl','ppBuy','traits','riEye','ppAb']);
 const PF_ACTS=new Set(['pfOpen','pfTab','pfRub','pfTrDel','pfTrAdd','pfSpEd','pfSpAdd','pfSpDel','pfSpOk','pfSpCancel','pfSave','ppElOpen','ppElNew','ppElBack','ppElSeg','ppElTg','ppPreNew','ppPreT','ppPreOk','ppPreDel','ppPreCancel','ppElSave','ppElDel','ppElDelOk',
-  'ppRub','ppAch','ppPick','ppTitre','ppOther','ppBack','ppOpt','ppOv','ppBuyOk','trOpen','trSave','ppTg','ppCGo','ppCBack','ppCOpt','ppCDel','ppCBuy','ppAb','ppAbOk','ppFxPre']);
+  'ppRub','ppAch','ppPick','ppTitre','ppOther','ppBack','ppOpt','ppOv','ppBuyOk','trOpen','trSave','ppTg','ppCGo','ppCBack','ppCOpt','ppCDel','ppCBuy','ppAb','ppAbOk','ppAbAsk','ppAbNo','ppAbBack','ppLineSave','ppFxPre']);
 const PP_CART_ACTS=new Set(['ppTg','ppCGo','ppCBack','ppCOpt','ppCDel','ppCBuy']);
 function pfDraft(p){const x=prOf(p),sp={};for(const k of PROFCOMPS[p])sp[k]=clone(CATSPEC[k]||[]);
   return {kind:'pfEd',p,tab:'prof',rub:'A',m:x.m||'',f:x.f||'',traits:x.traits.slice(),tnew:'',specs:sp,spEd:null,tnom:x.titre.nom,tdesc:x.titre.desc||'',fx:clone(x.titre.fx||[]),fxEd:null,err:''};}
@@ -204,9 +204,19 @@ function ppCartBuy(g){const c0=S.chars[g.cid];if(!c0||!canEditC(c0))return;const
     c.achats.push(a);});
   pr.note=ppHave(pr)-K.tot;c.fortune.cur=fcur;S.dlg=null;saveChar(c);toast(K.items.length>1?K.items.length+' achats enregistrés':'Achat enregistré');}
 /* Abandon / retrait d'un titre ou d'un élément « Fortune +x » : bonus retiré, pas de remboursement, gardé grisé « jusqu'au … » */
-function ppAbSheet(g){const c=S.chars[g.cid],a=c&&(c.achats||[]).find(x=>x.id===g.aid);if(!a||!a.ppel||a.ppel.fin||!canEditC(c))return '';const x=a.ppel,v=ppElFort(x),f=lv(c,'fortune'),f1=Math.max(0,f-v),gd=typeof chNow==='function'?chNow():null;
-  return sheetW('Abandonner',`<div class="shd"><h2>Abandonner / retirer</h2></div><p class="small">« ${esc(x.nom)} »${v?` : Fortune ${f} → ${f1}`:''}. Aucun PP n'est rendu. L'élément reste affiché, grisé, ${gd?"jusqu'au "+esc(chDateTxt(gd))+' (date du jeu)':'avec la mention « abandonné » (pas de date du jeu)'}.</p>
-    <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="ppAbOk">Abandonner</button></div>`);}
+/* 01/12 : fenêtre d'une ligne de PP (Situation) : nom affiché (précision), détail, « Terminer / retirer » ou « Reprendre » */
+function ppAbSheet(g){const c=S.chars[g.cid],a=c&&(c.achats||[]).find(x=>x.id===g.aid);if(!a||!a.ppel||!canEditC(c))return '';const x=a.ppel,end=!!x.fin,v=ppElFort(x),f=lv(c,'fortune'),f1=Math.max(0,f-v),gd=typeof chNow==='function'?chNow():null;
+  if(g.prec===undefined){g.prec=x.prec||'';g.note=x.note||'';}
+  const ask=g.ab?`<div class="delconf"><div><b>Terminer « ${esc(x.prec||x.nom)} » ?</b>${v?` Fortune ${f} → ${f1}.`:''} Aucun PP n'est rendu. La ligne reste affichée, grisée, ${gd?"jusqu'au "+esc(chDateTxt(gd))+' (date du jeu)':'avec la mention « terminé »'}.</div><div class="acts"><button class="btn" data-act="ppAbNo">Annuler</button><button class="btn danger" data-act="ppAbOk">Confirmer</button></div></div>`:'';
+  return sheetW(x.prec||x.nom,`<div class="shd"><h2>${esc(x.prec||x.nom)}</h2></div><div class="muted small">${esc(x.nom)} · ${esc(profLab(x.prof,c))}${end?' · terminé':''}</div>
+    <div class="field"><label for="ppl-p">Nom affiché</label><input id="ppl-p" type="text" data-ppl="prec" value="${esc(g.prec)}" placeholder="${esc(x.nom)}" autocomplete="off"></div>
+    <div class="field"><label for="ppl-n">Détail</label><textarea id="ppl-n" rows="2" data-ppl="note">${esc(g.note)}</textarea></div>
+    ${ask}<div class="actions">${end?`<button class="btn ghost" data-act="ppAbBack" style="margin-right:auto">Reprendre</button>`:g.ab?'':`<button class="btn ghost" data-act="ppAbAsk" style="margin-right:auto">Terminer / retirer</button>`}<button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="ppLineSave">Enregistrer</button></div>`);}
+document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.ppl!==undefined&&S.dlg&&S.dlg.kind==='ppAb')S.dlg[t.dataset.ppl]=t.value;});
+function ppLineSave(g){const c0=S.chars[g.cid];if(!canEditC(c0))return;const c=clone(c0),a=(c.achats||[]).find(x=>x.id===g.aid);if(!a||!a.ppel)return;
+  const p=String(g.prec||'').trim(),n=String(g.note||'').trim();if(p)a.ppel.prec=p;else delete a.ppel.prec;if(n)a.ppel.note=n;else delete a.ppel.note;S.dlg=null;saveChar(c);toast('Enregistré');}
+function ppUnend(g){const c0=S.chars[g.cid];if(!canEditC(c0))return;const c=clone(c0),a=(c.achats||[]).find(x=>x.id===g.aid);if(!a||!a.ppel||!a.ppel.fin)return;
+  const d=+a.ppel.finD||0;if(d){c.fortune=c.fortune||{max:15,cur:0};c.fortune.cur=(c.fortune.cur||0)+d;}delete a.ppel.fin;delete a.ppel.finT;delete a.ppel.finD;S.dlg=null;saveChar(c);toast('Repris');}
 function ppAbandon(g){const c0=S.chars[g.cid];if(!canEditC(c0))return;const c=clone(c0),a=(c.achats||[]).find(x=>x.id===g.aid);if(!a||!a.ppel||a.ppel.fin)return;
   const v=ppElFort(a.ppel);c.fortune=c.fortune||{max:15,cur:0};const f=c.fortune.cur||0,n=Math.max(0,f-v);c.fortune.cur=n;
   a.ppel.fin=(typeof chNow==='function'&&chNow())||{};a.ppel.finT='ab';if(f-n)a.ppel.finD=f-n;S.dlg=null;saveChar(c);toast('Abandonné');}
@@ -263,6 +273,10 @@ function pfAct(a,d,t){const g=S.dlg,G=isGest();
   if(a==='ppAb'){const c=S.chars[d.id];if(!canEditC(c))return false;S.dlg={kind:'ppAb',cid:c.id,aid:d.a};return;}
   if(a==='ppFxPre'){if(!isGest())return false;const r=ppFxPrefill();toast(r.n?r.fx+' effet'+(r.fx>1?'s':'')+' prérempli'+(r.fx>1?'s':'')+(r.amb?' · '+r.amb+' élément'+(r.amb>1?'s':'')+' signalé'+(r.amb>1?'s':'')+' (Paramètres › Données)':''):'Rien à préremplir');return;}
   if(a==='ppAbOk'&&g&&g.kind==='ppAb'){ppAbandon(g);return false;}
+  if(a==='ppAbAsk'&&g&&g.kind==='ppAb'){g.ab=true;return;}
+  if(a==='ppAbNo'&&g&&g.kind==='ppAb'){g.ab=false;return;}
+  if(a==='ppAbBack'&&g&&g.kind==='ppAb'){ppUnend(g);return false;}
+  if(a==='ppLineSave'&&g&&g.kind==='ppAb'){ppLineSave(g);return false;}
   if(!g)return false;
   if(a==='ppAch'&&(g.kind==='ppBuy'||g.kind==='cwPP')){S.ppAch=S.ppAch===false;return;}
   if(g.kind==='traits'){if(a==='trSave'){const c0=S.chars[g.cid];if(!canEditC(c0))return false;const c=clone(c0),hum=isHum(c);
