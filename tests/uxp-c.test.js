@@ -165,8 +165,13 @@ const sheet=page=>page.evaluate(()=>document.getElementById('sheetRoot').innerTe
       await page.fill('#hmtx','Texte modifié');await page.fill('#hmtit','Salut la table');await clk(page,'#sheetRoot [data-act=hmTxtSave]');await page.waitForTimeout(200);
       ok((db.get('meta/accueil')||{}).txt==='Texte modifié'&&(db.get('meta/accueil')||{}).tit==='Salut la table','titre et texte enregistrés');
       await page.evaluate(p=>{S.ptr={...(S.ptr||{}),'ill-acc-qui':p};S.accueil={...S.accueil,cad:{x:40,y:30,z:1.2}};persist('meta/accueil',S.accueil);S._force=true;render();},PIX);await page.waitForTimeout(200);
-      ok(await E(page,()=>!!document.querySelector('#app .acprev .whoimg img')&&!!document.querySelector('#app [data-act=gaCad][data-k=acc]')),'Z5-3 : aperçu et « Recadrer »');
+      ok(await E(page,()=>{const b=document.querySelector('#app #cb-ac-i .actions [data-act=gaCad][data-k=acc]');const r=b&&b.getBoundingClientRect(),blk=document.getElementById('cb-ac-i').getBoundingClientRect();return !!document.querySelector('#app .acprev .hmbimg img')&&!!b&&r.width>0&&r.top>=blk.top&&r.bottom<=blk.bottom+1;}),'Z5-3 : aperçu au format du bandeau et bouton « Recadrer » visible dans le bloc');
       ok((db.get('meta/accueil')||{}).txt==='Texte modifié','cadrage enregistré sans perdre le texte');
+      {const fp=require('path').join(require('os').tmpdir(),'acc-test.jpg');fs.writeFileSync(fp,Buffer.from(PIX.split(',')[1],'base64'));
+        await page.setInputFiles('#app input[data-ptrfile="ill-acc-qui"]',fp);await page.waitForTimeout(600);
+        ok(await E(page,()=>S.dlg&&S.dlg.kind==='gaCadEd'&&S.dlg.k==='acc'&&!!(S.ptr||{})['ill-acc-qui']),'nouvelle image d\'accueil : pas de vignette carrée, recadrage au format du bandeau ouvert directement');
+        await E(page,()=>{S.dlg=null;S._force=true;render();});
+        await page.evaluate(p=>{S.ptr={...(S.ptr||{}),'ill-acc-qui':p};S.accueil={...S.accueil,cad:{x:40,y:30,z:1.2}};persist('meta/accueil',S.accueil);S._force=true;render();},PIX);await page.waitForTimeout(200);}
       await clk(page,'#app [data-act=gaCad][data-k=acc]');await page.waitForTimeout(200);
       ok(await E(page,()=>S.dlg&&S.dlg.kind==='gaCadEd'&&!!document.getElementById('cadFr')),'Z5-3 : fenêtre de recadrage');
       ok(await E(page,()=>{const f=document.getElementById('cadFr');return f.classList.contains('accph')&&Math.abs(f.offsetWidth/f.offsetHeight-1.5)<0.05;}),'recadrage : cadre au format du bandeau (téléphone 3:2)');

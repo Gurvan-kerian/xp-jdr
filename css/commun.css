@@ -1448,3 +1448,4 @@ body.shstuck .shstk{display:flex}
 
 /* Recadrage de l'image d'accueil : cadre au format du bandeau (téléphone 3:2, ordinateur 7:3) */
 .cadfr.accph{aspect-ratio:3/2}.cadfr.accpc{aspect-ratio:7/3}
+.acprev .hmbimg{border-radius:12px;overflow:hidden;cursor:default}

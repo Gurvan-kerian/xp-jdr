@@ -473,7 +473,9 @@ document.addEventListener('change',ev=>{
   else if(t.dataset.rfpwq!==undefined&&S.rf){S.rf.pw[+t.dataset.rfpwq][2]=t.value;render();}
   else if((t.dataset.rfk==='fam'||t.dataset.rfk==='pa'||t.dataset.rfk==='pb'||t.dataset.rft!==undefined)&&S.rf){if(t.dataset.rft!==undefined)S.rf.typ[+t.dataset.rft][+t.dataset.p]=t.value;else S.rf[t.dataset.rfk]=t.value;render();}
   else if(t.dataset.ptrfile){const f=t.files&&t.files[0],cid=t.dataset.ptrfile,lab=t.dataset.plab||'',then=t.dataset.ptrthen||'',back=S.dlg&&S.dlg.kind!=='ptr'&&!/^ga[A-Z]/.test(S.dlg.kind)?S.dlg:null;t.value='';if(!f)return;const rd=new FileReader();
-    rd.onload=()=>{const im=new Image();im.onload=()=>{window._ptrImg=im;const w=im.naturalWidth,h=im.naturalHeight,base=Math.max(220/w,220/h);S.dlg={kind:'ptr',cid,lab,back,then,src:rd.result,w,h,base,z:1,x:130-w*base/2,y:130-h*base/2};S._force=true;render();};im.src=rd.result;};rd.readAsDataURL(f);}
+    rd.onload=()=>{const im=new Image();im.onload=()=>{window._ptrImg=im;const w=im.naturalWidth,h=im.naturalHeight,base=Math.max(220/w,220/h);S.dlg={kind:'ptr',cid,lab,back,then,src:rd.result,w,h,base,z:1,x:130-w*base/2,y:130-h*base/2};S._force=true;render();
+      if(typeof ACC_IMG!=='undefined'&&cid===ACC_IMG){const clk=(at)=>{const b=document.createElement('button');b.hidden=true;for(const [k,v] of Object.entries(at))b.dataset[k]=v;document.body.appendChild(b);b.click();b.remove();}; /* 01/12 : image d'accueil — pas de vignette carrée à cadrer : enregistrement direct, puis recadrage au format du bandeau */
+        clk({act:'ptrSave'});if(S.accueil&&S.accueil.cad){S.accueil={...S.accueil};delete S.accueil.cad;persist('meta/accueil',S.accueil);}clk({act:'gaCad',k:'acc',id:'qui'});}};im.src=rd.result;};rd.readAsDataURL(f);}
   else if(t.dataset.cf&&!canEditC(S.chars[t.dataset.id])){render();}
   else if(pfInput(t,'change')||riInput(t,'change')){}
   else if(t.dataset.cf==='race'){if(S.chars[t.dataset.id].race&&!canEdit()&&S.chars[t.dataset.id].type!=='PNJ')return;let c=clone(S.chars[t.dataset.id]);c.race=t.value||null;if(c.race&&c.creation&&!c.spPred)c=grantPredSp(c);saveChar(c);}
