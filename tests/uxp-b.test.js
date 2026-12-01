@@ -107,7 +107,7 @@ const hasX=page=>page.evaluate(()=>{const sh=document.querySelector('#sheetRoot 
       await page.evaluate(()=>{S.histF={};S._force=true;render();});
       console.log('   Situation et Relations');
       t=await go(page,"S.shTab='situ'");
-      ok(/Atalante/.test(t)&&/grand voilier/.test(t),'Z2-7 : précision en nom principal, catalogue dessous');
+      ok(/Atalante/.test(t)&&!/grand voilier/.test(t),'Z2-7 : nom renommé affiché seul, sans le nom du catalogue (02/12)');
       ok(/archéologue · principale/.test(t),'Z2-7 : activité « archéologue · principale »');
       ok(!/depuis la création/.test(t)&&await E(page,()=>!document.querySelector('#app .srcb')),'Z2-7 : ni « depuis la création » ni pastille PP');
       const ord=await E(page,()=>[...document.querySelectorAll('#app .rblk .rbt .t')].map(x=>x.textContent));

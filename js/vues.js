@@ -579,19 +579,21 @@ function ppNotable(c,a){const x=a.ppel,fk=(c.ppLk||{})[a.id],o=fk&&S.fiches[fk];
   const e=(ppEls()||{})[x.id];return !!(e&&(e.fx||[]).length)||/unique/i.test(x.nom||'');}
 /* 30/11 : achat de PP relié à une fiche lieu = ligne de « Résidence et lieux », pas de possession */
 const ppLieu=(c,a)=>{const fk=(c.ppLk||{})[a.id],f=fk&&S.fiches[fk];return f&&f.genre==='lieu'?f:null;};
+/* 02/12 : bonus d'un élément de PP, format court (« Fortune +1 », « Classe +1 ») */
+const ppBonusL=x=>[x.fort!=null?'Fortune '+x.fort:'',x.fortS!=null?'Fortune +'+x.fortS:'',ppFxFort(x)?'Fortune +'+ppFxFort(x):''].concat(ppElFx(x).filter(f=>f.t!=='rap'&&!(f.t==='perm'&&f.cible==='fortune')).map(fxLabel)).filter(Boolean);
 function ppLieuRows(c){const E=canEditC(c);return ppBought(c).filter(a=>!a.ppel.fin&&ppLieu(c,a)).map(a=>{const f=ppLieu(c,a),x=a.ppel,dt=''; /* 02/12 : aucune date d'achat affichée ; note sous la ligne ; crayon (ppAb) */
-  return `<div class="srow"><span>${lieuPathH(f.id)}${fi6Ref(f.id)} <span class="muted">· propriétaire</span><span class="d">${esc([dt,x.nom,(x.note||'').trim()].filter(Boolean).join(' · '))}</span></span>${E&&!x.titre?`<button type="button" class="ibtn sm" data-act="ppAb" data-id="${esc(c.id)}" data-a="${esc(a.id)}" aria-label="Modifier ${esc(f.nom)}">${ICON.crayon}</button>`:''}</div>`;});}
+  return `<div class="srow"><span>${lieuPathH(f.id)}${fi6Ref(f.id)} <span class="muted">· propriétaire</span>${(()=>{const g=ppBonusL(x).concat([(x.note||'').trim()]).filter(Boolean).join(' · ');return g?`<span class="d">${esc(g)}</span>`:'';})()}</span>${E&&!x.titre?`<button type="button" class="ibtn sm" data-act="ppAb" data-id="${esc(c.id)}" data-a="${esc(a.id)}" aria-label="Modifier ${esc(f.nom)}">${ICON.crayon}</button>`:''}</div>`;});}
 /* Lot 7 (30/11) : langues du personnage = français + spécialités de langue (Culture) + achats PP de la rubrique Langues ; doublons fusionnés (le nom le plus long gardé) */
 function langsOf(c){const out=[];const add=n=>{n=String(n||'').trim();if(!n)return;const k=nrmS(n);const i=out.findIndex(o=>{const m=nrmS(o);return m===k||m.includes(k)||k.includes(m);});if(i<0)out.push(n);else if(n.length>out[i].length)out[i]=n;};
   add('Français');for(const y of specsOf(c))if((y.cible==='comp:Culture'||!y.cible)&&isLangOf(c,y.nom))add(langName(y.nom));
   for(const a of ppBought(c))if(a.ppel.rub==='L'&&!a.ppel.fin){const x=a.ppel,p=(x.prec||'').trim();add(/^\d+\s+langue/i.test(x.nom)?p||x.nom:p?x.nom+' ('+p+')':x.nom);}
   return out;}
 function ppLinesOf(c,r,nb){const E=canEditC(c),TL=new Set(((c.situ||{}).titres||[]).map(e=>e.ppa).filter(Boolean)),L=ppBought(c).filter(a=>!TL.has(a.id)&&a.ppel.rub===r&&!(typeof fmIsAch==='function'&&fmIsAch(a))&&(nb==null||(!(r==='E'&&!a.ppel.fin&&ppLieu(c,a))&&ppNotable(c,a)===nb)));
-  /* Passe UX (Z2-7) : précision en nom principal, nom du catalogue en petit gris dessous ; activité « archéologue · principale » ; plus de « depuis la création » ni de pastille PP */
+  /* 02/12 : nom = fiche liée, sinon précision (renommable au crayon), sinon catalogue ; « · principale / secondaire » ; en gris : bonus (Fortune, Classe…), « jusqu'au … » d'une ligne terminée, note ; jamais de date d'achat, de pastille PP ni de nom du catalogue en gris */
   return L.filter(a=>!a.ppel.fin).concat(L.filter(a=>a.ppel.fin)).map(a=>{const x=a.ppel,end=!!x.fin,dt=end?(ppGd(x.fin)?"jusqu'au "+ppGd(x.fin):x.finT==='ab'?'abandonné':'terminé'):'', /* 02/12 : pas de date d'achat (« depuis le … ») ; « jusqu'au … » gardé sur une ligne terminée */
     pr=(x.prec||'').trim(),main=(pr||x.nom)+(r==='A'&&PPOPT[x.opt]?' · '+PPOPT[x.opt]:''),
     fk0=(c.ppLk||{})[a.id],shown=fk0&&S.fiches[fk0]?S.fiches[fk0].nom:(pr||x.nom),
-    bits=[nrm(shown)!==nrm(x.nom)?x.nom:'',dt,x.fort!=null?'Fortune '+x.fort:'',x.fortS!=null?'Fortune +'+x.fortS:'',ppFxFort(x)?'Fortune +'+ppFxFort(x):'',(x.note||'').trim()].filter(Boolean).join(' · ');
+    bits=ppBonusL(x).concat([dt,(x.note||'').trim()]).filter(Boolean).join(' · ');
     const fk=(c.ppLk||{})[a.id];return `<div class="srow${end?' end':''}"><span>${fk&&S.fiches[fk]?`<b>${fi6Ref(fk)}</b>${main!==(pr||x.nom)?esc(main.slice((pr||x.nom).length)):''}`:`<b>${esc(main)}</b>`}${bits?`<span class="d">${esc(bits)}</span>`:''}</span>${E&&!x.titre?`<button type="button" class="ibtn sm" data-act="ppAb" data-id="${esc(c.id)}" data-a="${esc(a.id)}" aria-label="Modifier ${esc(pr||x.nom)}">${ICON.crayon}</button>`:''}</div>`;});}
 /* ---------- Lot 2 bis (24/11/2026) : illustration de l'onglet Fiche ----------
    PJ fée : une illustration par forme, selon le sélecteur, distinctes du portrait (cartes, médaillons) ; autres personnages : le portrait seul.
