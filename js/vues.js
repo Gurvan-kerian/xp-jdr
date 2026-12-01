@@ -734,7 +734,7 @@ const relJOf=(c,pid)=>(c.rel||[]).filter(r=>r.pnj===pid).flatMap(r=>(r.jauges||[
 const REL_FG=['bete','org','famille','lieu'];
 const relFiche=r=>{const f=r.fiche&&S.fiches&&S.fiches[r.fiche];return f&&fiSee(f)?f:null;};
 function relRow(c,r,E){const p0=r.pnj&&S.chars[r.pnj],p=p0&&vis(p0)?p0:null,nom=r.grp||r.lib?r.nom:p0?(p0.court||p0.nom):(r.nom||'?'),rk=r.grp||r.lib?'':relRang(r),fz=relFiche(r);
-  const sub=r.grp||r.lib?[r.grp?'Contact de groupe':'',fz?fz.nom:'',r.note].filter(Boolean).join(' · '):p?[p.race,(p.por&&p.por.occ)||relOrgName(c,r)].filter(Boolean).join(' · '):(r.note||'');
+  const sub=r.grp||r.lib?[r.grp?'Contact de groupe':'',fz&&nrm(fz.nom)!==nrm(r.nom||'')?fz.nom:'',r.note].filter(Boolean).join(' · '):p?[p.race,(p.por&&p.por.occ)||relOrgName(c,r)].filter(Boolean).join(' · '):(r.note||'');
   const chips=[r.src==='pp'&&!p0? /* passe UX (Z2-5) : pastilles « PP » et « Féal » retirées */'<span class="rv3ch at">à rattacher</span>':'',''].join('');
   const act=r.grp||r.lib?`data-act="relGrp" data-id="${esc(r.id)}"`:p?`data-act="relMg" data-pnj="${esc(p.id)}"`:r.src==='pp'&&!p0?`data-act="relPP" data-id="${esc(r.aid)}"`:'';
   const J=p?relJOf(c,p.id):[],bo=p?relOrgBonus(c,r):0;
