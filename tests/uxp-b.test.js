@@ -125,9 +125,17 @@ const hasX=page=>page.evaluate(()=>{const sh=document.querySelector('#sheetRoot 
       ok(/Sylinth/.test(t)&&/Paris · vouivre/.test(t),'contact sans fiche PNJ : nom, fiche liée et note');
       await page.click('#app [data-act=relGrp][data-id=rl1]');await page.waitForTimeout(150);
       ok(await E(page,()=>/Contact sans fiche PNJ/.test(document.getElementById('sheetRoot').innerText)),'fenêtre « Contact sans fiche PNJ »');
-      await page.click('#sheetRoot [data-act=relLibPnj]');await page.waitForTimeout(300);
-      const r1=(db.get('chars/kerian').rel||[]).find(x=>x.id==='rl1');
-      ok(r1&&r1.pnj&&!r1.lib&&db.get('chars/'+r1.pnj)&&db.get('chars/'+r1.pnj).nom==='Sylinth','« + Créer la fiche PNJ » : fiche créée et reliée');
+      ok(await E(page,()=>!document.querySelector('#sheetRoot [data-act=relLibPnj]')&&!!document.querySelector('#sheetRoot [data-act=lnk][data-t=fiche][data-id=paris]')),'fiche liée : lien « Fiche : Paris », pas de « Créer la fiche PNJ »');
+      await page.evaluate(()=>{document.querySelector('#sheetRoot [data-act=lnk][data-t=fiche]').click();});await page.waitForTimeout(200);
+      ok(await E(page,()=>!S.dlg&&/Paris/.test(document.getElementById('app').innerText)),'le lien ouvre la fiche liée');
+      await page.evaluate(()=>{const n=clone(S.chars.kerian);n.rel=n.rel.concat([{id:'rl2',lib:true,niv:'contact',nom:'Grogh'}]);saveChar(n);navGo({t:'perso',id:'kerian'});S.shTab='rel';S._force=true;render();});
+      await page.evaluate(()=>{document.querySelector('#app [data-act=relGrp][data-id=rl2]').click();});await page.waitForTimeout(150);
+      await page.evaluate(()=>{document.querySelector('#sheetRoot [data-act=relLibPnj]').click();});await page.waitForTimeout(300);
+      const r1=(db.get('chars/kerian').rel||[]).find(x=>x.id==='rl2');
+      ok(r1&&r1.pnj&&!r1.lib&&r1.nom==='Grogh'&&db.get('chars/'+r1.pnj)&&db.get('chars/'+r1.pnj).nom==='Grogh','sans fiche liée : « + Créer la fiche PNJ » crée et relie (nom gardé)');
+      await page.evaluate(id=>{delete S.chars[id];S._force=true;render();},r1.pnj);
+      t=await E(page,()=>document.getElementById('app').innerText);
+      ok(/Grogh/.test(t)&&!!(await E(page,()=>document.querySelector('#app [data-act=relGrp][data-id=rl2]'))),'PNJ relié supprimé : nom gardé, fenêtre « Contact » ouverte au clic');
       t=await go(page,"S.view='params';S.ptab='pnj';S.shFold={'pn-j':false}");
       ok(/Jauges de relation/i.test(t)&&!/même organisation/.test(t),'Paramètres : réglage du bonus retiré');
       ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs[0]:''));await ctx.close();}
