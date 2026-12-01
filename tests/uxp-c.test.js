@@ -169,6 +169,9 @@ const sheet=page=>page.evaluate(()=>document.getElementById('sheetRoot').innerTe
       ok((db.get('meta/accueil')||{}).txt==='Texte modifié','cadrage enregistré sans perdre le texte');
       await clk(page,'#app [data-act=gaCad][data-k=acc]');await page.waitForTimeout(200);
       ok(await E(page,()=>S.dlg&&S.dlg.kind==='gaCadEd'&&!!document.getElementById('cadFr')),'Z5-3 : fenêtre de recadrage');
+      ok(await E(page,()=>{const f=document.getElementById('cadFr');return f.classList.contains('accph')&&Math.abs(f.offsetWidth/f.offsetHeight-1.5)<0.05;}),'recadrage : cadre au format du bandeau (téléphone 3:2)');
+      await clk(page,'#sheetRoot [data-act=gaCadFmt][data-v=pc]');await page.waitForTimeout(150);
+      ok(await E(page,()=>{const f=document.getElementById('cadFr');return f.classList.contains('accpc')&&Math.abs(f.offsetWidth/f.offsetHeight-7/3)<0.08;}),'recadrage : « Ordinateur » → format 7:3');
       await clk(page,'#sheetRoot [data-act=gaCadOk]');await page.waitForTimeout(150);
       await page.evaluate(()=>{S.id.off=false;S.id.state='need';S.pinF=null;S._force=true;render();});
       ok(await E(page,()=>{const w=document.querySelector('.who .whoimg img');return !!w&&w.compareDocumentPosition(document.querySelector('.who h2'))&Node.DOCUMENT_POSITION_FOLLOWING;}),'Z5-3 : image en tête de « Qui es-tu ? »');
@@ -176,6 +179,7 @@ const sheet=page=>page.evaluate(()=>document.getElementById('sheetRoot').innerTe
       ok(await E(page,()=>{const b=document.querySelector('#app .hmban.img');return !!b&&/Salut la table/.test(b.innerText)&&!!b.querySelector('.hmbimg img');}),'bandeau : image d\'accueil et titre modifié');
       await clk(page,'#app .hmbimg');await page.waitForTimeout(200);
       ok(await E(page,()=>typeof FI_VW!=='undefined'&&!!FI_VW),'bandeau : l\'image s\'ouvre en entier');
+      ok(await E(page,()=>{const i=document.querySelector('#app .hmbimg img');return !!i&&Math.abs(i.offsetWidth/i.offsetHeight-1.5)<0.05;}),'bandeau : image au format 3:2 (téléphone)');
       await E(page,()=>{fiViewerClose();S.hmBanBig=false;S._force=true;render();});
       ok(await E(page,()=>{const s=document.querySelector('#app .hmstrip.img');return !!s&&/url\(/.test(s.getAttribute('style')||'');}),'bande réduite avec l\'image en fond');
       ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs[0]:''));await ctx.close();}

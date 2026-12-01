@@ -192,18 +192,20 @@ const cadOk=c=>!!c&&(+c.z>1||+c.x!==50||+c.y!==50);
 const cadSt=c=>cadOk(c)?` style="object-position:${+c.x}% ${+c.y}%;transform:scale(${Math.max(1,+c.z||1)});transform-origin:${+c.x}% ${+c.y}%"`:'';
 function cadDoc(k,id){return k==='acc'?{...(S.accueil||{}),nom:"Image d'accueil"}:k==='jr'?(S.jour||{})[id]:S.fiches[id];} /* passe UX (Z5-3) : image de l'écran « Qui es-tu ? » */
 const cadCan=(k,d)=>!!d&&!S.visit&&(k==='acc'?isTech():k==='jr'?jrCanEd(d):fiCanEd(d));
-const cadSrc=(k,id)=>k==='acc'?(S.ptr&&S.ptr[ACC_IMG]):k==='jr'?(S.ptr&&S.ptr['ill-jr-'+id]):illOf('fiche',id);
+const cadSrc=(k,id)=>k==='acc'?(S.ptr&&S.ptr[ACC_IMG]&&(typeof bigSrc==='function'?bigSrc(ACC_IMG,S.ptr[ACC_IMG]):S.ptr[ACC_IMG])):k==='jr'?(S.ptr&&S.ptr['ill-jr-'+id]):illOf('fiche',id);
 const cadBtn=(k,id)=>`<button type="button" class="cadbtn" data-act="gaCad" data-k="${k}" data-id="${esc(id)}" aria-label="Recadrer l'image" title="Recadrer l'image"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>Recadrer</span></button>`;
 FI_DLG.add('gaCadEd');
 function gaCadSheet(g){const d=cadDoc(g.k,g.id),src=cadSrc(g.k,g.id);if(!d||!src||!cadCan(g.k,d))return null;const c={x:g.x,y:g.y,z:g.z};
   return fiShell(g,'Recadrer',`<div class="shd"><h2>Recadrer l'image</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="muted small">${esc(d.nom||'')} · glisse l'image pour la déplacer ; zoom avec le curseur ou la molette</div>
-    <div class="cadfr${g.k==='jr'?' jr':''}" id="cadFr"><img src="${src}" alt="" draggable="false" style="object-position:${c.x}% ${c.y}%;transform:scale(${c.z});transform-origin:${c.x}% ${c.y}%"></div>
+    ${g.k==='acc'?`<div class="subtabs" role="group" aria-label="Format du bandeau" style="margin-top:8px"><button type="button" data-act="gaCadFmt" data-v="ph" aria-pressed="${g.fmt!=='pc'}">Téléphone</button><button type="button" data-act="gaCadFmt" data-v="pc" aria-pressed="${g.fmt==='pc'}">Ordinateur</button></div>`:''}
+    <div class="cadfr${g.k==='jr'?' jr':''}${g.k==='acc'?(g.fmt==='pc'?' accpc':' accph'):''}" id="cadFr"><img src="${src}" alt="" draggable="false" style="object-position:${c.x}% ${c.y}%;transform:scale(${c.z});transform-origin:${c.x}% ${c.y}%"></div>
     <label class="cadz"><span>Zoom</span><input type="range" id="cadZ" min="1" max="4" step="0.05" value="${c.z}" aria-label="Zoom"></label>
-    <div class="muted small">L'image d'origine n'est pas modifiée ; seul le cadrage est enregistré. Sur téléphone, le cadre est plus haut : le point central reste au centre.</div>
+    <div class="muted small">${g.k==='acc'?'Le cadre a le format du bandeau de l\'accueil ; le même cadrage sert au téléphone et à l\'ordinateur : vérifie les deux. ':''}L'image d'origine n'est pas modifiée ; seul le cadrage est enregistré.${g.k==='acc'?'':' Sur téléphone, le cadre est plus haut : le point central reste au centre.'}</div>
     <div class="actions" style="margin-top:10px"><button class="btn ghost" style="margin-right:auto" data-act="gaCadDef">Par défaut</button><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="gaCadOk">Enregistrer</button></div>`);}
 function gaCadAct(a,d){const g=S.dlg;
-  if(a==='gaCad'){const x=cadDoc(d.k,d.id);if(!cadCan(d.k,x))return true;const c=x.cad||{};fiOpenDlg({kind:'gaCadEd',k:d.k,id:d.id,x:c.x!=null?+c.x:50,y:c.y!=null?+c.y:50,z:+c.z>1?+c.z:1});render();return true;}
+  if(a==='gaCad'){const x=cadDoc(d.k,d.id);if(!cadCan(d.k,x))return true;const c=x.cad||{};fiOpenDlg({kind:'gaCadEd',k:d.k,id:d.id,fmt:typeof isWide==='function'&&isWide()?'pc':'ph',x:c.x!=null?+c.x:50,y:c.y!=null?+c.y:50,z:+c.z>1?+c.z:1});render();return true;}
   if(!g||g.kind!=='gaCadEd')return true;
+  if(a==='gaCadFmt'){g.fmt=d.v==='pc'?'pc':'ph';S._fiRedraw=true;render();return true;} /* 01/12 : format du bandeau d'accueil */
   if(a==='gaCadDef'){g.x=50;g.y=50;g.z=1;S._fiRedraw=true;render();return true;}
   if(a==='gaCadOk'){const x=cadDoc(g.k,g.id);if(!cadCan(g.k,x))return true;const n=clone(x),c={x:Math.round(g.x*10)/10,y:Math.round(g.y*10)/10,z:Math.round(g.z*100)/100};
     if(cadOk(c))n.cad=c;else delete n.cad;S.dlg=null;if(g.k==='acc'){delete n.nom;S.accueil=n;persist('meta/accueil',n);render();}else if(g.k==='jr')jrSave(n);else fiSave(n);toast('Cadrage enregistré');return true;}
