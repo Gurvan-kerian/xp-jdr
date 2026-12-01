@@ -150,12 +150,12 @@ tr.avg td{border-top:2px solid var(--line);font-style:italic}
 .star{border:0;background:transparent;font-size:24px;line-height:1;padding:3px 4px;color:var(--muted)}
 .star.on{color:var(--plan)}
 html{color-scheme:light}body{margin:0}
-/* ===== Skin « Belle Époque féerique » : parchemin, laiton, vert-de-gris ===== */
+/* ===== Skin « Belle Époque » : vélin, laiton, bleu de Prusse (habillage du 01/12) ===== */
 :root{
-  --bg:#efe5cf; --surface:#fbf6e8; --surface2:#e8dcc0; --fg:#2a2017; --muted:#766650; --line:#cdb98f;
-  --accent:#1d6b66; --accent-fg:#fbf6e8; --accent-soft:#cde3dc;
+  --bg:#efe5cf; --surface:#fbf6e8; --surface2:#e8dcc0; --fg:#1c2530; --muted:#5e5747; --line:#cdb98f;
+  --accent:#1f3a52; --accent-fg:#fbf6e8; --accent-soft:#d6dee4;
   --brass:#b0852f; --brass-hi:#e6c46e; --brass-lo:#7d5a1c;
-  --bar-hi:#46a198; --bar:#1d6b66; --bar-lo:#134a46;
+  --bar-hi:#4f7a9c; --bar:#1f3a52; --bar-lo:#142838;
   --plan:#9c5a18; --plan-soft:#f0d9b0;
   --good:#43763a; --good-soft:#dbe7c6; --bad:#9a2c32; --bad-soft:#f0d2ca;
   --paper:rgba(255,255,255,.45); --grain:rgba(120,90,40,.04);
@@ -163,19 +163,19 @@ html{color-scheme:light}body{margin:0}
   --shadow:0 -8px 30px rgba(40,25,10,.3);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0f1b1e; --surface:#172a2e; --surface2:#203a3f; --fg:#f0e4c8; --muted:#a99c80; --line:#35504f;
-  --accent:#e2b955; --accent-fg:#10201f; --accent-soft:#3b3920;
-  --brass:#e2b955; --brass-hi:#f6dc94; --brass-lo:#a07a28;
-  --bar-hi:#f6dc94; --bar:#e2b955; --bar-lo:#a07a28;
-  --plan:#e8934a; --plan-soft:#42301a; --good:#93d08a; --good-soft:#1f3a2a; --bad:#ff9382; --bad-soft:#47231f;
-  --paper:rgba(226,185,85,.07); --grain:rgba(226,185,85,.025); --shadow:0 -8px 30px rgba(0,0,0,.6); color-scheme:dark}}
+  --bg:#0e161d; --surface:#16212b; --surface2:#1e2c38; --fg:#e9e6dc; --muted:#a2aab0; --line:#5c4a26;
+  --accent:#d9b35a; --accent-fg:#0e161d; --accent-soft:#3a321c;
+  --brass:#c9a24a; --brass-hi:#ecd08a; --brass-lo:#94741f;
+  --bar-hi:#ecd08a; --bar:#c9a24a; --bar-lo:#94741f;
+  --plan:#e2b955; --plan-soft:#3a321c; --good:#93d08a; --good-soft:#1f3a2a; --bad:#ff9382; --bad-soft:#47231f;
+  --paper:rgba(201,162,74,.05); --grain:rgba(201,162,74,.02); --shadow:0 -8px 30px rgba(0,0,0,.6); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0f1b1e; --surface:#172a2e; --surface2:#203a3f; --fg:#f0e4c8; --muted:#a99c80; --line:#35504f;
-  --accent:#e2b955; --accent-fg:#10201f; --accent-soft:#3b3920;
-  --brass:#e2b955; --brass-hi:#f6dc94; --brass-lo:#a07a28;
-  --bar-hi:#f6dc94; --bar:#e2b955; --bar-lo:#a07a28;
-  --plan:#e8934a; --plan-soft:#42301a; --good:#93d08a; --good-soft:#1f3a2a; --bad:#ff9382; --bad-soft:#47231f;
-  --paper:rgba(226,185,85,.07); --grain:rgba(226,185,85,.025); --shadow:0 -8px 30px rgba(0,0,0,.6); color-scheme:dark}
+  --bg:#0e161d; --surface:#16212b; --surface2:#1e2c38; --fg:#e9e6dc; --muted:#a2aab0; --line:#5c4a26;
+  --accent:#d9b35a; --accent-fg:#0e161d; --accent-soft:#3a321c;
+  --brass:#c9a24a; --brass-hi:#ecd08a; --brass-lo:#94741f;
+  --bar-hi:#ecd08a; --bar:#c9a24a; --bar-lo:#94741f;
+  --plan:#e2b955; --plan-soft:#3a321c; --good:#93d08a; --good-soft:#1f3a2a; --bad:#ff9382; --bad-soft:#47231f;
+  --paper:rgba(201,162,74,.05); --grain:rgba(201,162,74,.02); --shadow:0 -8px 30px rgba(0,0,0,.6); color-scheme:dark}
 
 body{background-color:var(--bg);background-image:radial-gradient(ellipse at 15% 0%,var(--paper),transparent 55%),repeating-linear-gradient(45deg,var(--grain) 0 2px,transparent 2px 7px)}
 h1,h2,.num,.strip b,.team .big,.team .nm,.derived b,.stepper .v,.prof-head b{font-variant-numeric:lining-nums tabular-nums}
