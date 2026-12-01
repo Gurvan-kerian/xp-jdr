@@ -579,8 +579,8 @@ function ppNotable(c,a){const x=a.ppel,fk=(c.ppLk||{})[a.id],o=fk&&S.fiches[fk];
   const e=(ppEls()||{})[x.id];return !!(e&&(e.fx||[]).length)||/unique/i.test(x.nom||'');}
 /* 30/11 : achat de PP relié à une fiche lieu = ligne de « Résidence et lieux », pas de possession */
 const ppLieu=(c,a)=>{const fk=(c.ppLk||{})[a.id],f=fk&&S.fiches[fk];return f&&f.genre==='lieu'?f:null;};
-function ppLieuRows(c){return ppBought(c).filter(a=>!a.ppel.fin&&ppLieu(c,a)).map(a=>{const f=ppLieu(c,a),x=a.ppel,dt=ppGd(x.debut)?'depuis le '+ppGd(x.debut):a.crea?'depuis la création':'';
-  return `<div class="srow"><span>${lieuPathH(f.id)}${fi6Ref(f.id)} <span class="muted">· propriétaire</span><span class="d">${esc([dt,x.nom].filter(Boolean).join(' · '))}</span></span></div>`;});}
+function ppLieuRows(c){const E=canEditC(c);return ppBought(c).filter(a=>!a.ppel.fin&&ppLieu(c,a)).map(a=>{const f=ppLieu(c,a),x=a.ppel,dt=''; /* 02/12 : aucune date d'achat affichée ; note sous la ligne ; crayon (ppAb) */
+  return `<div class="srow"><span>${lieuPathH(f.id)}${fi6Ref(f.id)} <span class="muted">· propriétaire</span><span class="d">${esc([dt,x.nom,(x.note||'').trim()].filter(Boolean).join(' · '))}</span></span>${E&&!x.titre?`<button type="button" class="ibtn sm" data-act="ppAb" data-id="${esc(c.id)}" data-a="${esc(a.id)}" aria-label="Modifier ${esc(f.nom)}">${ICON.crayon}</button>`:''}</div>`;});}
 /* Lot 7 (30/11) : langues du personnage = français + spécialités de langue (Culture) + achats PP de la rubrique Langues ; doublons fusionnés (le nom le plus long gardé) */
 function langsOf(c){const out=[];const add=n=>{n=String(n||'').trim();if(!n)return;const k=nrmS(n);const i=out.findIndex(o=>{const m=nrmS(o);return m===k||m.includes(k)||k.includes(m);});if(i<0)out.push(n);else if(n.length>out[i].length)out[i]=n;};
   add('Français');for(const y of specsOf(c))if((y.cible==='comp:Culture'||!y.cible)&&isLangOf(c,y.nom))add(langName(y.nom));
@@ -588,11 +588,11 @@ function langsOf(c){const out=[];const add=n=>{n=String(n||'').trim();if(!n)retu
   return out;}
 function ppLinesOf(c,r,nb){const E=canEditC(c),TL=new Set(((c.situ||{}).titres||[]).map(e=>e.ppa).filter(Boolean)),L=ppBought(c).filter(a=>!TL.has(a.id)&&a.ppel.rub===r&&!(typeof fmIsAch==='function'&&fmIsAch(a))&&(nb==null||(!(r==='E'&&!a.ppel.fin&&ppLieu(c,a))&&ppNotable(c,a)===nb)));
   /* Passe UX (Z2-7) : précision en nom principal, nom du catalogue en petit gris dessous ; activité « archéologue · principale » ; plus de « depuis la création » ni de pastille PP */
-  return L.filter(a=>!a.ppel.fin).concat(L.filter(a=>a.ppel.fin)).map(a=>{const x=a.ppel,end=!!x.fin,dt=end?(ppGd(x.fin)?"jusqu'au "+ppGd(x.fin):x.finT==='ab'?'abandonné':'terminé'):(ppGd(x.debut)?'depuis le '+ppGd(x.debut):''),
+  return L.filter(a=>!a.ppel.fin).concat(L.filter(a=>a.ppel.fin)).map(a=>{const x=a.ppel,end=!!x.fin,dt=end?(ppGd(x.fin)?"jusqu'au "+ppGd(x.fin):x.finT==='ab'?'abandonné':'terminé'):'', /* 02/12 : pas de date d'achat (« depuis le … ») ; « jusqu'au … » gardé sur une ligne terminée */
     pr=(x.prec||'').trim(),main=(pr||x.nom)+(r==='A'&&PPOPT[x.opt]?' · '+PPOPT[x.opt]:''),
-    bits=[pr?x.nom:'',dt,x.fort!=null?'Fortune '+x.fort:'',x.fortS!=null?'Fortune +'+x.fortS:'',ppFxFort(x)?'Fortune +'+ppFxFort(x):'',(x.note||'').trim()].filter(Boolean).join(' · ');
-    const fk=(c.ppLk||{})[a.id];return `<div class="srow${end?' end':''}"><span>${fk&&S.fiches[fk]?`<b>${fi6Ref(fk)}</b>${main!==(pr||x.nom)?esc(main.slice((pr||x.nom).length)):''}`:`<b>${esc(main)}</b>`}${(()=>{let ex='';if(fk&&S.fiches[fk]&&pr){const fn=S.fiches[fk].nom,k=pr.toLowerCase().indexOf(fn.toLowerCase());ex=(k<0?pr:(pr.slice(0,k).replace(/^\s*(le|la|les|l')\s*/i,'')+' '+pr.slice(k+fn.length)).trim());}else if(fk&&S.fiches[fk]&&nrm(S.fiches[fk].nom)!==nrm(x.nom))ex=x.nom; /* 01/12 : fiche liée = nom principal ; reste de la précision en gris */
-      const b2=[ex,bits].filter(Boolean).join(' · ');return b2?`<span class="d">${esc(b2)}</span>`:'';})()}</span>${E&&!x.titre?`<button type="button" class="ibtn sm" data-act="ppAb" data-id="${esc(c.id)}" data-a="${esc(a.id)}" aria-label="Modifier ${esc(pr||x.nom)}">${ICON.crayon}</button>`:''}</div>`;});}
+    fk0=(c.ppLk||{})[a.id],shown=fk0&&S.fiches[fk0]?S.fiches[fk0].nom:(pr||x.nom),
+    bits=[nrm(shown)!==nrm(x.nom)?x.nom:'',dt,x.fort!=null?'Fortune '+x.fort:'',x.fortS!=null?'Fortune +'+x.fortS:'',ppFxFort(x)?'Fortune +'+ppFxFort(x):'',(x.note||'').trim()].filter(Boolean).join(' · ');
+    const fk=(c.ppLk||{})[a.id];return `<div class="srow${end?' end':''}"><span>${fk&&S.fiches[fk]?`<b>${fi6Ref(fk)}</b>${main!==(pr||x.nom)?esc(main.slice((pr||x.nom).length)):''}`:`<b>${esc(main)}</b>`}${bits?`<span class="d">${esc(bits)}</span>`:''}</span>${E&&!x.titre?`<button type="button" class="ibtn sm" data-act="ppAb" data-id="${esc(c.id)}" data-a="${esc(a.id)}" aria-label="Modifier ${esc(pr||x.nom)}">${ICON.crayon}</button>`:''}</div>`;});}
 /* ---------- Lot 2 bis (24/11/2026) : illustration de l'onglet Fiche ----------
    PJ fée : une illustration par forme, selon le sélecteur, distinctes du portrait (cartes, médaillons) ; autres personnages : le portrait seul.
    Illustration manquante : cadre vide (avec « Ajouter » pour le joueur du personnage et la gestion). */

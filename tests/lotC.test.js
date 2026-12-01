@@ -132,7 +132,7 @@ const f1=r(`K1.fortune.cur`);
 r(`ppCartBuy({kind:'ppBuy',cid:'kerian',prof:'Gentleman',rub:'all',q:'',cart:[{id:ACTS[ACTS.length-1][0],opt:'p',prec:''}]});K2=S.chars.kerian;OLD=K2.achats.find(a=>a.ppel.id===ACTS[0][0]);NEW=K2.achats.find(a=>a.ppel.id===ACTS[ACTS.length-1][0]);`);
 ok(r(`!!OLD.ppel.fin&&OLD.ppel.finT==='remp'&&NEW.remp===OLD.id`),'changement d\'activité principale : l\'ancienne est terminée (date du jeu)');
 ok(r(`K2.fortune.cur`)===Math.min(15,f1+(fP1-fP0)),'changement d\'activité : Fortune ajustée de la différence');
-ok(r(`/jusqu&#39;au/.test(ppLinesOf(K2,'A').join(''))&&/depuis le/.test(ppLinesOf(K2,'A').join(''))&&/srow end/.test(ppLinesOf(K2,'A').join(''))`),'Situation : ancienne activité grisée « jusqu\'au », nouvelle « depuis le »');
+ok(r(`/jusqu&#39;au/.test(ppLinesOf(K2,'A').join(''))&&!/depuis le/.test(ppLinesOf(K2,'A').join(''))&&/srow end/.test(ppLinesOf(K2,'A').join(''))`),'Situation : ancienne activité grisée « jusqu\'au », nouvelle sans date d\'achat (02/12)');
 r(`K3=cancelAchat(K2,NEW.id).c;`);ok(r(`K3.fortune.cur===${f1}&&!K3.achats.find(a=>a.id===OLD.id).ppel.fin`),'annulation de l\'achat : Fortune rétablie, ancienne activité remise en cours');
 r(`S.chars.kerian=K3;AB=K3.achats.find(a=>a.ppel.id===ART[0]);ppAbandon({kind:'ppAb',cid:'kerian',aid:AB.id});K4=S.chars.kerian;`);
 ok(r(`K4.fortune.cur===${f1}-1&&K4.achats.find(a=>a.id===AB.id).ppel.finT==='ab'`),'abandon : bonus de Fortune retiré, pas de remboursement, élément gardé « terminé »');
