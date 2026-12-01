@@ -38,3 +38,5 @@ Installation : `npm install` puis `npx playwright install chromium`, puis `npm t
 
 - `uxp-d.test.js` (01/12/2026) : passe UX lot D « Univers », données inventées : PNJ (lettres uniques), organisations (titres réels, une seule forme, types multiples, n membres), lieux (personnages liés par nature, décédés repliés), objets (détenteur seul, catégorie dans Filtres), galerie des lieux et objets, Mentions, familles, Histoire (page de l'élément), Bestiaire en groupes, Situation d'un PNJ, aides « ? », colonnes sur ordinateur, contrastes, tour des écrans.
   `node tests/uxp-d.test.js`
+- `cartes-sync.test.js` (01/12/2026) : Paramètres › Cartes suit les données (catégories, types, moyens créés ailleurs visibles tant que rien n'est modifié ; à l'enregistrement, créations faites ailleurs gardées, fusions appliquées ; « Annuler » reprend les données). Sans navigateur.
+  `node tests/cartes-sync.test.js`

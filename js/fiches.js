@@ -2107,7 +2107,10 @@ function caCatSheet(g){const P=S.caPd,c=P&&P.cats[g.i];if(!c||!canEdit())return 
     ${n?'<div class="muted small">Corbeille : seulement quand aucun repère n\'utilise la catégorie.</div>':''}
     <div class="muted small">Les changements s'appliquent avec « Enregistrer » en bas de la page.</div>
     <div class="actions"><button class="btn pri" data-act="closeSheet">Fermer</button></div></div></div>`;}
-function caParams(){const G=canEdit();if(!S.caPd)S.caPd=clone(caCfg());const P=S.caPd,used={};for(const r of fiAll())if(r.genre==='rep'){const k=r.cat||caCfg().cats[0].id;used[k]=(used[k]||0)+1;}
+/* Correctif 01/12/2026 : le brouillon de Paramètres › Cartes suit les données tant qu'il n'est pas modifié ; à l'enregistrement, ce qui a été créé ailleurs entre-temps est gardé */
+function caPdFresh(){const C=caCfg();S.caPd={...clone(C),types:caTypSort(clone(caTypes()))};S.caPdC0=clone(C);S.caPdB=JSON.stringify(S.caPd);}
+const caPdDirty=()=>!!S.caPd&&JSON.stringify(S.caPd)!==S.caPdB;
+function caParams(){const G=canEdit();const dk=S.dlg&&(S.dlg.kind==='caTyp'||S.dlg.kind==='caCat');if(!S.caPd||(!dk&&!caPdDirty()))caPdFresh();const P=S.caPd,used={};for(const r of fiAll())if(r.genre==='rep'){const k=r.cat||caCfg().cats[0].id;used[k]=(used[k]||0)+1;}
   /* Lot 4 : nom en entier, nombre de repères, ordre par glisser ⋮⋮ ; le crayon ouvre la catégorie (nom, couleur, fusion, suppression) */
   if(!P.types)P.types=caTypSort(clone(caTypes()));const TU=caTypUsed();
   const cats=P.cats.map((c,i)=>`<div class="srow capr2" data-capi="${i}" data-k="cats">${G?`<span class="cadrag" data-cadrag="${i}" data-k="cats" title="Glisser pour changer l'ordre" aria-hidden="true">⋮⋮</span>`:''}<span class="cadot" style="background:${esc(c.coul)}" aria-hidden="true"></span><span class="cmain"><b>${esc(c.nom)}</b><small class="muted">${used[c.id]||0} repère${(used[c.id]||0)>1?'s':''}</small></span>${G?`<button type="button" class="ibtn" data-act="caPdCat" data-i="${i}" aria-label="Modifier ${esc(c.nom)}">${ICON.crayon}</button>`:''}</div>`).join('');
@@ -2144,8 +2147,9 @@ function caParamAct(a,d){if(!canEdit())return true;const P=S.caPd;if(!P)return t
   if(a==='caPdCat'){if(!P.cats[+d.i])return true;S.dlg={kind:'caCat',i:+d.i};render();return true;}
   if(a==='caPdMv'){const g=S.dlg,L=g&&g.kind==='caTyp'?P.types:P.cats,i=g&&(g.kind==='caCat'||g.kind==='caTyp')?g.i:+d.i,t=i+(+d.v);if(t<0||t>=L.length)return true;[L[i],L[t]]=[L[t],L[i]];if(g&&(g.kind==='caCat'||g.kind==='caTyp'))g.i=t;render();return true;}
   if(a==='caPdCatDel'){const g=S.dlg;if(!g||g.kind!=='caCat')return true;const c=P.cats[g.i];if(!c||caCatUsed()[c.id])return true;P.cats.splice(g.i,1);S.dlg=null;render();return true;}
-  if(a==='caPdReset'){S.caPd=null;render();return true;}
-  if(a==='caPdSave'){const M=P.merge||[],ok=new Set(P.cats.map(c=>c.id));
+  if(a==='caPdReset'){S.caPd=null;S.caPdB=null;S.caPdC0=null;render();return true;}
+  if(a==='caPdSave'){const B=S.caPdC0||{},Cn=caCfg();for(const k of ['cats','types','moy']){const was=new Set((B[k]||[]).map(x=>x.id)),has=new Set((P[k]||[]).map(x=>x.id));for(const x of (Cn[k]||[]))if(!was.has(x.id)&&!has.has(x.id))P[k].push(clone(x));}
+    const M=P.merge||[],ok=new Set(P.cats.map(c=>c.id));
     const to=id=>{let x=id,n=0;while(!ok.has(x)&&n++<20){const m=M.find(y=>y[0]===x);if(!m)break;x=m[1];}return ok.has(x)?x:(P.cats[0]||{}).id;};
     if(!P.cats.length){toast('Il faut au moins une catégorie');return true;}
     const TM=P.tmerge||[],tok=new Set(P.types.map(t=>t.id)),tto=id=>{let x=id,n=0;while(!tok.has(x)&&n++<20){const m=TM.find(y=>y[0]===x);if(!m)break;x=m[1];}return tok.has(x)?x:'';};
