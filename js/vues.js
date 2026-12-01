@@ -686,7 +686,7 @@ const REL_SET=['contact','allie','ennemi','aucun'];
 /* 30/11/2026 : mention majeur / mineur à côté du nom du profil (PJ, c.traits.maj.p / min.p) */
 const profMM=(c,p)=>{const t=c&&c.type==='PJ'&&c.traits||{};return t.maj&&t.maj.p===p?'majeur':t.min&&t.min.p===p?'mineur':'';};
 const profMMh=(c,p)=>{const m=profMM(c,p);return m?` <small class="pmm">${m}</small>`:'';};
-function relsOf(c){const R=(c.rel||[]).filter(r=>r.pnj||r.grp).map(r=>({...r}));
+function relsOf(c){const R=(c.rel||[]).filter(r=>r.pnj||r.grp||r.lib).map(r=>({...r})); /* 01/12 : lib = contact sans fiche PNJ */
   const ov=p=>R.find(r=>r.pnj===p&&REL_SET.includes(r.niv)),fe=Object.values(S.chars).filter(f=>f.pj===c.id&&vis(f)),line=p=>R.find(r=>r.pnj===p&&r.niv!=='neutre');
   for(const f of fe){const o=ov(f.id);if(o)o.fealA=true;else R.push({id:'feal:'+f.id,pnj:f.id,virt:true,niv:'allie',src:'feal'});}
   for(const a of ppBought(c).filter(a=>a.ppel.rub==='C')){const pid=ctcPnjOf(a.ppel),l=pid&&line(pid);
@@ -730,10 +730,13 @@ function relAvatar(r){const p=r.pnj&&S.chars[r.pnj],u=p&&portrait(p);
   return u?`<img class="rv3av" src="${esc(u)}" alt="" loading="lazy">`:`<span class="rv3av ini" aria-hidden="true">${esc(relIni(r.nom||(p&&(p.court||p.nom))))}</span>`;}
 /* jauges ouvertes d'un PNJ (toutes ses entrées) */
 const relJOf=(c,pid)=>(c.rel||[]).filter(r=>r.pnj===pid).flatMap(r=>(r.jauges||[]).filter(j=>!j.done).map(j=>({...j,rid:r.id})));
-function relRow(c,r,E){const p0=r.pnj&&S.chars[r.pnj],p=p0&&vis(p0)?p0:null,nom=r.grp?r.nom:p0?(p0.court||p0.nom):(r.nom||'?'),rk=r.grp?'':relRang(r);
-  const sub=r.grp?['Contact de groupe',r.note].filter(Boolean).join(' · '):p?[p.race,(p.por&&p.por.occ)||relOrgName(c,r)].filter(Boolean).join(' · '):(r.note||'');
+/* 01/12 : fiche liée à un contact de groupe ou à un contact sans fiche PNJ (Bestiaire, organisation, famille, lieu) */
+const REL_FG=['bete','org','famille','lieu'];
+const relFiche=r=>{const f=r.fiche&&S.fiches&&S.fiches[r.fiche];return f&&fiSee(f)?f:null;};
+function relRow(c,r,E){const p0=r.pnj&&S.chars[r.pnj],p=p0&&vis(p0)?p0:null,nom=r.grp||r.lib?r.nom:p0?(p0.court||p0.nom):(r.nom||'?'),rk=r.grp||r.lib?'':relRang(r),fz=relFiche(r);
+  const sub=r.grp||r.lib?[r.grp?'Contact de groupe':'',fz?fz.nom:'',r.note].filter(Boolean).join(' · '):p?[p.race,(p.por&&p.por.occ)||relOrgName(c,r)].filter(Boolean).join(' · '):(r.note||'');
   const chips=[r.src==='pp'&&!p0? /* passe UX (Z2-5) : pastilles « PP » et « Féal » retirées */'<span class="rv3ch at">à rattacher</span>':'',''].join('');
-  const act=r.grp?`data-act="relGrp" data-id="${esc(r.id)}"`:p?`data-act="relMg" data-pnj="${esc(p.id)}"`:r.src==='pp'&&!p0?`data-act="relPP" data-id="${esc(r.aid)}"`:'';
+  const act=r.grp||r.lib?`data-act="relGrp" data-id="${esc(r.id)}"`:p?`data-act="relMg" data-pnj="${esc(p.id)}"`:r.src==='pp'&&!p0?`data-act="relPP" data-id="${esc(r.aid)}"`:'';
   const J=p?relJOf(c,p.id):[],bo=p?relOrgBonus(c,r):0;
   const jh=J.map(j=>{const d=j.diff!=null&&j.diff!==''?+j.diff:relDiff(relRang(r),j.obj),ds=d!=null?d-bo:null,f=j.cases||0,full=f>=j.taille;
     return `<div class="rv3j"><div class="rv3jb"><div class="rv3jt"><span>→ ${esc(REL_OBJ[j.obj][3])}</span><span class="num">${f} / ${j.taille}${ds!=null?' · diff. '+ds:''}</span></div>${pbar(f,j.taille)}</div>${E?`<button type="button" class="rv3jp${full?' ok':''}" data-act="relJ" data-id="${esc(j.rid)}" data-j="${esc(j.id)}" aria-label="${full?'Valider la jauge de ':'Ajouter des succès à la jauge de '}${esc(nom)}">${full?'✓':'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'}</button>`:''}</div>`;}).join('');
@@ -800,7 +803,14 @@ function shDlgSheet(g){const c=S.chars[g.cid];if(!c)return null;const f=g.f;
       +(openJ?`<div class="muted small">Jauge ${REL_OBJ[nx][2]} déjà ouverte.</div>`:'')
       +`${g.err?`<div class="bad small" role="alert">${esc(g.err)}</div>`:''}<div class="relbtns" style="margin-top:6px">${p&&vis(p)?`<button type="button" class="addl" data-act="lnk" data-t="perso" data-id="${esc(p.id)}">Fiche de ${esc(p.court||p.nom)}</button>`:''}${!p&&!nw?'<button type="button" class="addl" data-act="relGrp">+ Contact de groupe</button><button type="button" class="addl" data-act="relOJ">+ Autre jauge</button>':''}</div><div class="actions" style="margin-top:12px">${ppAid?`<button class="btn ghost" data-act="relPP" data-id="${esc(ppAid)}" style="margin-right:auto">Achat PP : PNJ relié</button>`:''}<button class="btn ghost" data-act="closeSheet">Annuler</button>${nx&&(p||nw)&&!openJ?`<button class="btn" data-act="relMgJ">Ouvrir une jauge ${REL_OBJ[nx][2]}</button>`:''}<button class="btn pri" data-act="relMgSave">${lost.length?'Enregistrer et fermer la jauge':'Enregistrer'}</button></div></div></div>`;}
   if(g.kind==='relEd'){const r=(c.rel||[]).find(x=>x.id===g.id);if(!r)return null;return dlgHead(REL_NIV[r.niv]||'Relation',esc(r.pnj&&S.chars[r.pnj]?S.chars[r.pnj].court:r.nom||''))+fld('note','Note',f.note,2)+dlgFoot('relDel','relEdSave');}
-  if(g.kind==='relGrp')return dlgHead(g.id?'Contact de groupe':'Nouveau contact de groupe',esc(c.court))+fld('nom','Intitulé (ex. Les druides)',f.nom)+fld('orig','Origine (ex. atout Ami des druides)',f.orig)+fld('note','Note',f.note,2)+dlgFoot(g.id?'relDel':'','relGrpSave');
+  if(g.kind==='relGrp'){const fL=f.lib===true||f.lib==='1',FL=fiSort(fiAll().filter(x=>REL_FG.includes(x.genre)&&fiSee(x))),GL={bete:'Bestiaire',org:'Organisation',famille:'Famille',lieu:'Lieu'};
+    return dlgHead(fL?(g.id?'Contact sans fiche PNJ':'Nouveau contact'):(g.id?'Contact de groupe':'Nouveau contact de groupe'),esc(c.court))
+      +`<div class="field"><span class="flab">Sorte</span><div class="seg" role="group" aria-label="Sorte">${[['0','Contact de groupe'],['1','Contact (une personne)']].map(([v,l])=>`<button type="button" data-act="dlgSet" data-k="lib" data-v="${v}" aria-pressed="${(fL?'1':'0')===v}">${l}</button>`).join('')}</div></div>`
+      +fld('nom',fL?'Nom (ex. Sylinth)':'Intitulé (ex. Les druides)',f.nom)
+      +`<div class="field"><label for="dk-fiche">Fiche liée <span class="muted">— facultatif (Bestiaire, organisation…)</span></label><select id="dk-fiche" data-dk="fiche"><option value="">— aucune —</option>${FL.map(x=>`<option value="${esc(x.id)}"${f.fiche===x.id?' selected':''}>${esc(x.nom)} · ${GL[x.genre]}</option>`).join('')}</select></div>`
+      +fld('orig','Origine (ex. atout Ami des druides)',f.orig)+fld('note','Note',f.note,2)
+      +(fL&&g.id?`<div class="relbtns"><button type="button" class="btn" data-act="relLibPnj">+ Créer la fiche PNJ « ${esc(f.nom||'')} »</button></div>`:'')
+      +dlgFoot(g.id?'relDel':'','relGrpSave');}
   if(g.kind==='relOJ')return dlgHead('Autre jauge',esc(c.court))+fld('nom','Intitulé',f.nom)+`<div style="display:flex;gap:8px"><div style="flex:1">${fld('taille','Jauge (cases)',f.taille)}</div><div style="flex:1">${fld('diff','Difficulté',f.diff)}</div></div>`+dlgFoot('','relOSave');
   return null;}
 function shCharAct(a,d){if(relpAct(a))return true;const c=S.chars[S.sel];
@@ -811,7 +821,7 @@ function shCharAct(a,d){if(relpAct(a))return true;const c=S.chars[S.sel];
   if(a==='dlgSet'&&S.dlg&&S.dlg.f){S.dlg.f[d.k]=d.k==='pub'||d.k==='res'?d.v==='1':d.v;render();return true;}
   if(a==='relF'){S.relF=d.k;try{localStorage.setItem('xp.relF',d.k);}catch(e){}render();return true;}
   if(a==='relJN'&&S.dlg&&S.dlg.kind==='relJ'){S.dlg.f.n=String(Math.max(0,(parseInt(S.dlg.f.n,10)||0)+(+d.v)));render();return true;}
-  const OPEN=['situEd','relMg','relJ','relNew','relEd','relGrp','relOJ','relPP','relAddS','relOAdd','relVal','relJDel','relOVal','relODel'],SAVE=['situSave','situDel','relMgSave','relMgJ','relJAdd','relNewSave','relNewJ','relPPSave','relPPDet','relPPNew','relEdSave','relDel','relGrpSave','relOSave'];
+  const OPEN=['situEd','relMg','relJ','relNew','relEd','relGrp','relOJ','relPP','relAddS','relOAdd','relVal','relJDel','relOVal','relODel'],SAVE=['relLibPnj','situSave','situDel','relMgSave','relMgJ','relJAdd','relNewSave','relNewJ','relPPSave','relPPDet','relPPNew','relEdSave','relDel','relGrpSave','relOSave'];
   if(!OPEN.includes(a)&&!SAVE.includes(a))return false;
   const cc=OPEN.includes(a)?c:S.chars[S.dlg&&S.dlg.cid];if(!cc||!canEditC(cc))return true;
   const now=today(),g=S.dlg;
@@ -874,9 +884,13 @@ function shCharAct(a,d){if(relpAct(a))return true;const c=S.chars[S.sel];
   else if(a==='relEd'){const r=(cc.rel||[]).find(x=>x.id===d.id);if(!r)return true;S.dlg={kind:'relEd',cid:cc.id,id:r.id,f:{note:r.note||''}};}
   else if(a==='relEdSave'){setC(n=>{n.rel=(n.rel||[]).map(r=>r.id!==g.id?r:{...r,note:(g.f.note||'').trim()});});S.dlg=null;toast('Enregistré');}
   else if(a==='relDel'){if(!g.conf){g.conf=true;render();return true;}setC(n=>{n.rel=(n.rel||[]).filter(x=>x.id!==g.id);});S.dlg=null;}
-  else if(a==='relGrp'){const r=d.id&&(cc.rel||[]).find(x=>x.id===d.id);S.dlg={kind:'relGrp',cid:cc.id,id:r?r.id:null,f:r?{nom:r.nom||'',orig:r.orig||'',note:r.note||''}:{nom:'',orig:'',note:''}};}
+  else if(a==='relGrp'){const r=d.id&&(cc.rel||[]).find(x=>x.id===d.id);S.dlg={kind:'relGrp',cid:cc.id,id:r?r.id:null,f:r?{nom:r.nom||'',orig:r.orig||'',note:r.note||'',fiche:r.fiche||'',lib:!!r.lib}:{nom:'',orig:'',note:'',fiche:'',lib:d.lib==='1'}};}
   else if(a==='relGrpSave'){const nom=(g.f.nom||'').trim();if(!nom){g.err='L\'intitulé est obligatoire.';render();return true;}
-    setC(n=>{const L=(n.rel||[]).slice(),v={nom,orig:(g.f.orig||'').trim(),note:(g.f.note||'').trim()},k=L.findIndex(r=>r.id===g.id);if(k>=0)L[k]={...L[k],...v};else L.push({id:uid('r'),grp:true,niv:'contact',date:now,...v});n.rel=L;});S.dlg=null;toast('Enregistré');}
+    const lib=g.f.lib===true||g.f.lib==='1',v={nom,orig:(g.f.orig||'').trim(),note:(g.f.note||'').trim()};if(g.f.fiche)v.fiche=g.f.fiche;
+    setC(n=>{const L=(n.rel||[]).slice(),k=L.findIndex(r=>r.id===g.id);const sorte=x=>{const y={...x,...v};if(!g.f.fiche)delete y.fiche;if(lib){y.lib=true;delete y.grp;}else{y.grp=true;delete y.lib;}return y;};
+      if(k>=0)L[k]=sorte(L[k]);else L.push(sorte({id:uid('r'),niv:'contact',date:now}));n.rel=L;});S.dlg=null;toast('Enregistré');}
+  else if(a==='relLibPnj'){const r=g&&(cc.rel||[]).find(x=>x.id===g.id);const nm=((g.f&&g.f.nom)||(r&&r.nom)||'').trim();if(!r||!nm)return true; /* 01/12 : contact sans fiche → fiche PNJ créée et reliée */
+    const pn=ctcNewPnj(nm);setC(n=>{n.rel=(n.rel||[]).map(x=>{if(x.id!==r.id)return x;const y={...x,pnj:pn.id};delete y.lib;delete y.grp;delete y.nom;return y;});});S.dlg=null;toast('Fiche PNJ créée et reliée');}
   else if(a==='relAddS'||a==='relOAdd'){const inp=document.querySelector(`[data-rs="${CSS.escape(d.j)}"]`),k=parseInt(inp&&inp.value,10);if(!(k>0)){if(inp)inp.focus();return true;}
     const up=j=>j.id!==d.j?j:{...j,cases:Math.min(j.taille,(j.cases||0)+k),hist:[...(j.hist||[]),{d:now,n:k}]};
     setC(n=>{if(a==='relOAdd')n.jauges=(n.jauges||[]).map(up);else n.rel=(n.rel||[]).map(r=>r.id!==d.id?r:{...r,jauges:(r.jauges||[]).map(up)});});toast('+'+k+' succès');}

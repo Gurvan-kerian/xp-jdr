@@ -120,6 +120,14 @@ const hasX=page=>page.evaluate(()=>{const sh=document.querySelector('#sheetRoot 
       ok(!/PP Aventurier :/.test(t),'Z2-5 : contact de groupe : « Contact de groupe · note » (pas l\'origine)');
       ok(await E(page,()=>!document.querySelector('#app .rv3ch.pp,#app .rv3ch.fe')),'Z2-5 : pastilles PP et Féal retirées');
       ok(await E(page,()=>relOrgBonus(S.chars.kerian,{pnj:'wag'})===0),'Z2-6 : bonus « même organisation » supprimé');
+      await page.evaluate(()=>{const n=clone(S.chars.kerian);n.rel=(n.rel||[]).concat([{id:'rl1',lib:true,niv:'contact',nom:'Sylinth',fiche:'paris',note:'vouivre'}]);saveChar(n);S._force=true;render();});
+      t=await E(page,()=>document.getElementById('app').innerText);
+      ok(/Sylinth/.test(t)&&/Paris · vouivre/.test(t),'contact sans fiche PNJ : nom, fiche liée et note');
+      await page.click('#app [data-act=relGrp][data-id=rl1]');await page.waitForTimeout(150);
+      ok(await E(page,()=>/Contact sans fiche PNJ/.test(document.getElementById('sheetRoot').innerText)),'fenêtre « Contact sans fiche PNJ »');
+      await page.click('#sheetRoot [data-act=relLibPnj]');await page.waitForTimeout(300);
+      const r1=(db.get('chars/kerian').rel||[]).find(x=>x.id==='rl1');
+      ok(r1&&r1.pnj&&!r1.lib&&db.get('chars/'+r1.pnj)&&db.get('chars/'+r1.pnj).nom==='Sylinth','« + Créer la fiche PNJ » : fiche créée et reliée');
       t=await go(page,"S.view='params';S.ptab='pnj';S.shFold={'pn-j':false}");
       ok(/Jauges de relation/i.test(t)&&!/même organisation/.test(t),'Paramètres : réglage du bonus retiré');
       ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs[0]:''));await ctx.close();}
