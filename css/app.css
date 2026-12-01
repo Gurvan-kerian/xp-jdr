@@ -182,7 +182,7 @@ h1,h2,.num,.strip b,.team .big,.team .nm,.derived b,.stepper .v,.prof-head b{fon
 header.top{border-bottom:0;padding-bottom:10px}
 header.top::after{content:"";display:block;height:4px;margin-top:10px;border-top:1px solid var(--brass);border-bottom:1px solid var(--brass);opacity:.8}
 .brand h1{font-family:var(--font-display);font-style:italic;font-weight:700;font-size:30px;line-height:1;letter-spacing:0}
-.brand h1::before{content:"";display:inline-block;width:26px;height:26px;margin-right:9px;vertical-align:-4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='7.2' fill='none' stroke='%23b0852f' stroke-width='3.4' stroke-dasharray='2.7 2.1'/%3E%3Ccircle cx='12' cy='12' r='5.4' fill='none' stroke='%23b0852f' stroke-width='1.6'/%3E%3Ccircle cx='12' cy='12' r='1.9' fill='%23b0852f'/%3E%3C/svg%3E") center/contain no-repeat}
+.brand h1::before{content:"";display:inline-block;width:34px;height:34px;margin-right:9px;vertical-align:-8px;border-radius:50%;background:url("../icon-192.png") center/150% no-repeat;box-shadow:0 0 0 1.5px var(--brass)}
 nav.tabs button{font-family:var(--font-label);font-weight:600;font-size:12.5px;letter-spacing:.07em;text-transform:uppercase}
 nav.tabs button[aria-current="true"]{background:var(--accent);color:var(--accent-fg);box-shadow:inset 0 0 0 1px var(--brass-hi),0 1px 3px rgba(0,0,0,.25)}
 h2{font-family:var(--font-display);font-style:italic;font-weight:700;font-size:25px;line-height:1.1}
