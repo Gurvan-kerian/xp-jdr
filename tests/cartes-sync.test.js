@@ -33,4 +33,15 @@ r(`S.caPd.cats=S.caPd.cats.filter(c=>c.id!=='dan');S.caPd.merge=[['dan','pub']];
 console.log('3. Annuler');
 r(`caParams();S.caPd.cats[0].nom='Essai';`);ext('cats',{id:'cat-z',nom:'Nouvelle',coul:'#000000'});
 r(`caParamAct('caPdReset',{});`);{const h=r(`caParams()`);ok(/Nouvelle/.test(h)&&!/Essai/.test(h),'« Annuler les changements » reprend les données à jour');}
+console.log('4. Fenêtres catégorie et type (enregistrement immédiat)');
+r(`S.caPd=null;caParams();{const i=S.caPd.cats.findIndex(c=>c.id==='pub');caParamAct('caPdCat',{i});caPdInput({dataset:{i:String(i),cap:'coul'},value:'#ff0000'});caParamAct('caPdOk',{});}`);
+ok(r(`__docs['meta/cartes'].cats.find(c=>c.id==='pub').coul`)==='#ff0000'&&r(`caCat('pub').coul`)==='#ff0000'&&!r(`S.dlg`),'couleur : « Enregistrer » de la fenêtre applique tout de suite (carte comprise)');
+r(`caParams();{const i=S.caPd.cats.findIndex(c=>c.id==='pub');caParamAct('caPdCat',{i});caPdInput({dataset:{i:String(i),cap:'coul'},value:'#00ff00'});caParamAct('caPdCancel',{});}caParams();`);
+ok(r(`S.caPd.cats.find(c=>c.id==='pub').coul`)==='#ff0000'&&r(`__docs['meta/cartes'].cats.find(c=>c.id==='pub').coul`)==='#ff0000','« Annuler » : changement abandonné');
+r(`caParams();{const i=S.caPd.types.findIndex(t=>t.id==='typ-a');caParamAct('caPdTyp',{i});caPdInput({dataset:{i:String(i),cap:'tnom'},value:'Échoppe'});S.dlg&&caPdCancel();}caParams();`);
+ok(r(`S.caPd.types.find(t=>t.id==='typ-a').nom`)==='Boutique','fermer (✕) = annuler');
+r(`caParams();caParamAct('caPdAdd',{k:'types'});{const g=S.dlg;S.caPd.types[g.i].nom='Gare';}caParamAct('caPdOk',{});`);
+ok(r(`__docs['meta/cartes'].types.some(t=>t.nom==='Gare')`)&&r(`caTypes().some(t=>t.nom==='Gare')`),'nouveau type : créé et utilisable tout de suite');
+r(`caParams();caParamAct('caPdAdd',{k:'cats'});caParamAct('caPdCancel',{});caParams();`);
+ok(!r(`S.caPd.cats.some(c=>c.nom==='Nouvelle catégorie')`),'nouvelle catégorie annulée : rien ajouté');
 console.log(fails?`\n${fails} échec(s)`:'\nTout est vert');process.exit(fails?1:0);

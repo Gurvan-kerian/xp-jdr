@@ -35,6 +35,7 @@ document.addEventListener('click',ev=>{
   else if(a==='closeSheet'&&S.dlg&&S.dlg.nav){navBack();return;}
   else if(a==='closeSheet'&&S.dlg&&S.dlg.kind==='elEdit'&&S.dlg.back){S.dlg=S.dlg.back;}
   else if(a==='closeSheet'&&S.dlg&&S.dlg.kind==='ptr'&&S.dlg.back){S.dlg=S.dlg.back;window._ptrImg=null;}
+  else if(a==='closeSheet'&&S.dlg&&(S.dlg.kind==='caCat'||S.dlg.kind==='caTyp')&&typeof caPdCancel==='function'){caPdCancel();} /* 01/12/2026 : fermer = annuler */
   else if(a==='closeSheet'){S.sheet=null;S.asheet=null;S.dlg=null;if(S.id.state==='ok')S.pinF=null;}
   else if(a==='menu'){S.dlg={kind:'menu'};}
   else if(a==='xpOpen'){S.xpSess=d.id;S.xpDel=null;S.curSess=d.id;window.scrollTo(0,0);}
