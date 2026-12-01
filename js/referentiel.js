@@ -288,7 +288,7 @@ function viewRaces(){if(!S.creaturesReady||!S.racesReady||!S.pouvoirsReady)retur
   const G=isGest(),q=nrm(S.rfq||''),rows=refRows().filter(r=>!q||nrm(raceNm(r.x)).includes(q)||nrm(r.x.sing).includes(q)||nrm(r.x.fem||'').includes(q)),n=S.creatures.filter(c=>c.done).length,xp=+PRM.creXP||1;
   let h0=`<div class="lbar"><input type="search" data-rfq="1" placeholder="Rechercher une race" aria-label="Rechercher une race" value="${esc(S.rfq||'')}" autocomplete="off"></div>`; /* passe UX (Z4-13) */
   let h=h0+`<div class="card secsum"><div style="display:flex;align-items:baseline;gap:10px"><span class="big num">${n*xp}</span><span>XP de groupe<br>issue des races</span></div><div class="muted small" style="text-align:right">${n} complète${n>1?'s':''} sur ${S.creatures.length}<br>${xp} XP par fiche complète</div></div>`;
-  if(G)h+=`<div class="muted small" style="margin:8px 2px">L'œil de la liste rend la fiche visible par toute la table ; elle s'ouvre alors avec les seuls éléments dévoilés.</div>`;
+  if(G)h+=typeof fiQ==='function'?fiQ('races',"L'œil de la liste rend la fiche visible par toute la table ; elle s'ouvre alors avec les seuls éléments dévoilés."):''; /* passe UX (Z4-6) : aide derrière « ? » */
   for(const [f,lab] of CFAM){const L=rows.filter(r=>r.cr.fam===f);if(!L.length)continue;
     h+=`<h2>${lab}</h2><div class="card" style="padding:2px 12px">`+L.map(r=>{const e=eyeOf(r.cr,r.x),[o,t]=eyeCount(e),full=eyeFull(e);
       const pill=full?'<span class="rst ok">★ Complète</span>':G?(e.fiche?`<span class="rst mid">${o} / ${t}</span>`:'<span class="rst no">Cachée</span>'):'<span></span>';

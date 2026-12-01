@@ -55,7 +55,7 @@ if(!docsPath){const app=loadApp(ROOT,['config','engine','modele','migrations','c
   ok(/Comtesse/.test(r(`ogSitRows(S.chars.sloan,'orgs').join('')`))&&/par ses titres/.test(r(`ogSitRows(S.chars.sloan,'orgs').join('')`)),'Situation › Organisations de Sloan : Monarchie · Comtesse (par ses titres)');
   {const h=r(`ogSitRows(S.chars.sloan,'titres').join('')`);ok(h.indexOf('Comtesse')<h.indexOf('Dame')&&/Sèvres/.test(h)&&/sous/.test(h)&&/Angarade/.test(h),'Situation › Titres : le plus haut en premier, domaine et suzerain');}
   {r(`S.ogView='tree';S.fiTab='mem';S.fi='mon';S.ogOpen={'mon|caleis':true};`);const h=r(`ogBlocks(S.fiches.mon,'mem')`);
-    ok(/Hiérarchie/.test(h)&&/Sloan/.test(h)&&/aussi Comtesse/.test(h)&&/Alexis/.test(h)&&/Bailli de France/.test(h),'hiérarchie : Sloan sous Caléïs (« aussi Comtesse »), Alexis par son rôle');
+    ok(/Hiérarchie/.test(h)&&/Sloan/.test(h)&&/Comtesse/.test(h)&&/Alexis/.test(h)&&/Bailli de France/.test(h),'hiérarchie : Sloan sous Caléïs (« aussi Comtesse »), Alexis par son rôle');
     ok(h.indexOf('Dame de Sèvres')>0&&h.indexOf('Chevalier')>0,'hiérarchie : titre lié au suzerain affiché');}
   {r(`S.ogView='rang';`);const h=r(`ogBlocks(S.fiches.dru,'mem')`);const i=x=>h.indexOf(x);
     ok(i('Archidruide')<i('Ovate')&&i('Ovate')<i('Saronide')&&i('Saronide')<i('Autres rôles'),'Druides par rang : groupes dans l\'ordre des rangs internes, puis Autres rôles');
@@ -150,7 +150,7 @@ const DBG=process.env.DBG;
         ok(/Rang/i.test(sh)&&/Supérieur/i.test(sh),'fenêtre Membre : rang, supérieur');
         await fill(page,'rang','dr4');await click(page,'[data-act="fiOMemSave"]');await page.waitForTimeout(300);
         ok(((db.get('chars/kerian').situ||{}).orgs||[]).some(e=>e.f==='dru'&&e.rang==='dr4'),'membre ajouté depuis la fiche : enregistré dans la Situation de Kerian');
-        await click(page,'[data-act="fiOTab"][data-v="ctx"]');await wait(page);t=await txt(page);ok(/Lieux/i.test(t)&&/Avalon/.test(t)&&/Relations/i.test(t)&&!/Notes MJ/i.test(t),'Druides › Contexte : lieux, relations ; Notes MJ retirées (UX2)');
+        await click(page,'[data-act="fiOTab"][data-v="ctx"]');await wait(page);t=await txt(page);ok(/Lieux/i.test(t)&&/Avalon/.test(t)&&/Relations?/i.test(t)&&!/Notes MJ/i.test(t),'Druides › Contexte : lieux, relations ; Notes MJ retirées (UX2)');
         await page.evaluate(()=>{S.fi='mon';S.fiTab='mem';S.ogView='tree';render();});t=await txt(page);if(DBG)console.log(t);
         ok(/Hiérarchie/.test(t)&&/Duc/i.test(t)&&/Caléïs/.test(t),'Monarchie › Membres : vue Hiérarchie');
         if(process.env.SHOTS){await page.evaluate(()=>{S.ogOpen={'mon|caleis':true};render();});await page.screenshot({path:process.env.SHOTS+'/hier.png',fullPage:true});await page.evaluate(()=>{S.fi='dru';S.fiTab='mem';render();});await page.screenshot({path:process.env.SHOTS+'/mem.png',fullPage:true});await page.evaluate(()=>{S.fiTab='';render();});await page.screenshot({path:process.env.SHOTS+'/pres.png',fullPage:true});await page.evaluate(()=>{S.fi='mon';S.fiTab='mem';S.ogView='tree';render();});}

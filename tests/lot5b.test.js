@@ -47,7 +47,7 @@ console.log('1. Calculs');
     {const h=r(`faBlocks(S.fiches.ald)`);ok(/Branche · Aldébard Trieste/.test(h)&&/Kerian/.test(h)&&/Dalembard/.test(h)&&/Lieux liés|Territoires/.test(h),'blocs : groupe de branche, vassale sans fiche, territoires');
       ok(/aussi Frédon/.test(h),'membre dans deux familles : « aussi Frédon »');}
     ok(/Modène/.test(r(`faBlocks(S.fiches.ali)`)),'Territoires : lieu lié calculé (bloc Organisations et familles du lieu)');
-    {const h=r(`faHeadKv(S.fiches.ald)`)+r(`faSub(S.fiches.tri).join('')`)+r(`faSub(S.fiches.ali).join('')`);ok(/Plus haut que tous/.test(h)&&/Royauté/.test(h)&&/branche de/.test(h)&&/vassale de/.test(h),'en-tête : devise, race, spécificité, branche de / vassale de');}
+    {const h=r(`faHeadKv(S.fiches.ald)`)+r(`faSub(S.fiches.tri).join('')`)+r(`faSub(S.fiches.ali).join('')`);ok(/Plus haut que tous/.test(h)&&/Royauté/.test(h)&&/branche de/i.test(h)&&/vassale de/.test(h),'en-tête : devise, race, spécificité, branche de / vassale de');}
     /* Situation */
     {const h=r(`faSitRows(S.chars.kerian).join('')`);ok(/Aldébard Trieste/.test(h)&&/par sa branche/.test(h)&&/>Branche</.test(h),'Situation de Kerian : Aldébard · par sa branche');}
     ok(!/par sa branche/.test(r(`faSitRows(S.chars.gavin).join('')`)),'Situation de Gavin (vassale) : pas d\'appartenance au suzerain');

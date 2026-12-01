@@ -35,3 +35,6 @@ Installation : `npm install` puis `npx playwright install chromium`, puis `npm t
 
 - `ux3.test.js` (28/11/2026) : Nettoyage UX 3 (Accueil, gestion et réglages), sur des données inventées : accueil en tableau de bord (Temps, À traiter, Mon personnage avec féal, brouillon et fief, Nouveautés, texte d'accueil modifiable, blocs repliés au téléphone et ouverts sur ordinateur, navigation visible), page « À traiter » selon les droits (MJ, gestion, joueur), Règles en 6 sections et recherche globale « Règles », Paramètres à 8 entrées (barre d'enregistrement, ancienne entrée redirigée, coûts des arts obscurs et du fief datés), réglages d'un art sur sa fiche, mode édition de la gestion, Joueurs (partis repliés, corbeille, « Parti de la table » réservé au MJ).
   `node tests/ux3.test.js`
+
+- `uxp-d.test.js` (01/12/2026) : passe UX lot D « Univers », données inventées : PNJ (lettres uniques), organisations (titres réels, une seule forme, types multiples, n membres), lieux (personnages liés par nature, décédés repliés), objets (détenteur seul, catégorie dans Filtres), galerie des lieux et objets, Mentions, familles, Histoire (page de l'élément), Bestiaire en groupes, Situation d'un PNJ, aides « ? », colonnes sur ordinateur, contrastes, tour des écrans.
+  `node tests/uxp-d.test.js`

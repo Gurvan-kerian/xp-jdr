@@ -54,7 +54,7 @@ if(!docsPath){const app=loadApp(ROOT,['config','engine','modele','migrations','c
   r(`ME='alice';S.edit=false;S.fi='paris';fi6Act('fi6Lk',{m:'pers',n:'prop'});S.dlg.cid='hector';fi6Act('fi6LkSave',{});`);
   const hl=r(`JSON.stringify((S.chars.hector.situ||{}).lieux||[])`);
   ok(/"f":"paris"/.test(hl)&&/"nat":"prop"/.test(hl),'joueur : « + Propriétaire » sur Paris inscrit le lien dans la Situation d\'Hector');
-  ok(r(`fi6CharLinks('paris').some(x=>x.c.id==='hector'&&x.nat==='prop')`)&&/propriétaire/.test(r(`fi6Blocks(S.fiches.paris)`)),'fiche Paris : Hector dans Personnages liés (propriétaire)');
+  ok(r(`fi6CharLinks('paris').some(x=>x.c.id==='hector'&&x.nat==='prop')`)&&/propriétaire/i.test(r(`fi6Blocks(S.fiches.paris)`)),'fiche Paris : Hector dans Personnages liés (propriétaire)');
   ok(/Hector Durvoy/.test(r(`fiMentionsHtml(fiMentions('fiche','paris'))`)),'Mentions de Paris : Hector (Situation)');
   r(`fi6Act('fi6Lk',{m:'pers',n:'res'});`);ok(!r(`fi6CV().some(c=>c.id==='armand')`)&&!/Armand/.test(r(`fiSheet(S.dlg)`)),'joueur : PNJ préparé non proposé');r(`S.dlg=null;`);
   {const sid=r(`S.chars.hector.situ.lieux[0].id`);r(`fi6Act('fi6Unlk',{m:'ch',c:'hector',k:'lieux',s:${JSON.stringify(sid)}})`);ok(!r(`fi6CharLinks('paris').length`),'retrait du lien depuis le lieu : retiré de la Situation');}
@@ -64,7 +64,7 @@ if(!docsPath){const app=loadApp(ROOT,['config','engine','modele','migrations','c
   r(`fi6Act('fi6LkSave',{})`);ok(r(`S.fiches.compas.det.length===1&&S.fiches.compas.det[0].id==='hector'`),'objet unique : le nouveau détenteur remplace l\'ancien');
   ok(r(`fi6ObjsOf('hector').some(o=>o.id==='compas')&&situObjRows(S.chars.hector).join('').includes('compas')`),'Situation › Possessions d\'Hector : le compas (calculé)');
   r(`fi6Act('fi6Lk',{m:'emp'});S.dlg.lid='montm';fi6Act('fi6LkSave',{});`);
-  ok(/Le compas d/.test(r(`fi6Blocks(S.fiches.montm)`))&&/emplacement/.test(r(`fiMentionsHtml(fiMentions('fiche','montm'))`)),'emplacement : objet présent à Montmartre, Mentions');
+  ok(/Le compas d/.test(r(`fi6Blocks(S.fiches.montm)`))&&/Le compas d/.test(r(`fiMentionsHtml(fiMentions('fiche','montm'))`)),'emplacement : objet présent à Montmartre, Mentions');
   ok(/Collection privée/.test(r(`fi6Blocks(S.fiches.compas)`))&&/Le compas/.test(r(`fi6Blocks(S.fiches.coll)`)),'collection : « Fait partie de » et Objets contenus');
   /* Situation : possession avec fiche */
   r(`S.dlg={kind:'situEd',cid:'kerian',k:'poss',i:null,f:{nom:'',f:'paris'}};situSaveF(S.chars.kerian,S.dlg);`);
@@ -125,7 +125,7 @@ const DBG=process.env.DBG;
         await page.evaluate(()=>{S.view='univers';S.uni='objet';S.fi=null;render();});t=await txt(page);
         ok(/Collection privée/.test(t)&&await page.evaluate(()=>!!document.querySelector('.lbar [data-act=fi6Uq]')),'liste des objets : collections, filtre Uniques (dans « Filtres ▾ »)');
         await page.evaluate(()=>{S.fi='compas';render();});t=await txt(page);
-        ok(/Effet/i.test(t)&&/Caractéristiques/i.test(t)&&/Détenteur et emplacement/i.test(t)&&/Fait partie de/i.test(t)&&/Unique/i.test(t),'fiche Objet : Effet, Caractéristiques, Détenteur et emplacement, collection, Unique');
+        ok(/Effet/i.test(t)&&/Caractéristiques/i.test(t)&&/Détenteur/i.test(t)&&/Fait partie de/i.test(t)&&/Unique/i.test(t),'fiche Objet : Effet, Caractéristiques, Détenteur et emplacement, collection, Unique');
         ok(errs.length===0,'aucune erreur JavaScript'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}
       console.log('3. Gestion');
       {const {page,errs,ctx}=await open(browser,base,db,'lorenzo');

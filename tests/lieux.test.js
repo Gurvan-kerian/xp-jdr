@@ -87,7 +87,7 @@ const fill=async(page,sel,v)=>{await page.fill(sel,String(v));await page.dispatc
       await page.selectOption('#fi6-cid','sloan');await page.click('#sheetRoot [data-act="fi6Nat"][data-v="prop"]');await page.click('#sheetRoot [data-act="fi6Nat"][data-v="trav"]');await wait(page,150);
       await page.click('#sheetRoot [data-act="fi6LkSave"]');await wait(page,400);
       const e=(db.get('chars/sloan').situ||{}).lieux||[];ok(e.length===1&&JSON.stringify(e[0].nats)==='["prop","trav"]'&&e[0].res===false,'lien ajouté depuis le lieu : propriétaire + travail');
-      t=await txt(page);ok(/Sloan · propriétaire, travail/.test(t),'affiché sur la fiche du lieu');
+      t=await txt(page);ok(/Propriétaire[\s\S]*Sloan · aussi travail/i.test(t),'affiché sur la fiche du lieu (groupe Propriétaire, aussi travail : passe UX Z4-9)');
       await page.click('[data-act="fi6Lk"][data-m="pers"]');await wait(page);await page.selectOption('#fi6-cid','sloan');await page.click('#sheetRoot [data-act="fi6LkSave"]');await wait(page,300);
       ok(/existe déjà/.test(await sheet(page)),'doublon refusé');
       const x=await page.evaluate(()=>{const W={fi:S.fiches};const D=TX_DET.find(d=>d.sh==='PNJ – Situation');const r=D.rows(W,{},S.chars.adele);return r[0].c['Nature'];});

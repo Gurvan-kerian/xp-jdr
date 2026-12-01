@@ -374,6 +374,7 @@ function render(){
   const v=S.view,app=document.getElementById('app');
   app.innerHTML=idBanners()+socleBanner()+navBar()+(S.asPlayer?`<div class="asplayer"><span>Vous voyez l'appli <b>comme un joueur</b></span><button class="btn ghost" data-act="asPlayerOff">Revenir</button></div>`:'')+(v==='home'?viewHome():v==='todo'?viewTodo():v==='team'?viewTeam():v==='sheet'?viewSheet():v==='gains'?viewGains():v==='univers'?viewUnivers():v==='players'?viewPlayers():v==='planning'?viewPlanning():v==='ref'?viewUnivers():v==='params'?viewParams():v==='crea'?viewCrea():v==='srch'?viewSrch():viewRules());
   appWide(app); /* lot 5 bis : fiches en 2 colonnes sur grand écran */
+  if(typeof lkDot==='function')lkDot(app); /* passe UX (Z4-4) : « Paris · Ville » sans « › » */
   if(typeof shStuck==="function")shStuck(); /* 01/12 : barre collée de la fiche */
   renderSheet();
   hxTrack(); /* historique : une étape par écran (core.js) */

@@ -53,6 +53,7 @@ async function open(browser,base,db,me,vp){const ctx=await browser.newContext({v
   await page.evaluate(()=>{S.fichesReady=true;S.id&&(S.id.state='ok');S.view='home';render();});
   return {page,errs,ctx};}
 const E=(page,js,arg)=>page.evaluate(js,arg);
+const clk=(page,sel)=>page.evaluate(s=>{const e=document.querySelector(s);if(!e)throw new Error("absent : "+s);e.click();},sel);
 const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return document.getElementById('app').innerText;},js);
 
 (async()=>{
@@ -163,7 +164,7 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
       ok(await E(page,()=>!!document.querySelector('.ux2top [data-act=compMenu]')),'« + » Compléter dans l\'en-tête');
       ok(await E(page,()=>{const L=fiMentions('perso','wag').map(m=>m.o.id);return L.includes('vda')&&L.includes('cart');}),'mentions brutes : Ville et Cartoucherie');
       ok(await E(page,()=>{const m=document.querySelector('#fb-pn-ment');return !!m&&!/Cartoucherie|Ville D'Avray/.test(m.textContent);}),'doublons retirés (lieu de la Situation, lien de la Description)');
-      ok(await E(page,()=>{const d=[...document.querySelectorAll('details.mgrp')];const ev=d.find(x=>x.dataset.mg==='Événements');return !!ev&&!ev.open&&/7/.test(ev.querySelector('summary').textContent);}),'groupe de 7 événements replié, avec son nombre');
+      ok(await E(page,()=>{const m=document.querySelector('#fb-pn-ment');const d=[...document.querySelectorAll('details.mgrp')];const ev=d.find(x=>x.dataset.mg==='Événements');return ev?(!ev.open&&/7/.test(ev.querySelector('summary').textContent)):(!!m&&m.querySelectorAll('.fiml').length===7);}),'7 événements (un seul groupe : sans titre de groupe, passe UX Z4-10)');
       ok(/Ville D'Avray et Sèvres › Cartoucherie/.test(t)&&await E(page,()=>getComputedStyle(document.querySelector('.lpath .lk'),'::after').content==='none'),'chemin des lieux : un seul chevron');
       ok(await E(page,()=>getComputedStyle(document.querySelector('#fb-pn-situ .fimg')).color!==getComputedStyle(document.querySelector('.muted')).color),'intertitre en couleur');
       await page.click('.ux2top [data-act=compMenu]');await page.waitForTimeout(200);
@@ -174,8 +175,9 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
       await E(page,()=>{S.dlg=null;});await go(page,"navGo({t:'perso',id:'wag'})");
       await page.click('.ux2top [data-act=compMenu]');await page.waitForTimeout(150);await page.click('.ux4cpbg',{position:{x:5,y:600}});await page.waitForTimeout(150);
       ok(await E(page,()=>!S.compMenu&&!document.querySelector('.ux4cpm')),'clic à côté : menu fermé');
-      await page.click('details.mgrp[data-mg="Événements"] summary');await page.waitForTimeout(150);
-      ok(await E(page,()=>JSON.parse(localStorage.getItem('xp.mgOpen')||'{}')['Événements']===true),'repli mémorisé');
+      if(await E(page,()=>!!document.querySelector('details.mgrp[data-mg="Événements"]'))){await clk(page,'details.mgrp[data-mg="Événements"] summary');await page.waitForTimeout(150);
+        ok(await E(page,()=>JSON.parse(localStorage.getItem('xp.mgOpen')||'{}')['Événements']===true),'repli mémorisé');}
+      else ok(await E(page,()=>!document.querySelector('#fb-pn-ment details')),'un seul groupe : pas de repli (passe UX Z4-10)');
       ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs[0]:''));await ctx.close();}
   }catch(e){fails++;console.log('  ✗ exception : '+e.message);}
   await browser.close();srv.close();

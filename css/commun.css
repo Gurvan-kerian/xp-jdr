@@ -1406,3 +1406,29 @@ body.shstuck .shstk{display:flex}
 /* Z3-6 / Z6-1 : .only-ph / .only-pc l'emportent sur l'affichage propre du bloc */
 @media (min-width:900px){.pdays2.only-ph{display:none}}
 .rgtoc.only-pc{display:none}@media (min-width:900px){.rgtoc.only-pc{display:flex}}
+/* ---------- Passe UX — lot D (01/12/2026) : Univers ---------- */
+/* Z4-4 : « Paris · Ville » — pas de « › » de lien quand la ligne continue par « · » */
+.lk.nochev::after{content:none}
+/* Z4-3 : « Nom › Titre1 Titre2 » */
+.ogtits{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:1px}
+/* Z4-15 : longues listes de liens en 2 ou 3 colonnes selon la largeur du bloc */
+.lcolsw{container-type:inline-size}
+@container (min-width:520px){.lcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}}
+@container (min-width:860px){.lcols{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Z4-9 : personnages liés d'un lieu — groupes par nature, 2 ou 3 colonnes sur ordinateur, décédés repliés */
+.fi6pers{container-type:inline-size}
+.fi6grp .fimg .n,.fi6dead .fimg .n{font-weight:400;color:var(--muted);letter-spacing:0;margin-left:4px}
+.fi6dead>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:4px}.fi6dead>summary::-webkit-details-marker{display:none}
+.fi6dead>summary .ch{margin-left:auto;color:var(--muted);font-size:16px}.fi6dead>summary .ch::before{content:"⌄"}.fi6dead[open]>summary .ch::before{content:"⌃"}
+@container (min-width:520px){.fi6pin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px;align-items:start}.fi6pin .fi6dead{grid-column:1/-1}}
+@container (min-width:860px){.fi6pin{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Z4-10, Z4-13 : groupes de Mentions repliables avec ⌄ / ⌃ */
+.mgrp>summary .ch::before{content:"⌄"}.mgrp[open]>summary .ch::before{content:"⌃"}.mgrp[open]>summary .ch{transform:none}
+.fiml .chpil{display:inline-flex;align-items:center;justify-content:center;min-width:30px;font-size:11px;vertical-align:1px}
+/* Z4-12 : Histoire — ligne « date · nom · › », page de l'élément */
+.ctrw{display:flex;align-items:flex-start;gap:4px}.ctrw .ctt{flex:1;min-width:0}
+.ctd2{font-size:12.5px;font-weight:700;color:var(--ctc)}
+.ctgo{flex:none;background:none;border:0;color:var(--accent);font-weight:700;font-size:20px;line-height:1;min-width:36px;min-height:32px;cursor:pointer;border-radius:8px}
+.ctgo:hover{background:var(--surface2)}
+/* Contraste des pastilles de rang (≥ 4,5:1 dans les deux thèmes) */
+.ogrk{color:var(--fg)}

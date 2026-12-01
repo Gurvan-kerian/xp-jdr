@@ -137,9 +137,10 @@ const SHOTS=process.env.SHOTS;
         await click(page,`[data-act="ctEl"][data-e="${ne.id}"]`);await wait(page);await page.fill('#ctNm','Le trône vénitien');await page.fill('#ctDt','1681');await page.fill('#ctAn','1681');
         await page.evaluate(()=>{const e=document.getElementById('fiEd');e.focus();document.execCommand('insertText',false,'Swen Ire installe le siège à Venise.');});await click(page,'[data-act="ctElSave"]');await wait(page,300);
         F=db.get('fiches/chr');const nel=F.els.find(x=>x.nom==='Le trône vénitien');ok(nel&&nel.era===ne.id&&nel.an===1681&&nel.date==='1681'&&/Venise/.test(nel.txt)&&nel.rev===false,'élément ajouté (préparé par la gestion)');
-        await click(page,`[data-act="ctEye"][data-i="${nel.id}"]`);await wait(page,300);ok(db.get('fiches/chr').els.find(x=>x.id===nel.id).rev===true,'œil : élément révélé');
+        await page.evaluate(i=>{S.ctEl=i;render();},nel.id);await wait(page,150); /* passe UX (Z4-12) : œil sur la page de l'élément */
+        await click(page,`[data-act="ctEye"][data-i="${nel.id}"]`);await wait(page,300);await page.evaluate(()=>{S.ctEl=null;render();});ok(db.get('fiches/chr').els.find(x=>x.id===nel.id).rev===true,'œil : élément révélé');
         await click(page,`[data-act="ctEra"][data-i="${ne.id}"]`);await wait(page);ok(/quand l'ère est vide/.test(await sheet(page)),'ère non vide : suppression impossible');
-        await page.evaluate(()=>{S.dlg=null;});await click(page,'[data-act="ctEl"][data-i="e6"]');await wait(page);await click(page,'[data-act="ctElDel"]');await wait(page);await click(page,'[data-act="ctElDelOk"]');await wait(page,300);
+        await page.evaluate(()=>{S.dlg=null;S.ctEl='e6';render();});await click(page,'[data-act="ctEl"][data-i="e6"]');await wait(page);await click(page,'[data-act="ctElDel"]');await wait(page);await click(page,'[data-act="ctElDelOk"]');await wait(page,300); /* passe UX (Z4-12) : crayon sur la page de l'élément */
         ok(!db.get('fiches/chr').els.some(x=>x.id==='e6'),'élément retiré');
         await click(page,'[data-act="ctEra"][data-i="r4"]');await wait(page);ok(await page.evaluate(()=>document.querySelector('#sheetRoot input[data-fin="seances"]').checked),'interrupteur séances coché');
         if(SHOTS){await page.evaluate(()=>{S.dlg=null;render();});await page.screenshot({path:path.join(SHOTS,'chronologie.png'),fullPage:true});}

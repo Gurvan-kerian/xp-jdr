@@ -218,7 +218,7 @@ function chAgView(f){const p=S.players[f.par];
 function chFetesView(){const E=canEdit(),a=(chNow()||{a:new Date().getFullYear()}).a,L=chFetes().filter(chFeSee).slice().sort((x,y)=>chFeOrd(x)-chFeOrd(y));
   let h=crumb(CR_UNI,['Chronique','data-act="chPage" data-v=""'],[''])+`<h2 style="margin-top:2px">Fêtes</h2>`;
   h+=`<div class="plst">${L.map(f=>{const d=chFeDate(f,a),sub=(f.mode==='calc'?CH_CALC[f.calc||0][1]+' · ':'')+chRangeShort(d,f.nbj)+' en '+a+(f.surch&&f.surch[a]?' (date modifiée)':'');
-    return `<div class="chfer${f.vis===false?' prep':''}"><button type="button" class="pli" data-act="chFeOpen" data-id="${esc(f.id)}" data-a="${a}"><span class="ptx"><b>${esc(f.nom)}</b><small>${esc(sub)}</small></span><span aria-hidden="true" class="pch">›</span></button>${isGest()?eyeBtn('chFeEye',`data-id="${esc(f.id)}"`,f.vis!==false,'Fête '+f.nom):''}</div>`;}).join('')}</div>`;
+    return `<div class="chfer${f.vis===false?' prep':''}"><button type="button" class="pli" data-act="chFeOpen" data-id="${esc(f.id)}" data-a="${a}"><span class="ptx"><b>${esc(f.nom)}</b><small>${esc(sub)}</small></span></button>${isGest()?eyeBtn('chFeEye',`data-id="${esc(f.id)}"`,f.vis!==false,'Fête '+f.nom):''}</div>`;}).join('')}</div>`;
   if(E)h+=`<button type="button" class="addl" data-act="chFeNew">+ Nouvelle fête</button>`;
   h+=`<div class="muted small" style="margin-top:8px">${E?'Fête cachée (œil fermé) : visible de la gestion seulement. ':''}Solstices et équinoxes : date calculée chaque année ; les autres fêtes reviennent à la même date.${E?'':' Les fêtes se modifient par le MJ et la gestion.'}</div>`;
   return h;}

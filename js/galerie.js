@@ -33,17 +33,30 @@ function gaTile(c,k,E){const R=gaRolesOf(c).filter(r=>gaRole(c,r)===k),src=gaSrc
   return `<div class="gat"><button type="button" class="gaimg" data-act="gaView" data-cid="${esc(c.id)}" data-k="${esc(k)}" aria-label="Agrandir l'image"><img src="${src||FI_PIX}" data-big="${S.ptr&&S.ptr[k]?'':esc(k)}" alt=""></button>${R.length?`<div class="garoles">${R.map(r=>`<span>${GA_ROLES[r]}</span>`).join('')}</div>`:''}${E?`<button type="button" class="gadots" data-act="gaImg" data-cid="${esc(c.id)}" data-k="${esc(k)}" aria-label="Actions sur l'image"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>`:''}</div>`;}
 const gaAddIn=(c,role)=>`<input type="file" accept="image/*" data-ptrfile="${esc('gal-'+c.id+'-'+Date.now().toString(36)+Math.floor(Math.random()*1e3))}" data-plab="${esc(c.court||c.nom||'')}" data-ptrthen="${esc('gal:'+c.id+(role?':'+role:''))}" hidden>`;
 function gaGrid(c){const E=gaCan(c),K=gaKeys(c);
-  return `<div class="gagrid">${K.map(k=>gaTile(c,k,E)).join('')}${E?`<label class="gaadd"><b aria-hidden="true">+</b>Ajouter une image${gaAddIn(c,'')}</label>`:''}</div>${E&&K.length?`<p class="gahint">⋮ : donner un rôle à l'image (${gaRolesOf(c).map(r=>GA_ROLES[r].toLowerCase()).join(', ')}), la supprimer.</p>`:''}${!K.length&&!E?'<div class="muted small">Pas encore d\'image.</div>':''}`;}
+  return `${E&&K.length&&typeof fiQ==='function'?fiQ('gal',`⋮ : donner un rôle à l'image (${gaRolesOf(c).map(r=>GA_ROLES[r].toLowerCase()).join(', ')}), la supprimer.`):''}<div class="gagrid">${K.map(k=>gaTile(c,k,E)).join('')}${E?`<label class="gaadd"><b aria-hidden="true">+</b>Ajouter une image${gaAddIn(c,'')}</label>`:''}</div>${!K.length&&!E?'<div class="muted small">Pas encore d\'image.</div>':''}`;} /* passe UX (Z4-6) : aide derrière « ? » */
 /* PJ : onglet Galerie */
 function gaView(c){const E=gaCan(c);return fiBlk('ga-'+c.id,'Galerie',String(gaKeys(c).length),gaGrid(c),{plus:''})+(E?'':'');}
 /* PNJ : bloc Galerie (avant « Sur la carte ») */
 function gaPnBlk(c){const K=gaKeys(c);if(!K.length&&!gaCan(c))return '';return fiBlk('pn-gal','Galerie',String(K.length),gaGrid(c));}
+/* Passe UX — lot D (01/12/2026) : galerie des lieux et des objets — f.gal = [clés gal-<id>-<aléa>] ; ajout image par image, agrandir, supprimer ;
+   qui peut modifier la fiche gère la galerie ; vide → « Compléter » */
+const gaFiKeys=f=>!f?[]:(f.gal||[]).filter(k=>(S.ptr||{})[k]||(typeof FI_BIG!=='undefined'&&FI_BIG[k]));
+const gaFiCan=f=>!!f&&typeof fiCanEd==='function'&&fiCanEd(f);
+const gaFiAddIn=f=>`<input type="file" accept="image/*" data-ptrfile="${esc('gal-'+f.id+'-'+Date.now().toString(36)+Math.floor(Math.random()*1e3))}" data-plab="${esc(f.nom||'')}" data-ptrthen="${esc('galf:'+f.id)}" hidden>`;
+function gaFiBlk(f,cx){const K=gaFiKeys(f),E=gaFiCan(f);
+  if(!K.length){if(E&&Array.isArray(cx))cx.push(['Galerie','','',`<label class="ux2cb" style="cursor:pointer">+ Galerie${gaFiAddIn(f)}</label>`]);return '';}
+  const tile=k=>`<div class="gat"><button type="button" class="gaimg" data-act="gaView" data-cid="${esc(f.id)}" data-k="${esc(k)}" aria-label="Agrandir l'image"><img src="${gaSrc(k)||FI_PIX}" data-big="${S.ptr&&S.ptr[k]?'':esc(k)}" alt=""></button>${E?`<button type="button" class="gadots" data-act="gaFImg" data-fid="${esc(f.id)}" data-k="${esc(k)}" aria-label="Actions sur l'image"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>`:''}</div>`;
+  return fiBlk('gal','Galerie',String(K.length),`<div class="gagrid">${K.map(tile).join('')}${E?`<label class="gaadd"><b aria-hidden="true">+</b>Ajouter une image${gaFiAddIn(f)}</label>`:''}</div>`);}
+function gaFiDel(fid,k){const f0=S.fiches[fid];if(!gaFiCan(f0))return;const f=clone(f0);f.gal=(f.gal||[]).filter(x=>x!==k);fiSave(f,true);fiBigDel(k);
+  if(S.ptr&&S.ptr[k]){const m={...S.ptr};delete m[k];S.ptr=m;persistDel('portraits/'+k);S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});}}
 /* Cadre vide d'une forme (onglet Fiche du PJ, bloc Forme du PNJ) */
 function gaEmpty(c,role){const lab=GA_ROLES[role].toLowerCase();
   return `<div class="gaempty"><div class="gaet">Pas d'image pour la ${esc(lab)}</div>${gaCan(c)?`<div class="small muted">Choisis une image de la galerie, ou ajoutes-en une.</div><button type="button" class="btn pri" data-act="gaPick" data-cid="${esc(c.id)}" data-r="${role}">Choisir dans la galerie</button>`:''}</div>`;}
 /* ---------- écritures ---------- */
 function gaSetRole(c0,r,k){const c=clone(c0);c.galR={...gaRoleDef(c0),...(c0.galR||{})};c.galR[r]=k||'';return c;}
-function gaAfterPtr(g){if(!g||!g.then)return;const m=/^gal:([^:]+)(?::(\w+))?$/.exec(g.then);if(!m)return;const c0=S.chars[m[1]];if(!c0)return;
+function gaAfterPtr(g){if(!g||!g.then)return;
+  {const mf=/^galf:(.+)$/.exec(g.then);if(mf){const f0=S.fiches[mf[1]];if(!f0)return;const f=clone(f0);f.gal=[...(f.gal||[]).filter(k=>k!==g.cid),g.cid];fiSave(f,true);return;}} /* passe UX (lot D) : galerie d'une fiche */
+  const m=/^gal:([^:]+)(?::(\w+))?$/.exec(g.then);if(!m)return;const c0=S.chars[m[1]];if(!c0)return;
   let c=clone(c0);c.gal=[...(c.gal||[]).filter(k=>k!==g.cid),g.cid];if(m[2])c=gaSetRole(c,m[2],g.cid);saveChar(c);}
 /* Changer le portrait depuis le médaillon (clé <id>) : il redevient le portrait si un autre rôle avait été choisi */
 function gaPtrPortrait(cid){const c0=S.chars[cid];if(c0&&c0.galR&&c0.galR.por!==cid)saveChar(gaSetRole(c0,'por',cid));}
@@ -52,8 +65,12 @@ function gaDel(cid,k){const c0=S.chars[cid];if(!c0||!gaCan(c0))return;let c=clon
   if(c.type!=='PJ'&&c.por&&c.por.fm&&gaFmToks(c).includes(k)){c.por={...c.por,fm:String(c.por.fm).replace(new RegExp('@\\[img:'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\|[^\\]]*\\]\\n?','g'),'').trim()};}
   saveChar(c);fiBigDel(k);if(S.ptr&&S.ptr[k]){const m={...S.ptr};delete m[k];S.ptr=m;persistDel('portraits/'+k);S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});}}
 /* ---------- fenêtres ---------- */
-['gaImg','gaPick'].forEach(k=>FI_DLG.add(k));
+['gaImg','gaPick','gaFImg'].forEach(k=>FI_DLG.add(k));
 function gaSheet(g){if(g.kind==='gaCadEd')return gaCadSheet(g); /* lot 6 ter */
+  if(g.kind==='gaFImg'){const f=S.fiches[g.fid];if(!f||!gaFiCan(f)||!gaFiKeys(f).includes(g.k))return null; /* passe UX (lot D) : image de la galerie d'une fiche */
+    return fiShell(g,'Image',`<div class="blkhd" style="display:flex;align-items:center;gap:8px"><h2 style="flex:1;margin:0">Image</h2><button type="button" class="ibtn sm" data-act="closeSheet" aria-label="Fermer">✕</button></div>
+      <div class="gaprev"><img src="${gaSrc(g.k)||FI_PIX}" alt=""><div class="muted small">${esc(f.nom)}<br><button type="button" class="lk" data-act="gaView" data-cid="${esc(f.id)}" data-k="${esc(g.k)}">Agrandir</button></div></div>
+      ${g.del?`<div class="xpbox">Supprimer cette image de la galerie ?</div><div class="actions"><button class="btn" data-act="gaDelNo">Annuler</button><button class="btn danger" data-act="gaFDelOk">Confirmer</button></div>`:`<div class="actions"><button class="btn ghost" style="margin-right:auto;color:var(--bad)" data-act="gaDelAsk">Supprimer</button><button class="btn pri" data-act="closeSheet">Fermer</button></div>`}`);}
   const c=S.chars[g.cid];if(!c)return null;
   if(g.kind==='gaImg'){if(!gaKeys(c).includes(g.k))return null;const R=gaRolesOf(c);
     const opt=r=>{const on=gaRole(c,r)===g.k;return `<button type="button" class="garo${on?' on':''}" data-act="gaRole" data-r="${r}" aria-pressed="${on}"><span class="ck" aria-hidden="true">${on?'✓':''}</span><span class="tx"><b>${GA_ROLES[r]}</b><small>${r==='por'?"Vignette des listes, des cartes et de l'en-tête":r==='pri'?'Image affichée sur la fiche':'Image affichée en '+GA_ROLES[r].toLowerCase()}</small></span></button>`;};
@@ -67,14 +84,16 @@ function gaSheet(g){if(g.kind==='gaCadEd')return gaCadSheet(g); /* lot 6 ter */
 function gaAct(a,d){if(/^gaCad/.test(a))return gaCadAct(a,d); /* lot 6 ter : recadrage */
   const g=S.dlg;
   if(a==='gaFs'){const c0=S.chars[d.id];if(!c0||!canEditC(c0)||c0.type!=='PNJ')return true;const c=clone(c0);if(d.v&&d.v!=='fs'&&GA_NAT[d.v])c.fs=d.v;else delete c.fs;saveChar(c);render();return true;}
-  if(a==='gaView'){const k=d.k,c=S.chars[d.cid];const src=gaSrc(k);if(src)fiViewer(src,k,c?(c.court||c.nom):'');return true;}
+  if(a==='gaView'){const k=d.k,c=S.chars[d.cid],f=!c&&S.fiches&&S.fiches[d.cid];const src=gaSrc(k);if(src)fiViewer(src,k,c?(c.court||c.nom):f?f.nom:'');return true;}
+  if(a==='gaFImg'){const f=S.fiches[d.fid];if(!gaFiCan(f))return true;fiOpenDlg({kind:'gaFImg',fid:f.id,k:d.k});render();return true;}
+  if(a==='gaFDelOk'){if(!g||g.kind!=='gaFImg')return true;gaFiDel(g.fid,g.k);S.dlg=null;render();setTimeout(()=>toast('Image supprimée'),0);return true;}
   if(a==='gaRecrop'){const c=S.chars[d.cid];if(!gaCan(c))return true;gaRecrop(c,d.k);return true;} /* recadrage de la vignette (29/11) */
   if(a==='gaImg'){const c=S.chars[d.cid];if(!gaCan(c))return true;fiOpenDlg({kind:'gaImg',cid:c.id,k:d.k});render();return true;}
   if(a==='gaPick'){const c=S.chars[d.cid];if(!gaCan(c))return true;fiOpenDlg({kind:'gaPick',cid:c.id,r:d.r});render();return true;}
   if(a==='gaRole'){if(!g||g.kind!=='gaImg')return true;const c=S.chars[g.cid];if(!gaCan(c))return true;const on=gaRole(c,d.r)===g.k;saveChar(gaSetRole(c,d.r,on?'':g.k));S._fiRedraw=true;render();return true;}
   if(a==='gaPickOk'){if(!g||g.kind!=='gaPick')return true;const c=S.chars[g.cid];if(!gaCan(c))return true;saveChar(gaSetRole(c,g.r,d.k));S.dlg=null;render();return true;}
-  if(a==='gaDelAsk'){if(g&&g.kind==='gaImg'){g.del=true;S._fiRedraw=true;render();}return true;}
-  if(a==='gaDelNo'){if(g&&g.kind==='gaImg'){g.del=false;S._fiRedraw=true;render();}return true;}
+  if(a==='gaDelAsk'){if(g&&(g.kind==='gaImg'||g.kind==='gaFImg')){g.del=true;S._fiRedraw=true;render();}return true;}
+  if(a==='gaDelNo'){if(g&&(g.kind==='gaImg'||g.kind==='gaFImg')){g.del=false;S._fiRedraw=true;render();}return true;}
   if(a==='gaDelOk'){if(!g||g.kind!=='gaImg')return true;gaDel(g.cid,g.k);S.dlg=null;render();setTimeout(()=>toast('Image supprimée'),0);return true;}
   return false;}
 /* ---------- Image dans un texte (éditeur « @ ») ---------- */
@@ -256,8 +275,8 @@ function fmEsp(x){const b=x.bete&&S.fiches[x.bete],nm=b?b.nom:(x.esp||'').trim()
   const t=(n>1?n+' ':'')+(n>1?pl.charAt(0).toLowerCase()+pl.slice(1):pl);return b&&lnkOk({t:'fiche',id:b.id})?`${n>1?n+' ':''}${lk({t:'fiche',id:b.id},n>1?pl:nm)}`:esc(t);}
 function fmFree(c){if(!c||c.type===undefined)return [];const used=new Set((c.fam||[]).map(x=>x.ach).filter(Boolean));return (c.achats||[]).filter(a=>fmIsAch(a)&&!a.ppel.fin&&!used.has(a.id));}
 function fmRows(o,x){const E=fmCan(o,x),R=(x.fam||[]).map(f=>{const d=[fmEsp(f),f.note?esc(f.note):''].filter(Boolean).join(' · ');
-    return `<div class="srow"><span><b>${esc(f.nom||'—')}</b>${d?`<span class="d">${d}</span>`:''}</span>${E?`<button type="button" class="ibtn sm" data-act="fmEd" data-o="${o}" data-oid="${esc(x.id)}" data-i="${esc(f.id)}" aria-label="Modifier ${esc(f.nom||'le familier')}">✎</button>`:''}</div>`;});
-  if(o==='c')for(const a of fmFree(x))R.push(`<div class="srow"><span><b>${esc((a.ppel.prec||'').trim()||'Familier à compléter')}</b><span class="d">à compléter</span></span>${E?`<button type="button" class="ibtn sm" data-act="fmEd" data-o="c" data-oid="${esc(x.id)}" data-a="${esc(a.id)}" aria-label="Compléter ce familier">✎</button>`:''}</div>`);
+    return `<div class="srow"><span><b>${esc(f.nom||'—')}</b>${d?`<span class="d">${d}</span>`:''}</span>${E?`<button type="button" class="ibtn sm" data-act="fmEd" data-o="${o}" data-oid="${esc(x.id)}" data-i="${esc(f.id)}" aria-label="Modifier ${esc(f.nom||'le familier')}">${ICON.crayon}</button>`:''}</div>`;});
+  if(o==='c')for(const a of fmFree(x))R.push(`<div class="srow"><span><b>${esc((a.ppel.prec||'').trim()||'Familier à compléter')}</b><span class="d">à compléter</span></span>${E?`<button type="button" class="ibtn sm" data-act="fmEd" data-o="c" data-oid="${esc(x.id)}" data-a="${esc(a.id)}" aria-label="Compléter ce familier">${ICON.crayon}</button>`:''}</div>`);
   return R;}
 const fmAdd=(o,x)=>fmCan(o,x)?`<button type="button" class="addl" data-act="fmEd" data-o="${o}" data-oid="${esc(x.id)}">+ Familier</button>`:'';
 function fmSheet(g){const x=fmOwner(g.o,g.oid);if(!fmCan(g.o,x))return null;
