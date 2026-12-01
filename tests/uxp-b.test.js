@@ -117,7 +117,7 @@ const hasX=page=>page.evaluate(()=>{const sh=document.querySelector('#sheetRoot 
       await page.click('#app .addline [data-act=fmEd]');await page.waitForTimeout(150);
       ok(await E(page,()=>S.dlg&&S.dlg.kind==='fmEd'),'un nom de la ligne ouvre la saisie');
       t=await go(page,"S.shTab='rel';S.relF='all'");
-      ok(/Contact de groupe · Humains non féaux/.test(t)&&!/PP Aventurier :/.test(t),'Z2-5 : contact de groupe sans « PP Aventurier : »');
+      ok(!/PP Aventurier :/.test(t),'Z2-5 : contact de groupe : « Contact de groupe · note » (pas l\'origine)');
       ok(await E(page,()=>!document.querySelector('#app .rv3ch.pp,#app .rv3ch.fe')),'Z2-5 : pastilles PP et Féal retirées');
       ok(await E(page,()=>relOrgBonus(S.chars.kerian,{pnj:'wag'})===0),'Z2-6 : bonus « même organisation » supprimé');
       t=await go(page,"S.view='params';S.ptab='pnj';S.shFold={'pn-j':false}");

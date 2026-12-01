@@ -1336,3 +1336,9 @@ button.rv3b:hover{background:var(--surface2)}
 /* Z2-14 : blocs vides en une ligne */
 .addline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:4px 2px 12px}
 .addline .lnk{padding:4px 0}
+/* 01/12 : panneau « Filtres ▾ » de l'historique aligné à droite, puces sur une ligne, sans coupure */
+.lbpan .chip{white-space:nowrap;min-height:32px;padding:4px 12px;font-size:13px}
+.hhd{position:relative}
+.hhd .lbar{position:static}
+.hhd .lbpan{left:auto;right:0;width:max-content;max-width:calc(100vw - 48px);flex-wrap:wrap}
+.hhd .lbflt>summary{height:30px;font-size:12.5px}
