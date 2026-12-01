@@ -313,7 +313,7 @@ function viewRelParams(){const d=S.relpD||(S.relpD=clone(S.relp||{})),R=pnjRangs
   const cell=(t,r,o)=>{const v=((d[t]||{})[r]||{})[o];return `<td><input type="number" min="0" inputmode="numeric" data-rpk="${t}|${esc(r)}|${o}" value="${v==null?'':esc(v)}" aria-label="${t==='taille'?'Jauge':'Difficulté'} ${L[o]} ${esc(r)}"${E?'':' disabled'}></td>`;};
   return `<div class="tscroll"><table class="rpt"><thead><tr><th rowspan="2">Rang</th>${O.map(o=>`<th colspan="2" class="gh">${L[o]}</th>`).join('')}</tr><tr>${O.map(()=>'<th class="gs">jauge</th><th>difficulté</th>').join('')}</tr></thead><tbody>${R.map(r=>`<tr><th>${esc(r)}</th>${O.map(o=>cell('taille',r,o).replace('<td>','<td class="gs">')+cell('diff',r,o)).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="muted small" style="margin-top:6px">Jauge = nombre de cases. Contact : neutre vers contact · Allié : contact vers allié. Case vide : la valeur se saisit à l'ouverture de la jauge.</div>
-    <div class="pr3"><label class="l" for="rp-bo"><b>Bonus « même organisation »</b><small>diminue la difficulté</small></label><span class="v"><input id="rp-bo" type="number" min="0" data-rpk="bonusOrg" value="${d.bonusOrg==null?1:esc(d.bonusOrg)}"${E?'':' disabled'}><span class="u">point</span></span></div>
+
 `;}
 function relpInput(t){const k=t.dataset.rpk;if(k===undefined)return false;const d=S.relpD||(S.relpD=clone(S.relp||{}));const v=t.value===''?null:+t.value;
   if(k==='bonusOrg')d.bonusOrg=v;else{const [a,r,o]=k.split('|');d[a]={...(d[a]||{})};d[a][r]={...(d[a][r]||{})};if(v==null)delete d[a][r][o];else d[a][r][o]=v;}

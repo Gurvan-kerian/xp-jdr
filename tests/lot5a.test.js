@@ -89,7 +89,7 @@ if(!docsPath){const app=loadApp(ROOT,['config','engine','modele','migrations','c
   r(`S.fi='dru';ogAct('fiOLieu',{});S.dlg.lid='sev';ogAct('fiOLieuSave',{});`);ok(r(`S.fiches.sev.orgs.some(y=>y.f==='dru')`),'+ Lieu : inscrit sur la fiche du lieu');
   /* bonus même organisation */
   ok(r(`ogCommon(S.chars.sloan,S.chars.caleis)`)==='Monarchie','même organisation par les titres (Sloan, Caléïs)');
-  ok(r(`ogCommon(S.chars.masse,S.chars.kendall)`)==='Druides'&&r(`relOrgBonus(S.chars.masse,{pnj:'kendall'})`)===1,'bonus même organisation par fiche (Druides)');
+  ok(r(`ogCommon(S.chars.masse,S.chars.kendall)`)==='Druides'&&r(`relOrgBonus(S.chars.masse,{pnj:'kendall'})`)===0,'organisation commune trouvée ; bonus « même organisation » supprimé (passe UX Z2-6)');
   ok(r(`ogCommon(S.chars.masse,S.chars.boa)`)==='','pas d\'organisation commune');
   /* rattachement par nom */
   ok(r(`fi6RattCands().some(x=>x.c.id==='kerian'&&x.k==='orgs'&&x.x.id==='meta')`),'rattachement par nom : Métaphysiciens (texte) → fiche');

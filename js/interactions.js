@@ -329,6 +329,8 @@ document.addEventListener('click',ev=>{
   else if(a==='achatCancel'){S.asheet.confirm=true;}
   else if(a==='achatCancelOk'){const as=S.asheet;const x=(S.chars[as.cid].achats||[]).find(y=>y.id===as.id);const r=cancelAchat(S.chars[as.cid],as.id);S.asheet=null;saveChar(r.c);if(x&&x.xfer)saveEvents(S.events.filter(e=>e.id!==x.xfer));return;}
   else if(a==='histToggle')S.hist[S.sel]=!S.hist[S.sel];
+  else if(a==='histF'){S.histF={...(S.histF||{}),[d.id]:d.v||''};} /* passe UX (Z2-3) */
+  else if(a==='histCre'){S.histCre={...(S.histCre||{}),[d.id]:!(S.histCre||{})[d.id]};}
   else if(a==='futOpen')S.futForm={open:true,nom:'',max:'6'};
   else if(a==='futCancel')S.futForm.open=false;
   else if(a==='futSave'){const nom=S.futForm.nom.trim();if(nom){const c=clone(S.chars[S.sel]);c.futiles=c.futiles||[];c.futiles.push({nom,max:Math.max(1,+S.futForm.max||6),cur:0});S.futForm={open:false,nom:'',max:'6'};saveChar(c);return;}}

@@ -31,7 +31,7 @@ if(!docsPath){const app=loadApp(ROOT,['config','engine','modele','migrations','c
   r(`ME='lorenzo';S.edit=false;`);
   ok(r(`vis(S.chars.armand)&&canEditC(S.chars.hector)&&canEditC(S.chars.ismael)`),'gestion hors mode édition : voit le PNJ préparé ; visible = modifiable (UX1)');
   r(`S.edit=true;`);ok(r(`canEditC(S.chars.hector)`),'gestion en mode édition : PNJ modifiable');
-  ok(r(`JSON.stringify(shTabsOf(S.chars.hector).map(x=>x[0]))`)==='["por","situ","rel"]'&&r(`JSON.stringify(shTabsOf(S.chars.ismael).map(x=>x[0]))`)==='["prog","por","situ","rel"]','onglets : PNJ Portrait · Situation · Relations ; féal : Progrès en premier (UX1)');
+  ok(r(`JSON.stringify(shTabsOf(S.chars.hector).map(x=>x[0]))`)==='["por","situ","rel"]'&&r(`JSON.stringify(shTabsOf(S.chars.ismael).map(x=>x[0]))`)==='["prog","por","rel"]','onglets : PNJ Portrait · Situation · Relations ; féal : Progrès · Portrait · Relations (passe UX Z2-13)');
   ok(r(`shTabsOf(S.chars.kerian)[0][0]`)==='prog','PJ : onglets inchangés');
   ok(r(`pnBlkSee(S.chars.hector,'role')&&pnBlkSee(S.chars.hector,'orgs')`)&&r(`(ME='alice',pnBlkSee(S.chars.hector,'autres')&&pnBlkSee(S.chars.hector,'orgs'))`),'PNJ révélé : tous les blocs visibles, un seul œil par fiche (UX2)');
   ok(r(`FI_G.bete&&FI_G.bete.noMj&&!FI_G.creatures`),'genre Bestiaire « bete », sans Notes MJ, distinct de « creatures »');
@@ -105,7 +105,7 @@ const DBG=process.env.DBG;
       await click(page,'[data-act="shPick"]');ok(await page.evaluate(()=>[...document.querySelectorAll('.shpick .shpk')].map(b=>b.dataset.id).join()==='kerian,ismael'),'menu des portraits : PJ puis féaux (UX1)');
       await page.evaluate(()=>{S.shTab='rel';render();});ok(/Féal de\s*Kerian/.test(await page.evaluate(()=>document.getElementById('app').innerText)),'PJ liés : « Féal de Kerian » pour le PNJ rattaché');
       await page.evaluate(()=>{S.shTab='prog';render();});t=await txt(page);
-      ok(/Progrès/i.test(t)&&/Valeurs dérivées/i.test(t)&&!!(await page.$('.shxp'))&&/Caractéristiques/i.test(t),'féal : onglet Progrès (valeurs dérivées, XP dans l\'en-tête, caractéristiques)');
+      ok(/Progrès/i.test(t)&&/Caractéristiques dérivées/i.test(t)&&!!(await page.$('.shxp'))&&/Caractéristiques/i.test(t),'féal : onglet Progrès (valeurs dérivées, XP dans l\'en-tête, caractéristiques)');
       ok(errs.length===0,'aucune erreur JavaScript'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}
 
     console.log('3. Gestion');

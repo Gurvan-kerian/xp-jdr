@@ -12,7 +12,7 @@ function titreBest(c){let b=null;for(const pr of c.profils||[]){const t=titrePat
 function titreTxt(t){return t.cost?`dans ${t.cost} XP${t.pp?' + '+ppFmt(t.pp)+' PP':''}`:t.pp?`: il manque ${ppFmt(t.pp)} PP`:': à acheter';}
 function teamTitre(c){if(!actif(c))return '';const t=titreBest(c);return t?`<span class="muted small">${esc(t.nom)} ${esc(titreTxt(t))}</span>`:'';}
 function titreBlock(c){const t=titreBest(c);if(!t)return '';const k=c.id+'|titre',open=!!(S.rkOpen&&S.rkOpen[k]);
-  let h=`<button class="goal" data-act="rkOpen" data-k="${esc(k)}" aria-expanded="${open}"><span><b>${esc(t.nom)}</b> ${esc(titreTxt(t))} ›</span><span class="gg">${esc(profLab(t.prof,c))} ${open?'▴':'▾'}</span></button>`;
+  let h=`<button class="goal" data-act="rkOpen" data-k="${esc(k)}" aria-expanded="${open}"><span><b>${esc(t.nom)} ${open?'▴':'▾'}</b> ${esc(titreTxt(t))}</span></button>`; /* passe UX (Z2-1) : titre et choix fusionnés */
   if(!open)return h;
   h+=`<div class="card goald">${t.steps.length?`<ul class="rkpath" style="margin-left:0;list-style:none">${t.steps.map(x=>`<li style="display:flex;justify-content:space-between;gap:8px"><span>${esc(x.nom)} ${x.from} → ${x.cur}</span><span class="num">${x.k} XP</span></li>`).join('')}</ul>`:''}
   <div style="display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><span>Points de compétences</span><b class="num">${PPT_PTS} / ${PPT_PTS}${t.cost?' · '+t.cost+' XP':''}</b></div>
@@ -114,27 +114,52 @@ function xpdSheet(g){const c=S.chars[g.id];if(!c)return '';const s=summary(c,S.e
 /* Médaillons du haut : les PJ, puis les PNJ rattachés à un PJ (lot 4, médaillons plus petits) */
 function shChips(id){const L=pjIds().concat(ids().filter(i=>isFeal(S.chars[i])).sort((a,b)=>(S.chars[a].court||'').localeCompare(S.chars[b].court||'','fr')));
   return `<div class="pchips">${L.map(i=>{const c=S.chars[i],img=portrait(c),f=c.type==='PNJ';return `<button class="pchip${f?' pchf':''}" data-act="sel" data-id="${i}" aria-pressed="${i===id}" aria-label="${esc(c.court)}${f?' (féal de '+esc(S.chars[c.pj].court)+')':''}"><span class="ph">${img?`<img src="${img}" alt="">`:`<span class="ini">${esc((c.court||'?').slice(0,1))}</span>`}</span><span class="pn">${esc(c.court)}</span></button>`;}).join('')}</div>`;}
+/* Passe UX (Z2-3, 01/12/2026) : historique des achats — groupe « Création » replié en bas, 5 dernières lignes, nom principal = précision,
+   profil en petit gris (PP), pastille « n XP » / « n PP » / « Gain en partie », date de saisie réelle, libellés nettoyés à l'affichage seulement, « Filtres ▾ » */
+const HIST_ORTHO=[[/^F[ée]{1,2}rie\b/i,'Féerie'],[/^Art de la Guerre\b/,'Art de la guerre']];
+function histLine(c,a){const L=String(a.label||'');let nom=L,sub='',pill='',k='xp';
+  const pp=a.pp!=null||/^pp:/.test(a.key||'');
+  if(pp){k='pp';const m=/^PP\s+(.+?)\s+-\s+[\d.,]+\s+-\s+(.*)$/.exec(L);let el=m?m[2]:L;const prof=(a.ppel&&a.ppel.prof)||(m?m[1]:(a.key||'').slice(3));
+    el=el.replace(/\s*·\s*création\s*$/,'').replace(/\s*\(en jeu, déjà payé\)\s*$/,'').trim();const i=el.lastIndexOf(' : ');
+    nom=i>0?el.slice(i+3):el;sub=(i>0?el.slice(0,i)+' — ':'')+(prof?profLab(prof,c):'');pill=ppFmt(+a.pp||0)+' PP';}
+  else{nom=L.replace(/^Gain en jeu\s*·\s*/,'').replace(/^Dépense\s*·\s*/,'').replace(/\s*·\s*offerte? par .*$/,'').replace(/\s*·\s*création\s*$/,'').trim();
+    for(const [r,v] of HIST_ORTHO)nom=nom.replace(r,v);
+    if(a.gain||(!(+a.cout)&&!a.crea)){k='gain';pill='Gain en partie';}else pill=(+a.cout||0)+' XP';}
+  return {nom,sub,pill,k,np:!!a.ppNP};}
+function histRow(c,a){const x=histLine(c,a);const nm=x.np?esc(x.nom.replace(/non précisé$/,''))+'<i style="font-weight:400">non précisé</i>':esc(x.nom);
+  return `<button class="row hrow" data-act="achatEdit" data-id="${a.id}"><span class="hmain"><span class="t">${nm}</span>${x.sub?`<span class="muted small hsub">${esc(x.sub)}</span>`:''}${a.date?`<span class="muted small">${fmtDate(a.date)}${a.motif?' · '+esc(a.motif):''}</span>`:a.motif?`<span class="muted small">${esc(a.motif)}</span>`:''}</span><span class="hpill ${x.k}">${esc(x.pill)}</span></button>`;}
+function histBlock(c,s,id,PJ){const all=[...(c.achats||[])].reverse(),F=(S.histF||{})[id]||'',ppTot=all.reduce((t,a)=>t+(a.pp!=null?(+a.pp||0):0),0);
+  const okF=a=>{if(!F)return true;const k=histLine(c,a).k;return k===F;};
+  const cre=all.filter(a=>a.crea).filter(okF),cur=all.filter(a=>!a.crea).filter(okF),shown=S.hist[id]?cur:cur.slice(0,5);
+  const flt=['','xp','pp','gain'].map((v,i)=>`<button type="button" class="chip" data-act="histF" data-id="${esc(id)}" data-v="${v}" aria-pressed="${F===v}">${['Tout','XP','PP','Gains en partie'][i]}</button>`).join('');
+  let HI=`<div class="hhd"><span class="muted small">${s.spent} XP${ppTot?' · '+ppFmt(ppTot)+' PP':''} dépensés</span><button type="button" class="qbtn" data-act="xpHelp" data-k="hist" aria-label="Aide">?</button>${listBar('',flt,F?1:0,'','hist-'+id)}</div>`;
+  if((S.xpHelp||{}).hist)HI+=`<div class="qtip2">Touche un achat pour le modifier ou l'annuler.</div>`;
+  HI+=shown.map(a=>histRow(c,a)).join('')||(cre.length?'':'<div class="muted">Aucun achat.</div>');
+  if(cur.length>5)HI+=`<div style="margin-top:8px"><button class="btn ghost" data-act="histToggle">${S.hist[id]?'Réduire':'Tout afficher ('+cur.length+')'}</button></div>`;
+  if(cre.length){const pc=cre.reduce((t,a)=>t+(+a.pp||0),0),xc=cre.reduce((t,a)=>t+(+a.cout||0),0),o=!!(S.histCre||{})[id];
+    HI+=`<div class="hcre"><button type="button" class="hcreh" data-act="histCre" data-id="${esc(id)}" aria-expanded="${o}"><span>Création</span><span class="muted small">${[pc?ppFmt(pc)+' PP':'',xc?xc+' XP':''].filter(Boolean).join(' · ')||cre.length+' achats'}</span><span class="chev" aria-hidden="true">${o?'⌃':'⌄'}</span></button>${o?cre.map(a=>histRow(c,a)).join(''):''}</div>`;}
+  return PJ?`<div id="pg-hist">${cBlk('pg-hist','Historique',all.length+' achats',HI)}</div>`:cBlk('pn-hist','Historique des achats',all.length+' achats',HI);}
 function viewProg(c,s,id){let h='';
   if(c.type==='PNJ'){
     if(canEditC(c))h+=`<div class="pghead" style="margin-top:0"><span></span><button type="button" class="btn" data-act="pnjXpOpen">+ XP</button></div>`; /* UX1 : fenêtre au lieu du formulaire permanent */
   }
   if(c.type==='PJ')h+=goalBlock(c,s);
   const OB=!!S.onlyBuy,ir=key=>OB&&!canBuyKey(c,key,s.dispo)?'':itemRow(c,key,s.dispo),none='<div class="muted small" style="padding:6px 2px">Rien d\'achetable ici pour l\'instant.</div>';
-  const PJ=c.type==='PJ',card=(t,inner,k,sum)=>PJ?cBlk('pg-'+k,t,sum==null?'':sum,inner||none):`<h2>${t}</h2><div class="card">${inner||none}</div>`;
+  const PJ=c.type==='PJ',card=(t,inner,k,sum)=>cBlk((PJ?'pg-':'fp-')+k,t,sum==null?'':sum,inner||none); /* passe UX (Z2-11) : féal en sections repliables */
   const nMax=keys=>keys.filter(k=>{const r=ref(c,k);return r&&r.max!=null&&(r.o.cur||0)>=r.max;}).length,mxS=keys=>{const n=nMax(keys);return n?n+' au max':'';};
   const L1=[],L2=[];
   if(PJ)h+=titreBlock(c); /* correctif recette lot 1 : chemin vers le titre de profil le plus proche (remplace le bandeau des PP) */
-  h+=`<div class="flt">${PJ?`<span class="muted small">♥ = prévu</span><button type="button" class="qbtn" data-act="xpHelp" data-k="prog" aria-label="Aide">?</button><span style="flex:1"></span>`:''}<span>Achetable maintenant</span><button class="tgb" data-act="onlyBuy" role="switch" aria-checked="${OB}" aria-label="Afficher seulement ce qui est achetable maintenant"><span class="tg${OB?' on':''}"></span></button></div>${PJ&&(S.xpHelp||{}).prog?`<div class="qtip2">♡ prévoit un niveau (le coût s'ajoute aux XP prévus). « +n » achète un niveau pour n XP ; grisé quand les XP disponibles ne suffisent pas. ★ max : valeur au maximum.</div>`:''}`;
+  h+=`<div class="flt">${PJ?`<button type="button" class="qbtn" data-act="xpHelp" data-k="prog" aria-label="Aide : ♡ prévu, +n, ★ max">?</button><span style="flex:1"></span>`:''}<span>Achetable maintenant</span><button class="tgb" data-act="onlyBuy" role="switch" aria-checked="${OB}" aria-label="Afficher seulement ce qui est achetable maintenant"><span class="tg${OB?' on':''}"></span></button></div>${PJ&&(S.xpHelp||{}).prog?`<div class="qtip2">♡ = prévu : prévoit un niveau (le coût s'ajoute aux XP prévus). « +n » achète un niveau pour n XP ; grisé quand les XP disponibles ne suffisent pas. ★ max : valeur au maximum.</div>`:''}`;
   if(c.type==='PJ'){
     const fe=ir('feerie');
     L1.push(card('Capacités féeriques',fe+(fe?pwSection(c):'')+ir('masque')+(OB?'':staticRow('Tricherie',tricherie(c),'calculée'))+ir('atout'),'fee',mxS(['feerie','masque','atout'])));
     L1.push(aoProgBlock(c,s,ir)); /* arts obscurs : invisible tant qu'aucun art n'est débloqué */
     const fo=ir('fortune');
-    L1.push(card('Ressources générales',fo?fo+(()=>{const src=fxIntSrc(c,'fortune').concat(ppFortSrc(c));return src.length?`<div class="muted small fxnote">Fortune : dont ${src.map(esc).join(', ')}</div>`:'';})():'','res'));
+    L1.push(card('Ressources générales',fo,'res')); /* passe UX (Z2-2) : composition de la Fortune retirée */
   }
   (PJ?L1:{push:x=>{h+=x;}}).push(card('Caractéristiques',CARACS.map(n=>{const r=ir('carac:'+n);return r?r+(()=>{const src=fxIntSrc(c,'car:'+n);return src.length?`<div class="muted small fxnote">${esc(n)} : dont ${src.map(esc).join(', ')}</div>`:'';})():'';}).join(''),'car',mxS(CARACS.map(n=>'carac:'+n))));
-  if(!OB&&c.type==='PNJ')h+=traitsCard(c); /* lot 4 : traits des PJ sur l'onglet Fiche seulement */
-  if(!PJ)h+=`<h2>Profils</h2>`;let PB='';
+  /* passe UX (Z2-11) : traits du féal dans l'onglet Portrait */
+  let PB='';
   /* 29/11 : carte « Spécialités » retirée de Progrès (PJ et féaux) ; les spécialités restent sous leur compétence */
   let anyP=false;
   for(const pr of c.profils||[]){
@@ -143,16 +168,16 @@ function viewProg(c,s,id){let h='';
     if(c.type==='PJ'){body=(pr.comps||[]).map(x=>ir('comp:'+x.nom)).join('');if(OB&&!body)continue;
       const ko=c.id+'|'+pr.nom,ro=!!(S.rkOpen&&S.rkOpen[ko]);
       body+=nr?`<button type="button" class="lnk rklink" data-act="rkOpen" data-k="${esc(ko)}" aria-expanded="${ro}">Rang ${rk+1} dans ${nr.cost} XP ›</button>${ro?`<ul class="rkpath">${nr.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`:`<div class="muted small" style="padding-top:6px">Rang suivant hors de portée (maxima atteints).</div>`;}
-    else{body=ir('prof:'+pr.nom);if(OB&&!body)continue;if(pr.subs&&pr.subs.length)body+=`<div class="tags">${pr.subs.map(x=>`<span class="pill">${esc(x)}</span>`).join('')}</div>`;}
+    else{body=ir('prof:'+pr.nom);if(OB&&!body)continue;if(pr.subs&&pr.subs.length)body+=`<div class="tags">${pr.subs.map(x=>`<span class="pill">${esc(x)}</span>`).join('')}</div>`;anyP=true;PB+=body;continue;} /* passe UX (Z2-11) : féal, une ligne par profil */
     anyP=true;
     if(c.type==='PJ'&&rk>=4)body=titreLine(c,pr)+body;
     if(PJ){const k='pr-'+pr.nom,fold=OB?false:shFolded(k,true),pp=ppHave(pr);
-      PB+=`<section class="rblk"><div class="rbh"><button type="button" class="rbt" data-act="shFold" data-k="${esc(k)}" data-e="1" aria-expanded="${!fold}"><span class="tt"><span class="t">${esc(profLab(pr.nom,c))}${profMMh(c,pr.nom)}</span><span class="n">rang ${rk}</span></span><span class="chev" aria-hidden="true">${fold?'⌄':'⌃'}</span></button>${pp>0?`<button type="button" class="ppgold" data-act="ppOpen" data-prof="${esc(pr.nom)}" aria-label="${esc(ppFmt(pp))} PP à dépenser pour ${esc(profLab(pr.nom,c))}">${esc(ppFmt(pp))} PP</button>`:''}</div>${fold?'':`<div class="rbb">${body}</div>`}</section>`;continue;}
+      PB+=`<section class="rblk"><div class="rbh"><button type="button" class="rbt" data-act="shFold" data-k="${esc(k)}" data-e="1" aria-expanded="${!fold}"><span class="tt"><span class="t">${esc(profLab(pr.nom,c))}${profMMh(c,pr.nom)}</span><span class="n">rang ${rk}</span></span></button>${pp>0?`<button type="button" class="ppgold" data-act="ppOpen" data-prof="${esc(pr.nom)}" aria-label="${esc(ppFmt(pp))} PP à dépenser pour ${esc(profLab(pr.nom,c))}">${esc(ppFmt(pp))} PP</button>`:''}<button type="button" class="rbchev" data-act="shFold" data-k="${esc(k)}" data-e="1" tabindex="-1" aria-hidden="true">${fold?'⌄':'⌃'}</button></div>${fold?'':`<div class="rbb">${body}</div>`}</section>`;continue;}
     h+=`<div class="card" style="margin-bottom:10px"><div class="prof-head"><b>${esc(profLab(pr.nom,c))}${profMMh(c,pr.nom)}</b><span style="display:flex;gap:8px;align-items:center"><span class="pill acc">rang ${rk}</span>`+
       (c.type==='PJ'?`<button class="ppf${ppHave(pr)>0?' on':''}" data-act="ppOpen" data-prof="${esc(pr.nom)}" aria-label="Points de personnage ${esc(profLab(pr.nom,c))} : ${pr.note??0}"><small>PP</small>${esc(ppFmt(pr.note??0))}</button>`:'')+`</span></div>${body}</div>`;
   }
-  if(OB&&!anyP){if(PJ)PB+=none;else h+=`<div class="card">${none}</div>`;}
-  if(PJ)L2.push(cBlk('pg-comp','Compétences',String((c.profils||[]).length)+' profils',PB));
+  if(OB&&!anyP)PB+=none;
+  if(PJ)L2.push(cBlk('pg-comp','Compétences',String((c.profils||[]).length)+' profils',PB));else h+=cBlk('fp-prof','Profils',String((c.profils||[]).length),PB||none);
   if(c.type==='PJ'){
     const fu=(c.futiles||[]).map(f=>ir('fut:'+f.nom)).join('');
     let FU=(fu||(OB?none:'<div class="muted">Aucune.</div>'));
@@ -163,12 +188,7 @@ function viewProg(c,s,id){let h='';
     L2.push(cBlk('pg-aut','Autres dépenses','',AUTRES.filter(n=>n!=='PNJ'||pnjs.length).map(n=>`<div class="irow" style="grid-template-columns:minmax(0,1fr) 60px"><button class="rmain" data-act="openAutre" data-nom="${n}" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm">${autreLab(n)}${n==='PNJ'?`<span class="nsub">vers ${pnjs.map(x=>esc(x.court)).join(', ')}</span>`:n==='Domaine'?'<span class="nsub">transfert</span>':''}</span><span class="lv">${autreTotal(c,n)}<small> XP</small></span></button><button class="plus${s.dispo>0?' ok':''}" data-act="autrePlus" data-nom="${n}"${s.dispo>0?'':' disabled'} aria-label="Dépenser des XP en ${autreLab(n)}">+</button></div>`).join('')));
     h+=`<div class="pg2col"><div>${L1.join('')}</div><div>${L2.join('')}</div></div>`;
   }
-  const ach=[...(c.achats||[])].reverse();
-  let HI=`<div class="muted small" style="margin-bottom:6px">${s.spent} XP dépensés · touche un achat pour le modifier ou l'annuler</div>`;
-  const shown=S.hist[id]?ach:ach.slice(0,3);
-  HI+=shown.map(a=>`<button class="row" style="grid-template-columns:minmax(0,1fr) auto" data-act="achatEdit" data-id="${a.id}"><span><span class="t" style="font-weight:600">${a.ppNP?esc(a.label.replace(/non précisé$/,'')).concat('<i style="font-weight:400">non précisé</i>'):esc(a.label)}</span><br><span class="muted small">${a.date?fmtDate(a.date):'sans date'}${a.motif?' · '+esc(a.motif):''}</span></span><span class="nx">${a.cout} XP</span></button>`).join('')||'<div class="muted">Aucun achat.</div>';
-  if(ach.length>3)HI+=`<div style="margin-top:8px"><button class="btn ghost" data-act="histToggle">${S.hist[id]?'Réduire':'Tout afficher ('+ach.length+')'}</button></div>`;
-  h+=PJ?`<div id="pg-hist">${cBlk('pg-hist','Historique',ach.length+' achats',HI)}</div>`:`<h2>Historique des achats</h2><div class="card">${HI}</div>`;
+  h+=histBlock(c,s,id,PJ);
   return h;
 }
 /* Onglet « Fiche complète » : consultation, sans achat */
@@ -509,10 +529,10 @@ const evTypeL=e=>{const t=evType(e);return t===CRE_TYPE?"Race de l'univers":t;};
    sont des actions de jeu : joueur du personnage et gestion (canEditC), hors mode édition.
    ========================================================================== */
 const SH_ICO={por:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 3.8-6 7-6s6 2 7 6"/>',prog:'<path d="M4 18l5-5 4 3 7-8"/><path d="M15 8h5v5"/>',fiche:'<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',feer:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',rel:'<circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="10" r="2.5"/><path d="M3.5 19c.8-3 3-4.5 5-4.5s4.2 1.5 5 4.5M14 15.2c2.6-.4 4.6.9 5.5 3.8"/>',situ:'<path d="M4 20V10l8-5 8 5v10"/><path d="M9.5 20v-5h5v5"/>',jour:'<path d="M6 3.5h10a2 2 0 0 1 2 2v15H8a2 2 0 0 1-2-2z"/><path d="M6 17.5a2 2 0 0 1 2-2h10"/>',gal:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/>'};
-const SH_TABS=[['prog','Progrès'],['fiche','Fiche'],['feer','Féerie'],['rel','Relations'],['situ','Situation'],['jour','Carnets'],['gal','Galerie']]; /* lot 6 : galerie */ /* UX1 : « Chronique » devient « Carnets » ; lot 2 : l'onglet Journaux devient « Chronique » (Quêtes / Journaux ; Feuilleton au lot 3) */
+const SH_TABS=[['prog','Progrès'],['fiche','Fiche'],['feer','Féerie'],['situ','Situation'],['rel','Relations'],['jour','Carnets'],['gal','Galerie']]; /* passe UX (Z2-0) : Situation avant Relations */ /* lot 6 : galerie */ /* UX1 : « Chronique » devient « Carnets » ; lot 2 : l'onglet Journaux devient « Chronique » (Quêtes / Journaux ; Feuilleton au lot 3) */
 const shHasFee=c=>c.type==='PJ'&&!isHum(c);
 const PN_TABS=[['por','Portrait'],['situ','Situation'],['rel','Relations']]; /* lot 4 : fiche PNJ ; féal : + Progression */
-const shTabsOf=c=>c.type==='PNJ'?(isFeal(c)?[['prog','Progrès']].concat(PN_TABS):PN_TABS):SH_TABS.filter(([k])=>k!=='feer'||shHasFee(c));
+const shTabsOf=c=>c.type==='PNJ'?(isFeal(c)?[['prog','Progrès'],['por','Portrait'],['rel','Relations']]:PN_TABS) /* passe UX (Z2-13) : féal sans onglet Situation */:SH_TABS.filter(([k])=>k!=='feer'||shHasFee(c));
 function shTabOf(c){const L=shTabsOf(c);let t=S.shTab||L[0][0];if(t==='full')t='fiche';return L.some(x=>x[0]===t)?t:L[0][0];}
 const shTabsBar=(c,tab)=>`<div class="tabs6" role="group" aria-label="Parties de la fiche" style="grid-template-columns:repeat(${shTabsOf(c).length},minmax(0,1fr))">${shTabsOf(c).map(([k,l])=>`<button type="button" data-act="shTab" data-v="${k}" aria-pressed="${tab===k}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SH_ICO[k]}</svg>${l}</button>`).join('')}</div>`;
 const SHFOLD0={fut:true,lang:true,notab:true,'rg-b':true,'rg-p':true,'rg-pf':true,'rg-r':true,'rg-f':true,'rg-l':true,'pu-c':true,'pu-p':true,'pu-t':true,'pu-a':true,'pu-f':true,'pu-fr':true,'pu-ft':true,'pu-fe':true,'pu-fp':true};
@@ -541,9 +561,11 @@ function langsOf(c){const out=[];const add=n=>{n=String(n||'').trim();if(!n)retu
   for(const a of ppBought(c))if(a.ppel.rub==='L'&&!a.ppel.fin){const x=a.ppel,p=(x.prec||'').trim();add(/^\d+\s+langue/i.test(x.nom)?p||x.nom:p?x.nom+' ('+p+')':x.nom);}
   return out;}
 function ppLinesOf(c,r,nb){const E=canEditC(c),L=ppBought(c).filter(a=>a.ppel.rub===r&&!(typeof fmIsAch==='function'&&fmIsAch(a))&&(nb==null||(!(r==='E'&&!a.ppel.fin&&ppLieu(c,a))&&ppNotable(c,a)===nb)));
-  return L.filter(a=>!a.ppel.fin).concat(L.filter(a=>a.ppel.fin)).map(a=>{const x=a.ppel,end=!!x.fin,dt=end?(ppGd(x.fin)?"jusqu'au "+ppGd(x.fin):x.finT==='ab'?'abandonné':'terminé'):(ppGd(x.debut)?'depuis le '+ppGd(x.debut):a.crea?'depuis la création':''),
-    bits=[dt,ppBits(x)].filter(Boolean).join(' · ');
-    const fk=(c.ppLk||{})[a.id];return `<div class="srow${end?' end':''}"><span><b>${esc(x.nom)}</b>${fk&&S.fiches[fk]?' → '+fi6Ref(fk):''}${bits?`<span class="d">${esc(bits)}</span>`:''}</span>${srcChip('pp')}${E&&ppCanAb(a,r)?`<button type="button" class="lnk" data-act="ppAb" data-id="${esc(c.id)}" data-a="${esc(a.id)}">Abandonner / retirer</button>`:''}</div>`;});}
+  /* Passe UX (Z2-7) : précision en nom principal, nom du catalogue en petit gris dessous ; activité « archéologue · principale » ; plus de « depuis la création » ni de pastille PP */
+  return L.filter(a=>!a.ppel.fin).concat(L.filter(a=>a.ppel.fin)).map(a=>{const x=a.ppel,end=!!x.fin,dt=end?(ppGd(x.fin)?"jusqu'au "+ppGd(x.fin):x.finT==='ab'?'abandonné':'terminé'):(ppGd(x.debut)?'depuis le '+ppGd(x.debut):''),
+    pr=(x.prec||'').trim(),main=(pr||x.nom)+(r==='A'&&PPOPT[x.opt]?' · '+PPOPT[x.opt]:''),
+    bits=[pr?x.nom:'',dt,x.fort!=null?'Fortune '+x.fort:'',x.fortS!=null?'Fortune +'+x.fortS:'',ppFxFort(x)?'Fortune +'+ppFxFort(x):''].filter(Boolean).join(' · ');
+    const fk=(c.ppLk||{})[a.id];return `<div class="srow${end?' end':''}"><span><b>${esc(main)}</b>${fk&&S.fiches[fk]?' → '+fi6Ref(fk):''}${bits?`<span class="d">${esc(bits)}</span>`:''}</span>${E&&ppCanAb(a,r)?`<button type="button" class="lnk" data-act="ppAb" data-id="${esc(c.id)}" data-a="${esc(a.id)}">Abandonner / retirer</button>`:''}</div>`;});}
 /* ---------- Lot 2 bis (24/11/2026) : illustration de l'onglet Fiche ----------
    PJ fée : une illustration par forme, selon le sélecteur, distinctes du portrait (cartes, médaillons) ; autres personnages : le portrait seul.
    Illustration manquante : cadre vide (avec « Ajouter » pour le joueur du personnage et la gestion). */
@@ -603,12 +625,12 @@ function viewSheetTab(c,tab){
       return item(a.nom,d&&d[1],fxLines('at',a.nom)+tyH);}).join('')||shNone);}
   return h;}
 /* ---------- Situation ---------- */
-const SITU=[['titres','Titres','Titre obtenu en jeu'],['fiefs','Fiefs','Fief'],['familles','Familles','Famille'],['orgs','Organisations','Organisation'],['poss','Possessions courantes','Possession'],['possN','Possessions notables','Possession notable'],['lieux','Résidence et lieux','Lieu']]; /* lot 4 : « lieux » pour les PNJ ; lot 6 : aussi pour les PJ (nature résidence / propriétaire / autre) */
+const SITU=[['titres','Titres','Titre obtenu en jeu'],['fiefs','Fiefs','Fief'],['familles','Familles','Famille'],['orgs','Organisations','Organisation'],['lieux','Résidence et lieux','Lieu'],['possN','Possessions notables','Possession notable'],['poss','Possessions courantes','Possession']]; /* passe UX (Z2-8) : Activités · Titres et fiefs · Familles · Organisations · Résidence et lieux · Possessions notables · Possessions courantes · Familiers */ /* lot 4 : « lieux » pour les PNJ ; lot 6 : aussi pour les PJ (nature résidence / propriétaire / autre) */
 const situOf=c=>c.situ||{};
 function situRows(c,k){const E=canEditC(c);return (situOf(c)[k]||[]).map(e=>`<div class="srow"><span>${k==='lieux'?situLieuH(e):situNm(e)}${k==='orgs'&&e.role?` <span class="muted">· ${esc(e.role)}</span>`:''}${e.note?`<span class="d">${esc(e.note)}</span>`:''}</span>${E?`<button type="button" class="ibtn sm" data-act="situEd" data-k="${k}" data-i="${esc(e.id)}" aria-label="Modifier ${esc(e.nom)}">✎</button>`:''}</div>`);}
 function viewSituation(c){let h='';const E=canEditC(c),add=(k,l)=>E?`<button type="button" class="addl" data-act="situEd" data-k="${k}">+ ${l}</button>`:'';
   if(c.type==='PJ'){const f=lv(c,'fortune'),F=FORTUNE[f];h+=`<div class="fortl"><span>Fortune <b class="num">${f}</b>${F?` · <b>${esc(F[0])}</b>`:''}</span></div>`;} /* UX1 : une ligne */
-  const B=[],A=ppLinesOf(c,'A');B.push({e:!A.length,h:cBlk('act','Activités',String(A.length),A.join('')||shNone,'',!A.length)});
+  const B=[],A=ppLinesOf(c,'A');B.push({e:!A.length,h:cBlk('act','Activités',String(A.length),A.join('')||shNone,'',!A.length),l:'Activités',act:''});
   for(const [k,l,al] of SITU){if(k==='fiefs'&&c.type==='PJ')continue;
     if(k==='titres'&&c.type==='PJ'){const ti=situTitIds(c),TR=ogSitRows(c,'titres'),FL=situOf(c).fiefs||[],FR=situRows(c,'fiefs'),used=new Set();let rows=ppLinesOf(c,'T');
       /* Lot 4 : titre relié à un fief = lien vers la fiche du fief, « Fief : … » dessous (une ligne) */
@@ -619,15 +641,18 @@ function viewSituation(c){let h='';const E=canEditC(c),add=(k,l)=>E?`<button typ
         const sub=J.map(j=>`<span class="d sfd">Fief : ${FL[j].f&&S.fiches[FL[j].f]?esc(S.fiches[FL[j].f].nom):esc(FL[j].nom)}${E?` <button type="button" class="ibtn sm" data-act="situEd" data-k="fiefs" data-i="${esc(FL[j].id)}" aria-label="Modifier le fief ${esc(FL[j].nom)}">✎</button>`:''}</span>`).join('');
         x=x.replace(/<\/span>(<button[^>]*data-k="titres"[\s\S]*?<\/button>)?<\/div>$/,(m,b)=>sub+'</span>'+(b||'')+'</div>');rows.push(x);});
       FL.forEach((f,j)=>{if(!used.has(j))rows.push(FR[j]);});
-      const n=rows.length;B.push({e:!n,h:cBlk('titres','Titres et fiefs',String(n),rows.join('')||shNone,E?`<div class="relbtns">${add('titres','Titre')}${add('fiefs','Fief')}</div>`:'',!n)});continue;}
+      const n=rows.length;B.push({e:!n,h:cBlk('titres','Titres et fiefs',String(n),rows.join('')||shNone,E?`<div class="relbtns">${add('titres','Titre')}${add('fiefs','Fief')}</div>`:'',!n),l:'Titres',act:E?'data-act="situEd" data-k="titres"':''});continue;}
     let rows=k==='orgs'||k==='titres'?ogSitRows(c,k):k==='familles'?faSitRows(c):situRows(c,k); /* lot 5 a : organisations et titres reliés */
     if(k==='titres')rows=ppLinesOf(c,'T').concat(rows);
     if(k==='poss')rows=ppLinesOf(c,'E',false).concat(situObjRows(c,false),rows); /* lot 6 : objets dont il est détenteur ; 29/11 : Courants (ou sans catégorie) ici */
     if(k==='possN')rows=ppLinesOf(c,'E',true).concat(situObjRows(c,true),rows); /* 30/11 : possessions de PP notables */
     if(k==='lieux')rows=rows.concat(ppLieuRows(c)); /* 30/11 : achats de PP reliés à un lieu */ /* 29/11 : objets Remarquables en Possessions notables */
-    B.push({e:!rows.length,h:cBlk(k,l,String(rows.length),rows.join('')||shNone,add(k,al),!rows.length)});
-    if(k==='possN'&&typeof fmRows==='function'){const R=fmRows('c',c);B.push({e:!R.length,h:cBlk('fam','Familiers',String(R.length),R.join('')||shNone,fmAdd('c',c),!R.length)});}} /* lot 7 : familiers */
-  return h+shOrder(B);}
+    B.push({e:!rows.length,h:cBlk(k,l,String(rows.length),rows.join('')||shNone,add(k,al),!rows.length),k,l:l,act:E?`data-act="situEd" data-k="${k}"`:''});
+    if(k==='poss'&&typeof fmRows==='function'){const R=fmRows('c',c);B.push({e:!R.length,h:cBlk('fam','Familiers',String(R.length),R.join('')||shNone,fmAdd('c',c),!R.length),l:'Familiers',act:fmCan('c',c)?`data-act="fmEd" data-o="c" data-oid="${esc(c.id)}"`:''});}} /* lot 7 : familiers */
+  return h+situFill(B);}
+/* Passe UX (Z2-14) : blocs remplis seulement ; blocs vides regroupés en une ligne « Ajouter : … » en bas de l'onglet (chaque nom ouvre la saisie) */
+function situFill(B){const F=B.filter(x=>!x.e).map(x=>x.h).join(''),V=B.filter(x=>x.e&&x.act);
+  return F+(V.length?`<div class="addline"><span class="muted small">Ajouter :</span> ${V.map(x=>`<button type="button" class="lnk" ${x.act}>${esc(x.l==='Titres et fiefs'?'Titres':x.l)}</button>`).join('<span class="muted"> · </span>')}</div>`:'');}
 /* UX1 : identifiants des titres, dans l'ordre d'ogSitRows(c,'titres') */
 const unesc=t=>String(t).replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
 /* Lot 4 : libellé d'un titre (Situation › Titres et fiefs), pour la fiche du fief */
@@ -677,7 +702,7 @@ const relJLost=(c,pid,niv)=>(c.rel||[]).filter(r=>r.pnj===pid).flatMap(r=>(r.jau
 function relPjLines(pid){return pjIds().map(i=>S.chars[i]).filter(Boolean).flatMap(pj=>relsOf(pj).filter(r=>r.pnj===pid&&r.niv!=='aucun'&&(r.niv!=='neutre'||(r.jauges||[]).length)).map(r=>({pj,r})));}
 /* lot 5 a : organisation commune comparée par fiche (sinon par nom), titres compris */
 const relOrgName=(c,r)=>{const p=r.pnj&&S.chars[r.pnj];return p?ogCommon(c,p):'';};
-function relOrgBonus(c,r){return relOrgName(c,r)?(relP().bonusOrg!=null&&relP().bonusOrg!==''?+relP().bonusOrg:1):0;}
+function relOrgBonus(c,r){return 0;} /* passe UX (Z2-6, 01/12/2026) : bonus « même organisation » supprimé */
 const relName=r=>{const p=r.pnj&&S.chars[r.pnj];return p&&vis(p)?lk({t:'perso',id:p.id},p.court||p.nom):`<b>${esc(r.nom||(p&&(p.court||p.nom))||'?')}</b>`;};
 const pbar=(f,n)=>`<span class="pbar" role="img" aria-label="${f} succès sur ${n}"><i style="width:${n?Math.min(100,Math.round(100*f/n)):0}%"></i></span>`;
 /* Passe UX (D1, 01/12/2026) : fermer une jauge = confirmation en ligne (plus de confirm()) ; S.jgDel = id de la jauge à confirmer */
@@ -703,8 +728,8 @@ function relAvatar(r){const p=r.pnj&&S.chars[r.pnj],u=p&&portrait(p);
 /* jauges ouvertes d'un PNJ (toutes ses entrées) */
 const relJOf=(c,pid)=>(c.rel||[]).filter(r=>r.pnj===pid).flatMap(r=>(r.jauges||[]).filter(j=>!j.done).map(j=>({...j,rid:r.id})));
 function relRow(c,r,E){const p0=r.pnj&&S.chars[r.pnj],p=p0&&vis(p0)?p0:null,nom=r.grp?r.nom:p0?(p0.court||p0.nom):(r.nom||'?'),rk=r.grp?'':relRang(r);
-  const sub=r.grp?['Contact de groupe',r.orig,r.note].filter(Boolean).join(' · '):p?[p.race,(p.por&&p.por.occ)||relOrgName(c,r)].filter(Boolean).join(' · '):(r.note||'');
-  const chips=[(r.src==='feal'||r.fealA)?'<span class="rv3ch fe">Féal</span>':'',(r.src==='pp'||r.ppA)?'<span class="rv3ch pp">PP</span>':'',r.src==='pp'&&!p0?'<span class="rv3ch at">à rattacher</span>':'',''].join('');
+  const sub=r.grp?['Contact de groupe',String(r.orig||'').replace(/^PP\s+[^:]*:\s*/,''),r.note].filter(Boolean).join(' · '):p?[p.race,(p.por&&p.por.occ)||relOrgName(c,r)].filter(Boolean).join(' · '):(r.note||'');
+  const chips=[r.src==='pp'&&!p0? /* passe UX (Z2-5) : pastilles « PP » et « Féal » retirées */'<span class="rv3ch at">à rattacher</span>':'',''].join('');
   const act=r.grp?`data-act="relGrp" data-id="${esc(r.id)}"`:p?`data-act="relMg" data-pnj="${esc(p.id)}"`:r.src==='pp'&&!p0?`data-act="relPP" data-id="${esc(r.aid)}"`:'';
   const J=p?relJOf(c,p.id):[],bo=p?relOrgBonus(c,r):0;
   const jh=J.map(j=>{const d=j.diff!=null&&j.diff!==''?+j.diff:relDiff(relRang(r),j.obj),ds=d!=null?d-bo:null,f=j.cases||0,full=f>=j.taille;

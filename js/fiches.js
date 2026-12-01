@@ -775,7 +775,7 @@ document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!/^
    por {role, app, car, fm} (textes « @ »), alias (id du PNJ principal), liens [{id, pnj, lab, rec}], situ.lieux [{id, nom, note, res}].
    Féal (PNJ rattaché à un PJ) : toujours révélé, sans œil, onglet Progression. Droits : canEditC (vues.js). */
 const PN_POR=[['role','Rôle'],['app','Apparence'],['car','Caractère'],['fm','Forme masquée']];
-const PN_SIT=[['titres','Titres'],['familles','Familles'],['orgs','Organisations'],['lieux','Résidence et lieux'],['poss','Possessions']];
+const PN_SIT=[['titres','Titres'],['familles','Familles'],['orgs','Organisations'],['lieux','Résidence et lieux'],['poss','Possessions']]; /* ordre Z2-8 */
 const PN_EYE0={role:true,app:true,car:true,fm:true,pw:true,titres:true,familles:true,orgs:true,lieux:true,poss:true};
 const pnEye=c=>(c&&c.eye)||PN_EYE0;
 const pnBlkSee=(c,k)=>!!c&&vis(c)&&(isGest()||isFeal(c)||k!=='pw'||!!pnEye(c)[k]); /* UX2 : un seul œil par fiche, sauf le bloc Pouvoirs et capacités */
@@ -908,13 +908,12 @@ function pnPage(c){const G=isGest(),E=canEditC(c),comp=[];let h='';
 /* ---------- Fiche PNJ : onglets ---------- */
 function pnSheetBody(c,s,id){if(!isFeal(c))return pnPage(c);const tab=shTabOf(c);let h=shTabsBar(c,tab);
   if(tab==='prog'){ /* UX1 : XP dans l'en-tête ; dérivées en icônes */
-    h+=cBlk('pn-der','Valeurs dérivées','',`<div class="dg">${derived(c,'m').map(([n,v])=>`<span class="dt" title="${esc(n)}" aria-label="${esc(n)} : ${v}">${derIco(n)}<b class="num">${v}</b></span>`).join('')}</div>`);
+    h+=cBlk('pn-der','Caractéristiques dérivées','',`<div class="dg">${derived(c,'m').map(([n,v])=>`<span class="dt" title="${esc(n)}" aria-label="${esc(n)} : ${v}">${derIco(n)}<b class="num">${v}</b></span>`).join('')}</div>`);
     return h+viewProg(c,s,id);}
-  if(tab==='situ')h+=pnSitu(c)+caOnMap('perso',c.id);else if(tab==='rel')h+=pnRel(c);else h+=pnPortrait(c); /* lot Cartes : Sur la carte */
-  const M=fiMentions('perso',c.id);
-  h+=pnBlk('pn-ment','Mentions',M.length?String(M.length):'',fiMentionsHtml(M),{empty:!M.length});
+  /* passe UX (Z2-10, Z2-13) : féal = Progrès · Portrait · Relations ; Situation en bas du Portrait (ordre Z2-8, familiers) ; plus de bloc Mentions */
+  if(tab==='rel')h+=pnRel(c);else{const V=[];h+=pnPortrait(c,V)+(typeof traitsCard==='function'?traitsCard(c):'')+pnSitu(c,V)+caOnMap('perso',c.id)+(typeof situFill==='function'?situFill(V):'');}
   return h;}
-function pnPortrait(c){const G=isGest(),E=canEditC(c),e=pnEye(c);let h='';
+function pnPortrait(c,out){const G=isGest(),E=canEditC(c),e=pnEye(c);let h='';
   const m=pnMain(c);
   if(m&&pnBlkSee(c,'idr'))h+=pnBlk('pn-idr','Identité réelle','',`Alias de ${lk({t:'perso',id:m.id},pnName(m))}`+(E?`<div class="relbtns"><button type="button" class="addl" data-act="pnAliasOff">Détacher de ${esc(pnName(m))}</button></div>`:''),{hid:G&&!e.idr,eye:pnEyeB(c,'idr','Identité réelle')});
   const A=pnAliases(c).filter(a=>G||(vis(a)&&pnBlkSee(a,'idr')));
@@ -922,16 +921,18 @@ function pnPortrait(c){const G=isGest(),E=canEditC(c),e=pnEye(c);let h='';
     h+=pnBlk('pn-alias','Alias',A.length?String(A.length):'',(A.map(a=>`<div class="srow"><span>${lk({t:'perso',id:a.id},pnName(a))}</span>${st(a)}</div>`).join('')||'<div class="muted small">Aucun alias.</div>')+(E?`<div class="relbtns"><button type="button" class="addl" data-act="pnAlias">+ Alias</button></div>`:''),{empty:!A.length});}
   const B=[];
   for(const [k,l] of PN_POR){if(k==='fm'&&!pnHasFm(c))continue;if(!pnBlkSee(c,k))continue;const t=((c.por||{})[k]||'').trim();if(!t&&!E&&!G)continue;
-    B.push({e:!t,h:pnBlk('pn-'+k,l,'',t?fiRich(t):'<div class="muted small">Pas encore renseigné.</div>',{empty:!t,edit:E?'pnTxt':'',ea:` data-b="${k}"`,hid:G&&!isFeal(c)&&!e[k],eye:pnEyeB(c,k,l)})});}
-  const PB=pnPwBlk(c,E,G,e);if(PB)B.push(PB); /* pouvoirs et capacités (import Kanka fin) */
-  h+=shOrder(B);
-  if(!h&&!G)h=`<div class="card"><span class="muted small">Rien de connu pour l'instant.</span></div>`;
+    B.push({l,act:E?`data-act="pnTxt" data-b="${k}"`:'',e:!t,h:pnBlk('pn-'+k,l,'',t?fiRich(t):'<div class="muted small">Pas encore renseigné.</div>',{empty:!t,edit:E?'pnTxt':'',ea:` data-b="${k}"`,hid:G&&!isFeal(c)&&!e[k],eye:pnEyeB(c,k,l)})});}
+  const PB=isFeal(c)?null:pnPwBlk(c,E,G,e);if(PB)B.push(PB); /* pouvoirs et capacités (import Kanka fin) ; passe UX : pas pour le féal (humain) */
+  if(out){h+=B.filter(x=>!x.e).map(x=>x.h).join('');out.push(...B.filter(x=>x.e));}else h+=shOrder(B);
+  if(!h&&!G&&!isFeal(c))h=`<div class="card"><span class="muted small">Rien de connu pour l'instant.</span></div>`;
   return h;}
-function pnSitu(c){const G=isGest(),E=canEditC(c),e=pnEye(c),B=[];
+function pnSitu(c,out){const G=isGest(),E=canEditC(c),e=pnEye(c),B=[];
   for(const [k,l] of PN_SIT){if(!pnBlkSee(c,k))continue;const OG=k==='orgs'||k==='titres'?ogSitRows(c,k):k==='familles'?faSitRows(c):null; /* lot 5 a ; lot 5 b */const R=OG||pnSitRows(c,k),nO=k==='poss'?fi6ObjsOf(c.id).length:0;if(!R.length&&!nO&&!E&&!G)continue;
     const rows=OG?OG.join(''):(k==='poss'?situObjRows(c).join(''):'')+R.map(x=>`<div class="srow"><span>${x._k==='lieux'?situLieuH(x):situNm(x)}${x._k==='orgs'&&x.role?` <span class="muted">· ${esc(x.role)}</span>`:''}${x._k==='fiefs'?' <span class="muted">· fief</span>':''}${x.note?`<span class="d">${esc(x.note)}</span>`:''}</span>${E?`<button type="button" class="ibtn" data-act="situEd" data-k="${x._k}" data-i="${esc(x.id)}" aria-label="Modifier ${esc(x.nom)}">✎</button>`:''}</div>`).join('');
     const add=E?`<div class="relbtns"><button type="button" class="addl" data-act="situEd" data-k="${k}">+ ${({titres:'Titre',familles:'Famille',orgs:'Organisation',lieux:'Lieu',poss:'Possession'})[k]}</button></div>`:'';
-    B.push({e:!R.length&&!nO,h:pnBlk('pn-'+k,l,R.length+nO?String(R.length+nO):'',(rows||shNone)+add,{empty:!R.length&&!nO,hid:G&&!isFeal(c)&&!e[k],eye:pnEyeB(c,k,l)})});}
+    B.push({l,act:E?`data-act="situEd" data-k="${k}"`:'',e:!R.length&&!nO,h:pnBlk('pn-'+k,l,R.length+nO?String(R.length+nO):'',(rows||shNone)+add,{empty:!R.length&&!nO,hid:G&&!isFeal(c)&&!e[k],eye:pnEyeB(c,k,l)})});}
+  if(isFeal(c)){if(typeof fmRows==='function'){const R=fmRows('c',c);B.push({e:!R.length,l:'Familiers',act:fmCan('c',c)?`data-act="fmEd" data-o="c" data-oid="${esc(c.id)}"`:'',h:pnBlk('pn-fam','Familiers',R.length?String(R.length):'',R.join('')+(fmAdd('c',c)?`<div class="relbtns">${fmAdd('c',c)}</div>`:''),{})});} /* passe UX (Z2-13) */
+    if(out){out.push(...B.filter(x=>x.e));return B.filter(x=>!x.e).map(x=>x.h).join('');}return shOrder(B);} /* passe UX (Z2-14) */
   return shOrder(B)||(G?'':`<div class="card"><span class="muted small">Rien de connu pour l'instant.</span></div>`);}
 function pnRel(c){const G=isGest(),E=canEditC(c),e=pnEye(c);let h='';
   /* PJ liés : calculés depuis les Relations des PJ */
@@ -939,7 +940,7 @@ function pnRel(c){const G=isGest(),E=canEditC(c),e=pnEye(c);let h='';
   const P=(fp?[{pj:fp,r:{niv:'feal'}}]:[]).concat(relPjLines(c.id).filter(({pj,r})=>!(fp&&pj.id===fp.id&&r.niv==='allie'))); /* correctif 30/11 : une ligne par PJ */
   const pl=P.map(({pj,r})=>{if(r.niv==='feal')return `<div class="srow"><span>Féal de ${lk({t:'perso',id:pj.id},pj.court)}</span></div>`;const J=(r.jauges||[]).filter(j=>!j.done);
     return `<div class="srow"><span>${lk({t:'perso',id:pj.id},pj.court)} <span class="muted">· ${esc(REL_NIV[r.niv]||r.niv||'')}</span>${r.src==='pp'||r.ppA?' <span class="muted small">(PP)</span>':''}${J.map(j=>`<span class="d">jauge ${esc(REL_OBJ[j.obj]?REL_OBJ[j.obj][2]:'')} : ${j.cases||0} / ${j.taille}</span>`).join('')}</span></div>`;}).join('');
-  h+=pnBlk('pn-pjl','PJ liés',P.length?String(P.length):'',(pl||'<div class="muted small">Aucun PJ lié.</div>')+'<div class="muted small" style="margin-top:4px">Calculé depuis les Relations des PJ.</div>',{empty:!P.length});
+  h+=pnBlk('pn-pjl','PJ liés',P.length?String(P.length):'',(pl||'<div class="muted small">Aucun PJ lié.</div>')+'',{empty:!P.length}); /* passe UX (Z2-12) */
   if(pnBlkSee(c,'autres')){const L=(c.liens||[]).filter(l=>{const p=S.chars[l.pnj];return p&&vis(p);});
     const rows=L.map(l=>{const p=S.chars[l.pnj];return `<div class="srow"><span>${lk({t:'perso',id:p.id},pnName(p))}${l.lab?` <span class="muted">· ${esc(l.lab)}</span>`:''} <span class="muted" title="${l.rec?'Lien réciproque':'Sens unique'}">${l.rec?'⇄':'→'}</span></span>${E?`<button type="button" class="ibtn" data-act="pnLien" data-i="${esc(l.id)}" aria-label="Modifier le lien avec ${esc(pnName(p))}">✎</button>`:''}</div>`;}).join('');
     h+=pnBlk('pn-autres','Autres PNJ',L.length?String(L.length):'',(rows||'<div class="muted small">Aucun lien.</div>')+(E?`<div class="relbtns"><button type="button" class="addl" data-act="pnLien">+ Lien avec un PNJ</button></div>`:''),{empty:!L.length,hid:G&&!isFeal(c)&&!e.autres,eye:pnEyeB(c,'autres','Autres PNJ')});}
@@ -1198,7 +1199,7 @@ const situFk={fiefs:['lieu'],lieux:['lieu'],poss:['lieu','objet'],possN:['lieu',
 function situFField(k,v){const G=situFk[k];if(!G)return '';const L=fiSort(fiAll().filter(x=>G.includes(x.genre)&&fiSee(x)));
   return `<div class="field"><label for="dk-f">Fiche</label><select id="dk-f" data-dk="f"><option value="">— aucune (texte libre) —</option>${L.map(x=>`<option value="${esc(x.id)}"${x.id===v?' selected':''}>${esc((G.length>1?(x.genre==='lieu'?'Lieu · ':'Objet · '):'')+fiPath(x).filter(fiSee).map(p=>p.nom).concat([x.nom]).join(' › '))}</option>`).join('')}</select>${['poss','possN'].includes(k)?'<div class="muted small">Un objet choisi ici est inscrit sur la fiche de l\'objet (détenteur) ; un lieu, dans Résidence et lieux (propriétaire).</div>':''}</div>`;}
 /* Lignes d'objets calculées (Possessions) */
-const situObjRows=(c,rem)=>{const pk=new Set(Object.values(c.ppLk||{}));return fi6ObjsOf(c.id).filter(o=>!pk.has(o.id)&&(rem==null||objCatRem(o.cat)===!!rem)).map(o=>`<div class="srow"><span>${lk({t:'fiche',id:o.id},o.nom)}${o.type?` <span class="muted">· ${esc(o.type)}</span>`:''}</span><span class="srcb j">objet</span></div>`);};
+const situObjRows=(c,rem)=>{const pk=new Set(Object.values(c.ppLk||{}));return fi6ObjsOf(c.id).filter(o=>!pk.has(o.id)&&(rem==null||objCatRem(o.cat)===!!rem)).map(o=>`<div class="srow"><span>${lk({t:'fiche',id:o.id},o.nom)}${o.type?` <span class="muted">· ${esc(o.type)}</span>`:''}</span></div>`);}; /* passe UX (Z2-7) : mot « objet » retiré */
 /* Enregistrement d'une ligne de Situation avec fiche (fenêtre situEd) : renvoie true si traité ici */
 function situSaveF(cc,g){const fx=g.f.f&&S.fiches[g.f.f];if(!fx||!['poss','possN'].includes(g.k))return false;
   if(fx.genre==='objet'){const n=clone(fx);if(!(n.det||[]).some(y=>y.id===cc.id))n.det=n.uniq?[{id:cc.id}]:(n.det||[]).concat([{id:cc.id}]);fiSave(n,true);}
