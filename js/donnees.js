@@ -11,8 +11,8 @@ const SIG_ICO='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" strok
 function sigAuto(){if(!modelV1())return [];const out=[],add=(t,id,champ,statut,note)=>out.push({id:'auto:'+t+':'+id+':'+champ,auto:true,obj:{t,id},champ,statut,note:note||'',ok:false});
   /* lot C : fiche de création envoyée au MJ */
   for(const b of Object.values(S.brouillons||{}))if(b&&b.statut==='attente'){const I=(b.d||{}).ident||{};add('brouillon',b.id,'Fiche à valider','valider',(b.kind==='feal'?'Féal':'PJ')+' « '+((I.court||'').trim()||'?')+' », envoyé par '+((S.players[b.par]||{}).nom||'?')+' : Personnages › PJ, tuile « En attente de validation ».');}
-  for(const [id,p] of Object.entries(S.pouvoirs||{})){if(!p.type)add('pouvoir',id,'Type','completer');if(!pwNat(id))add('pouvoir',id,'Nature','completer','Nature (masqué / démasqué) impossible à déduire des emplacements de race');if(!(p.desc||'').trim())add('pouvoir',id,'Description','completer');}
-  for(const [id,k] of Object.entries(S.capacites||{})){if(!k.type)add('capacite',id,'Type','completer');if(!(k.desc||'').trim())add('capacite',id,'Description','completer');}
+  for(const [id,p] of Object.entries(S.pouvoirs||{})){if(!p.type)add('pouvoir',id,'Type','completer');if(!pwNat(id))add('pouvoir',id,'Nature','completer');if(!(p.desc||'').trim())add('pouvoir',id,'Description','completer');}
+  for(const [id,k] of Object.entries(S.capacites||{})){if(!(k.desc||'').trim())add('capacite',id,'Description','completer');} /* passe UX (Z5-8) : pas de notion d'actif / passif, plus de signalement sur le Type */
   for(const cr of S.creatures||[]){const r=S.races&&S.races[cr.id];if(!r||r.hum)continue;
     if(isLegacyRace(r)){add('race',cr.id,'Format','confirmer',"Fiche enregistrée par un appareil resté sur l'ancienne version : ouvre-la et enregistre-la pour la convertir.");continue;}
     pwSlots(r).forEach((id,i)=>{const p=id&&S.pouvoirs[id];if(p&&p.prec&&!((r.pwv||[])[i]))add('race',cr.id,'Pouvoir '+PW_LAB[i].toLowerCase()+' '+(i<4?i+1:i<6?i-3:'')+' › sous-type de '+p.nom,'completer','Sous-type obligatoire absent');});
@@ -48,16 +48,17 @@ function viewDonnees(){
   if(G&&S.kk&&S.kk.step)return kkView(); /* lot 8 */
   if(G&&S.tx&&S.tx.step)return txView(); /* tableur du référentiel */
   /* UX3 : version sur une ligne ; journal de gestion et rattachement par nom → page « À traiter » ; import Kanka replié */
-  let h=`<div class="card"><div class="crow" style="display:flex;align-items:center;gap:8px"><span class="cmain" style="flex:1"><b>Données v${v}${v===SCHEMA_V?' · à jour':' · attendue v'+SCHEMA_V}</b><br><span class="muted small">Dernière mise à jour ${sc.date?'le '+fmtDate(sc.date)+(sc.by&&S.players[sc.by]?' par '+esc(S.players[sc.by].nom):''):'—'}</span></span></div>
-    ${S.migPending?`<div class="ui-small" style="margin-top:8px">Une mise à jour des données est en attente : voir la carte en haut de l'écran.</div>`:''}
-    ${(sc.hist||[]).length?`<details class="ui-det"><summary>Historique</summary>${sc.hist.slice().reverse().map(x=>`<div class="ui-small"><b>Version ${x.v}</b> · ${fmtDate(x.date)}${(x.rep||[]).map(l=>`<div>${esc(l)}</div>`).join('')}</div>`).join('')}</details>`:''}</div>`;
-  if(!G)return h;
+  /* passe UX (Z6-5) : version des données et journal de gestion derrière « ? » */
+  const H=(S.xpHelp||{}).dn;
+  let h='';
+  if(H)h+=`<div class="qtip2">Données v${v}${v===SCHEMA_V?' · à jour':' · attendue v'+SCHEMA_V} · dernière mise à jour ${sc.date?'le '+fmtDate(sc.date)+(sc.by&&S.players[sc.by]?' par '+esc(S.players[sc.by].nom):''):'—'}.${(sc.hist||[]).length?' Versions : '+sc.hist.slice().reverse().map(x=>'v'+x.v+' le '+fmtDate(x.date)).join(', ')+'.':''} Journal de gestion : page « À traiter » (accueil).</div>`;
+  if(S.migPending||v!==SCHEMA_V)h+=`<div class="card"><b>Données v${v}${v===SCHEMA_V?'':' · attendue v'+SCHEMA_V}</b>${S.migPending?`<div class="ui-small" style="margin-top:8px">Une mise à jour des données est en attente : voir la carte en haut de l'écran.</div>`:''}</div>`;
+  if(!G)return h||'<div class="muted small">Rien à afficher.</div>';
   h+=txCard();
   /* 29/11/2026 : carte « Import Kanka » retirée (reprise de Kanka terminée) ; le code d'import (kk*) reste pour les tests */
-  h+=`<div class="muted small" style="margin-top:8px">Journal de gestion : page « À traiter » (accueil).</div>`;
   return h;}
 /* Ajout manuel d'un signalement sur n'importe quel élément */
-function sigForm(){const g=S.sigNew;if(!g)return `<div class="actions" style="margin-top:10px"><button class="btn" data-act="sigNew">+ Signalement</button></div>`;
+function sigForm(){const g=S.sigNew;if(!g)return ''; /* passe UX (Z5-5) : « + » dans l'en-tête de la page */
   const opts=g.t==='race'?(S.creatures||[]).filter(c=>S.races&&S.races[c.id]&&!S.races[c.id].hum).map(c=>[c.id,S.races[c.id].sing||c.nom]):g.t==='pouvoir'?Object.entries(S.pouvoirs||{}).map(([id,p])=>[id,p.nom]):g.t==='capacite'?Object.entries(S.capacites||{}).map(([id,k])=>[id,k.nom]):Object.values(S.chars||{}).map(c=>[c.id,c.court]);
   opts.sort((a,b)=>a[1].localeCompare(b[1],'fr'));
   return `<div class="ui-form"><div class="lab2">Nouveau signalement</div>
@@ -630,7 +631,7 @@ function txSheets(sel){const W=txLive(),out=[];
     ['Effets › Valeur visée : « Caractéristique : X », « Compétence : X », « Dérivée : X », « Fortune » ; jet : compétence ou caractéristique, « Futile : X », vide = jet en situation.'],
     ['PP › Prérequis : « Culture 3 ; spécialité Avion ; Fortune 2 ». Relations entre organisations : chaque organisation garde sa propre ligne.'],
     ['Hors tableur : images, yeux par bloc, membres calculés, Mentions, scores des PNJ rattachés.'],[''],
-    ['Importer : Paramètres › Données › Tableur du référentiel (ordinateur, mode édition). Un aperçu s\'affiche avant toute modification.']]});
+    ['Importer : Paramètres › Données › Tableur du référentiel (ordinateur, MJ ou gestion). Un aperçu s\'affiche avant toute modification.']]});
   for(const g of sel){const D=TX_DEF[g];out.push({name:D.sh,cols:D.cols,rows:D.list(W).map(id=>{const o=D.get(W,id),x={W,id};return D.cols.map(c=>c.get(o,x));})});}
   for(const D of TX_DET){const gs=D.gs.filter(g=>sel.includes(g));if(!gs.length)continue;const multi=D.gs.length>1;
     const cols=[...(multi?[{h:'Genre',w:13,list:gs.map(g=>D.glab[g])}]:[]),{h:D.own[0],ro:1,w:18},{h:D.own[1],w:24},{h:D.kh,ro:1,w:16},...D.vals.map(h=>({h,w:(D.w||{})[h]||18,list:(D.lists||{})[h]}))];
@@ -698,7 +699,7 @@ const txRepTxt=R=>TX_ORD.filter(g=>R.n&&R.n[g]).map(g=>{const x=R.n[g];return TX
 function txCard(){if(!isGest())return '';const R=(S.kkImp||{}).xlsx,sel=S.txSel=S.txSel||{},n=TX_ORD.filter(g=>sel[g]).length,W=txLive();let body;
   if(!TX_WIDE())body=`<div class="txmsg"><b>Disponible sur ordinateur.</b> Ouvre l'appli sur un écran d'au moins ${TX_W} px de large.</div>`;
   else if(S.visit||writesLocked())body=`<div class="muted small" style="margin-top:8px">Export et import impossibles en lecture seule.</div>`;
-  else if(!canEdit())body=`<div class="muted small" style="margin-top:8px">Passe en mode édition pour exporter ou importer.</div>`;
+  else if(!canEdit())body=`<div class="muted small" style="margin-top:8px">Export et import : MJ et gestion.</div>`;
   else body=`<div class="txgrid"><div><div class="lab2">1. Exporter</div><div class="txsel">${TX_ORD.map(g=>`<label class="chk"><input type="checkbox" data-txg="${g}"${sel[g]?' checked':''}> ${TX_DEF[g].lab} <span class="muted small">${TX_DEF[g].list(W).length}</span></label>`).join('')}</div>
       <div class="actions" style="justify-content:flex-start"><button class="btn" data-act="txAll">${n===TX_ORD.length?'Tout décocher':'Tout cocher'}</button><button class="btn pri" data-act="txExp"${n?'':' disabled'}>Exporter ${n} genre${n>1?'s':''} (.xlsx)</button></div></div>
     <div class="txcol2"><div class="lab2">2. Importer</div><label class="btn kkpick">Choisir un fichier .xlsx<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-txfile hidden></label>

@@ -75,7 +75,7 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
     console.log('2. Accueil et « À traiter » (MJ)');
     {const {page,errs,ctx}=await open(browser,base,db,'lorenzo');
       let t=await go(page,"S.view='home'");
-      ok(/Mon personnage/.test(t)&&/Féal · Ismaël/.test(t),'féal sous son PJ (titre au singulier : un seul PJ)');
+      ok(/Mon personnage/.test(t)&&/Ismaël\s*Féal/.test(t),'féal sous son PJ (titre au singulier : un seul PJ)'); /* passe UX (Z5-2) */
       const A=await E(page,()=>atItems().map(x=>x.rub));
       ok(A.includes('rev')&&A.includes('perso')&&A.includes('sess'),'MJ : révélations, brouillon, session');
       t=await go(page,"S.view='todo'");
@@ -84,7 +84,7 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
       t=await go(page,"S.atF='sess'");
       ok(!/Félicien/.test(t)&&/Créer la session/.test(t),'filtre par rubrique');
       t=await go(page,"S.atF='';S.edit=true;S.view='home'");
-      ok(await E(page,()=>!!document.querySelector('[data-act="hmTxt"]')),'crayon du texte d\'accueil en mode édition');
+      ok(await E(page,()=>!document.querySelector('#app [data-act="hmTxt"]')),'texte d\'accueil sans crayon sur l\'accueil (passe UX Z5-3 : Paramètres › Accueil)');
       await E(page,()=>{S.dlg={kind:'hmTxt',txt:''};render();});
       await page.click('#sheetRoot [data-act="hmTxtSave"]');await page.waitForTimeout(300);
       ok(db.get('meta/accueil')&&db.get('meta/accueil').txt==='','texte d\'accueil vidé, enregistré');
@@ -117,7 +117,7 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
     console.log('5. Paramètres, arts obscurs, fief');
     {const {page,errs,ctx}=await open(browser,base,db,'lorenzo');
       let t=await go(page,"S.edit=true;S.view='params';S.ptab=''");
-      ok(await E(page,()=>document.querySelectorAll('.pli').length)===8,'8 entrées');
+      ok(await E(page,()=>document.querySelectorAll('.pli').length)===9,'9 entrées (passe UX : + Accueil)');
       ok(!/Arts obscurs/.test(t)&&/Coûts et gains d'XP/.test(t)&&/Fief/.test(t),'arts obscurs retiré, Coûts et Fief présents');
       t=await go(page,"S.ptab='arts'");
       ok(/Coûts et gains d'XP/.test(t)&&/Arts obscurs/i.test(t),'ancienne entrée redirigée vers Coûts et gains d\'XP');

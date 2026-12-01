@@ -222,8 +222,8 @@ ok(r(`(()=>{const ctx=ppCtxGame(K4,K4.profils.find(p=>p.nom==='Gentleman'),{prof
     ok(await page.evaluate(()=>/Classe|tabati/.test((document.querySelector('#app .ppjets')||{}).textContent||'')),'onglet Progrès : bonus de circonstance sous la compétence');await SHOT(page,'r-prog');
     await page.evaluate(()=>{S.shTab='situ';render();});await SHOT(page,'r-situ');
     const f0=await page.evaluate(()=>S.chars.kerian.fortune.cur);
-    await click(page,'#app [data-act="ppAb"]');await click(page,'#sheetRoot [data-act="ppAbOk"]');
-    ok(await page.evaluate(f=>S.chars.kerian.fortune.cur===f-1&&!!document.querySelector('#app .srow.end'),f0),'Situation : « Abandonner / retirer » retire le bonus, élément grisé');await SHOT(page,'r-situ2');
+    await click(page,'#app [data-act="ppAb"]');await click(page,'#sheetRoot [data-act="ppAbAsk"]');await click(page,'#sheetRoot [data-act="ppAbOk"]'); /* 01/12 : fenêtre de la ligne de PP, « Terminer / retirer » puis confirmation */
+    ok(await page.evaluate(f=>S.chars.kerian.fortune.cur<f&&!!document.querySelector('#app .srow.end'),f0) /* lot B : Activités en tête de Situation, la 1re ligne est l'activité principale */,'Situation : « Abandonner / retirer » retire le bonus, élément grisé');await SHOT(page,'r-situ2');
     ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}
   await browser.close();srv.close();
   console.log(fails?`\n${fails} échec(s)`:'\nTout est vert');process.exit(fails?1:0);})().catch(e=>{console.error(e);process.exit(1);});

@@ -3,6 +3,8 @@
    Temps · À traiter · Mon personnage · Nouveautés · texte d'accueil ; blocs repliables mémorisés (localStorage xp.homeOpen) */
 const ACC_DEF='La belle appli aide à gérer les éléments ludiques des Héritiers : personnages, XP, univers et organisation des parties.';
 const accTxt=()=>S.accueil&&typeof S.accueil.txt==='string'?S.accueil.txt:ACC_DEF;
+const ACC_IMG='ill-acc-qui'; /* passe UX (Z5-3) : image de l'écran « Qui es-tu ? » (vignette portraits/…, grande image dans images) */
+function accImg(){const v=S.ptr&&S.ptr[ACC_IMG];if(!v)return '';const src=typeof bigSrc==='function'?bigSrc(ACC_IMG,v):v,c=(S.accueil||{}).cad;return `<div class="whoimg"><img src="${src}" data-big="${ACC_IMG}" alt=""${typeof cadSt==='function'?cadSt(c):''}></div>`;}
 const isWide=()=>typeof window!=='undefined'&&window.matchMedia&&window.matchMedia('(min-width: 900px)').matches;
 function hmOpenGet(){try{return JSON.parse(localStorage.getItem('xp.homeOpen')||'{}')||{};}catch(e){return {};}}
 function hmOpen(k,def){if(isWide())return true;const o=hmOpenGet();return o[k]==null?def:!!o[k];}
@@ -20,8 +22,17 @@ function atItems(){if(!isUser())return [];const G=isGest(),out=[],add=(rub,txt,s
   if(typeof plPast==='function')for(const x of plPast())add('sess','Créer la session du '+fmtLong(x.date).replace(/^./,c=>c.toLowerCase()),'Date validée passée · '+(x.type||'Scénario'),'',{plan:x.id});
   if(typeof chRattProps==='function'){const n=chRattProps().filter(r=>r.ev).length;if(n)add('sess','Rattachements à vérifier',n+' session'+(n>1?'s':'')+' sans événement','data-act="atRatt"');}
   if(G&&typeof fi6RattCands==='function'){const n=fi6RattCands().length;if(n)add('sess','Rattachement par nom',n+' ligne'+(n>1?'s':'')+' de Situation à relier à une fiche','data-act="atF" data-v="sess"',{r6:n});}
-  if(typeof sigAll==='function')for(const sg of sigAll())if(!sg.ok&&atSigSee(sg))add('sig',(SIG_OBJ[sg.obj.t]||'')+' · '+sigObjName(sg.obj)+' › '+sg.champ,(SIG_ST[sg.statut]||'')+(sg.note?' · '+sg.note:''),sigOpenAttrs(sg.obj),{sg});
+  if(typeof sigAll==='function'){const grp={};/* passe UX (Z5-7) : signalements automatiques regroupés par élément */
+    for(const sg of sigAll())if(!sg.ok&&atSigSee(sg)){const nm=sigObjName(sg.obj)+' · '+(SIG_OBJ[sg.obj.t]||'');
+      if(sg.auto){const k=sg.obj.t+':'+sg.obj.id+':'+sg.statut;if(grp[k]){grp[k].sgs.push(sg);grp[k].sub=(SIG_ST[sg.statut]||'').toLowerCase()+' : '+grp[k].sgs.map(x=>x.champ).join(', ');continue;}
+        grp[k]={rub:'sig',txt:nm,sub:(SIG_ST[sg.statut]||'').toLowerCase()+' : '+sg.champ,attrs:sigOpenAttrs(sg.obj),sg,sgs:[sg]};out.push(grp[k]);continue;}
+      add('sig',nm,(SIG_ST[sg.statut]||'').toLowerCase()+' : '+sg.champ+(sg.note?' · '+sg.note:''),sigOpenAttrs(sg.obj),{sg});}}
   return out;}
+/* Passe UX (Z5-4) : résumé « 21 signalements · 1 brouillon… » */
+function atSum(A){const n={};const k=x=>x.lot?'rev':x.plan?'plan':x.sg?'sig':x.r6?'r6':/^Brouillon/.test(x.txt)?'br':/^Proposition/.test(x.txt)?'prop':/^Rattachements/.test(x.txt)?'ratt':'autre';
+  for(const x of A){const q=k(x);n[q]=(n[q]||0)+(x.sgs?1:x.lot||x.r6||(q==='ratt'?parseInt(x.sub,10)||1:1));}
+  const L=[['sig','signalement'],['br','brouillon'],['prop','proposition de découverte','propositions de découverte'],['rev','révélations en attente','révélations en attente'],['plan','session à créer','sessions à créer'],['ratt','session sans événement','sessions sans événement'],['r6','rattachement par nom','rattachements par nom'],['autre','autre point','autres points']];
+  return L.filter(([q])=>n[q]).map(([q,s,p])=>n[q]+' '+(n[q]>1?(p||s+'s'):s)).join(' · ');}
 function atRowH(x){if(x.plan)return `<div class="atrow"><span class="cmain"><b>${esc(x.txt)}</b><small>${esc(x.sub)}</small></span><span class="acts"><button type="button" class="btn pri" data-act="plMkSess" data-id="${esc(x.plan)}">Créer</button><button type="button" class="btn ghost" data-act="plEcart" data-id="${esc(x.plan)}">Écarter</button></span></div>`;
   return x.attrs?`<button type="button" class="atrow" ${x.attrs}><span class="cmain"><b>${esc(x.txt)}</b><small>${esc(x.sub)}</small></span><span class="chev" aria-hidden="true">›</span></button>`:`<div class="atrow"><span class="cmain"><b>${esc(x.txt)}</b><small>${esc(x.sub)}</small></span></div>`;}
 /* Mes personnages : PJ, féaux, brouillons, fiefs */
@@ -37,7 +48,7 @@ function hmMine(){if(!isUser()||!ME)return [];const out=[],fiefs=new Set();
   return out;}
 function hmMineRow(x){const av=c=>{const im=portrait(c);return `<span class="hmav">${im?`<img src="${im}" alt="">`:esc((c.court||'?').slice(0,1))}</span>`;};
   if(x.k==='pj')return `<button type="button" class="hmrow" data-act="hmGo" data-k="prog" data-id="${esc(x.c.id)}">${av(x.c)}<span class="cmain"><b>${esc(x.c.court||x.c.nom)}</b>${x.obj?`<small>${esc(x.obj)}</small>`:''}</span><span class="hmxp"><b>${x.xp}</b><small>XP à dépenser</small></span></button>`;
-  if(x.k==='feal')return `<button type="button" class="hmrow sub" data-act="hmGo" data-k="prog" data-id="${esc(x.c.id)}"><span class="cmain">Féal · ${esc(x.c.court||x.c.nom)}</span><span class="hmxp"><b>${x.xp}</b> XP</span></button>`;
+  if(x.k==='feal')return `<button type="button" class="hmrow sub" data-act="hmGo" data-k="prog" data-id="${esc(x.c.id)}">${av(x.c).replace('class="hmav"','class="hmav sm"')}<span class="cmain"><b>${esc(x.c.court||x.c.nom)}</b> <small class="muted">Féal</small></span><span class="hmxp"><b>${x.xp}</b><small>XP</small></span></button>`; /* passe UX (Z5-2) */
   if(x.k==='br'){const I=(x.b.d||{}).ident||{},st=crSteps(x.b),n=Math.min(x.b.etape||0,st.length-1);return `<button type="button" class="hmrow" data-act="cwOpen" data-id="${esc(x.b.id)}"><span class="hmav br">+</span><span class="cmain"><b>${esc((I.court||'').trim()||(x.b.kind==='feal'?'Nouveau féal':'Nouveau PJ'))}</b> <span class="pill ${x.b.statut==='attente'?'acc':'plan'}">${x.b.statut==='attente'?'En attente':'Brouillon'}</span><small>Étape ${n+1} sur ${st.length}</small></span><span class="hmgo">${x.b.statut==='attente'?'Voir':'Reprendre'} ›</span></button>`;}
   return `<button type="button" class="hmrow" data-act="hmGo" data-k="fief" data-id="${esc(x.f.id)}"><span class="hmav fief" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5"/></svg></span><span class="cmain"><b>Fief · ${esc(x.f.nom)}</b><small>Gestion du fief</small></span><span class="hmxp fief"><b>${x.xp}</b><small>XP du fief</small></span></button>`;}
 /* Nouveautés : dernières fiches et événements visibles, par date de modification */
@@ -49,7 +60,10 @@ function hmNews(){if(typeof fiAll!=='function'||!S.fichesReady)return {L:[],n:0}
 function hmWhen(iso){const d=String(iso||'').slice(0,10),t=today();if(d===t)return "aujourd'hui";const y=new Date(Date.now()-864e5).toISOString().slice(0,10);if(d===y)return 'hier';return d?d.slice(8,10)+'/'+d.slice(5,7):'';}
 function hmNewsRow(f){const ev=f.genre==='evenement',num=ev&&typeof chNumOf==='function'?chNumOf(f):'',cl=ev&&typeof chCl==='function'?chCl(f):'';
   const sub=f.type&&!ev?f.type:cap1((FI_G[f.genre]||{}).un||(ev?'événement':'fiche'));
-  return `<button type="button" class="hmnew" ${lnkAttrs({t:'fiche',id:f.id})}><span class="cmain">${num?`<span class="chnum ${cl}">${esc(num)}</span> `:''}<b>${esc(f.nom||'')}</b> <span class="muted">· ${esc(sub)}</span></span><span class="muted small">${esc(hmWhen(f.modif))}</span></button>`;}
+  const nv=hmIsNew(f); /* passe UX (Z5-1) : repère « Nouveau » (création récente) / « Modifié » */
+  return `<button type="button" class="hmnew" ${lnkAttrs({t:'fiche',id:f.id})}><span class="cmain">${num?`<span class="chnum ${cl}">${esc(num)}</span> `:''}<b>${esc(f.nom||'')}</b> <span class="muted">· ${esc(sub)}</span></span><span class="hmtag${nv?' nv':''}">${nv?'Nouveau':'Modifié'}</span><span class="muted small">${esc(hmWhen(f.modif))}</span></button>`;}
+/* « Nouveau » : la dernière mise à jour est la création (à moins d'une heure près), il y a moins de 30 jours ; sinon « Modifié » */
+const hmIsNew=f=>{const c=Date.parse(f.cree||''),m=Date.parse(f.modif||'')||c;if(!c)return false;return Math.abs(m-c)<36e5&&(Date.now()-c)<30*864e5;};
 function hmBlk(k,title,badge,sum,body,def,cls){const o=hmOpen(k,def);
   return `<details class="hmblk${cls?' '+cls:''}" data-hm="${k}"${o?' open':''}><summary><h3>${title}</h3>${badge?`<span class="bdg${cls==='hmat'?'':' g'}">${badge}</span>`:''}<span class="hmsum">${esc(sum||'')}</span><span class="chev" aria-hidden="true">›</span></summary><div class="hmbody">${body}</div></details>`;}
 function viewHome(){
@@ -61,25 +75,27 @@ function viewHome(){
   else plan=`<div class="hmt hplan"><span class="hic">${ICON.calp}</span><span class="ht"><span class="hlab">Prochaine partie</span><b>Rien de prévu</b>${U?`<span class="hmbtns">${nb?`<button type="button" class="btn pri" data-act="tab" data-v="planning" data-pv="com">Répondre (${nb})</button>`:''}<button type="button" class="btn ghost" data-act="dPropose">Proposer une date</button></span>`:np?`<span class="muted small">${np} date${np>1?'s':''} proposée${np>1?'s':''}</span>`:''}</span></div>`;
   let h=`<div class="home-in"><section class="hmtime" aria-label="Temps">${game}${plan}</section>`;
   const A=atItems();
-  if(A.length){const sum=[...new Set(A.map(x=>(AT_RUB.find(r=>r[0]===x.rub)||[,''])[1].toLowerCase()))].join(', ');
+  if(A.length){const sum=atSum(A); /* passe UX (Z5-4) : détail par sorte */
     h+=hmBlk('at','À traiter',A.length,sum,A.slice(0,3).map(atRowH).join('')+`<button type="button" class="hmall" data-act="tab" data-v="todo">Tout voir (${A.length}) ›</button>`,false,'hmat');}
   const M=hmMine();
   if(M.length){const n=M.filter(x=>x.k!=='feal').length;h+=hmBlk('me',n>1?'Mes personnages':'Mon personnage','','',M.map(hmMineRow).join(''),true);}
   const N=hmNews();
-  if(N.L.length)h+=hmBlk('nv','Nouveautés',N.n||'',N.n?(N.n>1?'depuis ta dernière visite':'depuis ta dernière visite'):'',N.L.map(hmNewsRow).join('')+`<button type="button" class="hmall" data-act="tab" data-v="univers">Tout l'univers ›</button>`,false);
-  const tx=accTxt(),E=canEdit();
-  if(tx.trim()||E)h+=`<div class="hmtxt${E?' ed':''}">${E?`<div class="blkhd"><span class="hlab">Texte d'accueil</span><button type="button" class="ibtn" data-act="hmTxt" aria-label="Modifier le texte d'accueil">${ICON.crayon}</button></div>`:''}${tx.trim()?`<p>${esc(tx).replace(/\n/g,'<br>')}</p>`:'<p class="muted small">Vide : masqué pour la table.</p>'}</div>`;
+  if(N.L.length)h+=hmBlk('nv','Dernières mises à jour',N.n||'',N.n?(N.n>1?'depuis ta dernière visite':'depuis ta dernière visite'):'',N.L.map(hmNewsRow).join('')+`<button type="button" class="hmall" data-act="tab" data-v="univers">Tout l'univers ›</button>`,false);
+  const tx=accTxt(); /* passe UX (Z5-3) : texte modifiable dans Paramètres › Accueil */
+  if(tx.trim())h+=`<div class="hmtxt"><p>${esc(tx).replace(/\n/g,'<br>')}</p></div>`;
   return h+'</div>';
 }
-/* Fenêtre du texte d'accueil (MJ et gestion, mode édition) */
+/* Fenêtre du texte d'accueil (MJ et gestion, depuis Paramètres › Accueil) */
 function hmTxtSheet(g){return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Texte d'accueil"><div class="in"><div class="shd"><h2>Texte d'accueil</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div>
   <label for="hmtx" class="muted small">Affiché en bas de l'accueil, pour toute la table. Vide = masqué.</label><textarea id="hmtx" rows="5" data-hmtx="1">${esc(g.txt)}</textarea>
   <div class="actions"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="hmTxtSave">Enregistrer</button></div></div></div>`;}
 /* Page « À traiter » */
 function viewTodo(){if(!isUser())return `<h2>À traiter</h2><div class="card empty">Réservé aux joueurs identifiés.</div>`;
   const A=atItems(),f=S.atF||'',H=(S.xpHelp||{}).todo;
-  let h=`${crumb(['Accueil','data-act="tab" data-v="home"'],[''])}<div class="pghead"><h2 style="margin:4px 0 0;flex:1">À traiter</h2><button type="button" class="qbtn" data-act="xpHelp" data-k="todo" aria-expanded="${!!H}" aria-label="Aide de la page À traiter">?</button></div>`;
-  if(H)h+=`<div class="qtip2">Chacun voit les points qu'il a le droit de traiter : éléments masqués, brouillons et révélations pour le MJ ; réglages pour le MJ et la gestion ; le reste pour toute la table. Un signalement automatique disparaît quand le champ est rempli ; un signalement posé à la main se ferme avec « Résolu ».</div>`;
+  /* passe UX (Z5-5) : en-tête A1, « ? » et « + » à droite */
+  let h=`<div class="ux2top">${crumb(['Accueil','data-act="tab" data-v="home"'])}<span class="ux2sp"></span><button type="button" class="qbtn" data-act="xpHelp" data-k="todo" aria-expanded="${!!H}" aria-label="Aide de la page À traiter">?</button>${isTech()?`<button type="button" class="pbtn" data-act="sigNew" aria-label="Nouveau signalement">+</button>`:''}</div><h2 style="margin:4px 0 8px">À traiter</h2>`;
+  if(H)h+=`<div class="qtip2">Chacun voit les points qu'il a le droit de traiter : éléments masqués, brouillons et révélations pour le MJ ; réglages pour le MJ et la gestion ; le reste pour toute la table. Un signalement automatique disparaît quand le champ est rempli ; un signalement posé à la main se ferme avec « Résolu ». Nature d'un pouvoir : à compléter quand elle ne se déduit pas des emplacements de race (masqué / démasqué). « + » : nouveau signalement (MJ et gestion).</div>`;
+  if(S.sigNew&&!A.some(x=>x.rub==='sig')&&isTech()&&typeof sigForm==='function')h+=`<section class="card atsec"><div class="blkhd"><h3>Signalements</h3></div>${sigForm()}</section>`;
   const R=AT_RUB.filter(([k])=>A.some(x=>x.rub===k));
   if(R.length>1)h+=`<div class="chips atchips">${[['','Tout · '+A.length],...R.map(([k,l])=>[k,l+' · '+A.filter(x=>x.rub===k).length])].map(([k,l])=>`<button type="button" class="chip" data-act="atF" data-v="${k}" aria-pressed="${f===k}">${esc(l)}</button>`).join('')}</div>`;
   if(!A.length)h+=`<div class="card empty">Rien à traiter pour l'instant.</div>`;
@@ -99,7 +115,7 @@ function homeAct(a,d){
   if(a==='hmGo'){if(d.k==='fief'){S.fiTab='gest';if(navGo({t:'fiche',id:d.id}))render();return true;}
     if(d.k==='prog'){if(navGo({t:'perso',id:d.id})){S.shTab='prog';render();}return true;}return true;}
   if(a==='hmTxt'){if(!canEdit())return true;S.dlg={kind:'hmTxt',txt:accTxt()};render();return true;}
-  if(a==='hmTxtSave'){const g=S.dlg;if(!canEdit()||!g||g.kind!=='hmTxt')return true;S.accueil={txt:String(g.txt||'').trim()};persist('meta/accueil',S.accueil);S.dlg=null;render();toast('Enregistré');return true;}
+  if(a==='hmTxtSave'){const g=S.dlg;if(!canEdit()||!g||g.kind!=='hmTxt')return true;S.accueil={...(S.accueil||{}),txt:String(g.txt||'').trim()};persist('meta/accueil',S.accueil);S.dlg=null;render();toast('Enregistré');return true;}
   if(a==='atF'){S.atF=d.v||'';if(S.view!=='todo'){S.view='todo';}render();return true;}
   if(a==='atSec'){if(!isGest())return true;S.view='univers';S.uni='secrets';S.fi=null;S.sec=null;window.scrollTo(0,0);render();return true;}
   if(a==='atRatt'){if(!isUser())return true;S.view='univers';S.uni='chronique';S.fi=null;S.chPage='ratt';S.chRat=null;window.scrollTo(0,0);render();return true;}

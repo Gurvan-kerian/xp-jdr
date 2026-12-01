@@ -281,7 +281,7 @@ const xpLinked=t=>t!=='Autre';
 function sdOk(g){if(g.kind==='sm'){const e=sessById(g.id);return (!!(e&&e.evt&&S.fiches[e.evt])&&(g.type===evType(e)||!S.events.some(x=>x.session&&x.evt===e.evt&&x.id!==e.id)))||!!(g.titre||'').trim();} /* UX2 : l'événement de sa seule session suit le type */
   if(!xpLinked(g.type)||(g.type==='Vie du fief'&&!g.evt))return !!(g.titre||'').trim();return g.evt==='__new'?!!(g.evNom||'').trim():!!(g.evt&&S.fiches[g.evt]);}
 /* ---------- UX1 (28/11/2026) : page XP — Bilan, Sessions, session ouverte ---------- */
-const XP_PILL=e=>{const h=chSessHead(e);return `<span class="chsn ${h.cl}">${esc(h.num||'·')}</span>`;};
+const XP_PILL=e=>{const h=chSessHead(e);return h.num?`<span class="chsn ${h.cl}">${esc(h.num)}</span>`:'';}; /* passe UX (Z3-4) : plus de « · » isolé */
 const xpNum=d=>String(Math.round(d*10)/10).replace('.',',');
 function xpNextN(type){let n=0;for(const f of Object.values(S.fiches||{}))if(f.genre==='evenement'){const x=chEvNum(f);if(x&&x.type===type)n=Math.max(n,x.n);}return n+1;}
 function xpBilan(){const list=pjIds().map(i=>S.chars[i]).filter(c=>c&&vis(c)),gt=gainsTable(list,S.events);
@@ -297,12 +297,13 @@ function xpBilan(){const list=pjIds().map(i=>S.chars[i]).filter(c=>c&&vis(c)),gt
 function xpSessList(){const F=S.xpF||{t:[],p:''},L=sessList().filter(e=>(!F.t.length||F.t.includes(evType(e)))&&(!F.p||presents(e).includes(F.p)||e.entries.some(x=>x.perso===F.p)));
   let fl='';if(S.xpFo){const chip=(act,v,lab,on)=>`<button type="button" class="chip" data-act="${act}" data-v="${esc(v)}" aria-pressed="${on}">${esc(lab)}</button>`;
     fl=`<div class="chips" style="flex-wrap:wrap;overflow:visible;margin:6px 0">${TYPES.map(t=>chip('xpFt',t,t,F.t.includes(t))).join('')}</div><div class="chips" style="flex-wrap:wrap;overflow:visible;margin:0 0 6px">${chip('xpFp','','Tous les PJ',!F.p)}${pjIds().filter(i=>vis(S.chars[i])).map(i=>chip('xpFp',i,S.chars[i].court,F.p===i)).join('')}</div>`;}
-  const rows=L.map(e=>`<button type="button" class="crow" data-act="xpOpen" data-id="${e.id}">${XP_PILL(e)}<span class="cmain"><span class="t">${esc(chSessHead(e).t)}</span><span class="s">${e.date?fmtDate(e.date):'sans date'} · ${presents(e).length} PJ</span></span><span class="chev" aria-hidden="true">›</span></button>`).join('');
+  let yr=null;const rows=L.map(e=>{const y=e.date?String(e.date).slice(0,4):'',hd=y!==yr?`<div class="xpyr">${y||'Sans date'}</div>`:'';yr=y;return hd+`<button type="button" class="crow" data-act="xpOpen" data-id="${e.id}">${XP_PILL(e)}<span class="cmain"><span class="t">${esc(chSessHead(e).t)}</span><span class="s">${e.date?fmtDate(e.date):'sans date'} · ${presents(e).length} PJ</span></span><span class="chev" aria-hidden="true">›</span></button>`;}).join('');
   return `<section class="card xpsec"><div class="blkhd"><h3>Sessions · ${L.length}</h3><button type="button" class="chip" data-act="xpFo" aria-expanded="${!!S.xpFo}">Filtres ▾</button></div>${fl}${rows||'<div class="muted small">Aucune session.</div>'}</section>`;}
 function xpSessView(e){const h=chSessHead(e),f=e.evt&&S.fiches[e.evt],ed=isUser(),pr=orderPJ(presents(e)).filter(i=>vis(S.chars[i]));
   const kids=sessChildren(e.id),blocked=kids.filter(k=>!(k.secret&&k.secret.k==='bonus')).length,others=f?sessList().filter(x=>x.evt===f.id&&x.id!==e.id).length:0;
-  let o=crumb(['XP','data-act="xpClose"'],['Session '+(h.num||esc(evType(e)))]);
-  o+=`<div class="ttlrow"><div class="ttl"><div class="xpmeta">${XP_PILL(e)}<span class="muted small">${esc(evType(e))} · ${e.date?fmtDate(e.date):'sans date'} · ${pr.length} PJ</span></div><h2 class="xph">${esc(h.t)}</h2></div>${ed?`<button type="button" class="ibtn" data-act="sessEditId" data-id="${e.id}" aria-label="Modifier la session">${ICON.crayon}</button><button type="button" class="ibtn del" data-act="xpDelAsk" data-id="${e.id}" aria-label="Supprimer la session"${blocked?' disabled':''}>${ICON.corbeille}</button>`:''}</div>`;
+  /* passe UX (Z3-2) : en-tête A1 (crayon et corbeille sur la ligne du fil d'Ariane), numéro affiché une seule fois */
+  let o=`<div class="ux2top">${crumb(['XP','data-act="xpClose"'])}<span class="ux2sp"></span>${ed?`<button type="button" class="ibtn" data-act="sessEditId" data-id="${e.id}" aria-label="Modifier la session">${ICON.crayon}</button><button type="button" class="ibtn del" data-act="xpDelAsk" data-id="${e.id}" aria-label="Supprimer la session"${blocked?' disabled':''}>${ICON.corbeille}</button>`:''}</div>`;
+  o+=`<div class="ttlrow"><div class="ttl"><h2 class="xph">${XP_PILL(e)} ${esc(h.t)}</h2><div class="muted small">${esc(evType(e))} · ${e.date?fmtDate(e.date):'sans date'} · ${pr.length} PJ</div></div></div>`;
   if(S.xpDel===e.id)o+=`<div class="delconf" role="alert"><span><b>Supprimer cette session ?</b> L'XP saisie dedans sera retirée pour tous les personnages.</span>${f&&!others?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-xpdelev="1"${S.xpDelEv?' checked':''}> Supprimer aussi l'événement « ${esc(f.nom)} » (aucune autre session)</label>`:''}<div class="acts"><button type="button" class="btn" data-act="xpDelNo">Annuler</button><button type="button" class="btn danger" data-act="xpDelOk" data-id="${e.id}">Confirmer</button></div></div>`;
   if(blocked)o+=`<div class="muted small">Suppression impossible tant que ${blocked} découverte${blocked>1?'s sont rattachées':' est rattachée'} à cette session.</div>`;
   const pv=c=>{const ch=S.chars[c];return ch&&ch.type==='PJ'&&vis(ch);},ord=pjIds(),by={};
@@ -316,8 +317,10 @@ function xpSessView(e){const h=chSessHead(e),f=e.evt&&S.fiches[e.evt],ed=isUser(
   body+=kids.map(k=>{const ents=k.entries.filter(en=>pv(en.perso));if(!ents.length)return '';return `<div class="xpnat"><div class="xpnh"><span>${jTitle(k)}</span></div><div class="muted small">${[...new Set(ents.map(en=>en.nature+' +'+en.montant))].join(' · ')} · se corrige depuis Univers › ${k.creature?'Races':'Secrets'}</div></div>`;}).join('');
   {const P=pnjAttached().map(c=>({c,sh:pnjShares(c,S.events).find(x=>x.sess===e.id)})).filter(x=>x.sh);
     if(P.length)body+=`<div class="xpnat"><div class="xpnh"><span>Part des PNJ</span><button type="button" class="qbtn" data-act="xpHelp" data-k="pnj" aria-label="Aide">?</button></div>${(S.xpHelp||{}).pnj?`<div class="qtip2">Féal rattaché : 50 % des gains de son PJ dans la session s'il a participé activement, 25 % sinon (interrupteur), arrondi à l'inférieur.</div>`:''}${P.map(({c,sh})=>`<div class="xprow"><span class="cmain">${esc(c.court)} <span class="muted small">· féal de ${esc(S.chars[c.pj].court)} · ${sh.pct} %</span></span><b>${sh.montant}</b>${ed?`<button class="tgl" role="switch" aria-checked="${sh.on}" aria-label="${esc(c.court)} a participé activement" data-act="pnjToggle" data-id="${c.id}" data-s="${e.id}"><i></i></button>`:''}</div>`).join('')}</div>`;}
+  {const tot={};for(const en of e.entries)if(pv(en.perso))tot[en.perso]=(tot[en.perso]||0)+en.montant;const ks=Object.keys(tot).filter(p=>tot[p]).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));
+    if(ks.length&&nats.length)body+=`<div class="xptot2 small"><b>Total</b> : ${ks.map(p=>esc(S.chars[p].court)+' '+tot[p]).join(' · ')}</div>`;} /* passe UX (Z3-3) */
   o+=`<section class="card xpsec"><div class="blkhd"><h3>XP attribués</h3>${ed?`<button type="button" class="pbtn" data-act="xpAddOpen" data-id="${e.id}" aria-label="Ajouter des XP">+</button>`:''}</div>${body||'<div class="muted small">Aucun XP pour l\'instant.</div>'}</section>`;
-  if(f)o+=`<section class="card xpsec"><div class="xpmeta">${f?`<span class="chsn ${CH_TCL[f.type]||''}">${esc(chNumOf(f)||'·')}</span>`:''}<span class="cmain">Événement : ${esc(f.nom)}</span></div><button type="button" class="lnk" data-act="xpEvGo" data-id="${f.id}">Voir dans la Chronique ›</button></section>`;
+  if(f)o+=`<section class="card xpsec"><div class="xpmeta"><span class="cmain">Événement : ${esc(f.nom)}</span></div><button type="button" class="lnk" data-act="xpEvGo" data-id="${f.id}">Voir dans la Chronique ›</button></section>`;
   return o;}
 function viewGains(){
   if(!ids().length)return emptyState();
@@ -337,7 +340,7 @@ function xpAddSheet(g){const cs=sessById(g.sid);if(!cs)return '';S.curSess=cs.id
     h+=`</div>`;});
   const add=[];for(const l of f.lines){const m=+l.montant;if(m>0)for(const pp of slp(l,cs))add.push([pp,m]);}
   const rs=add.length?add.map(([p,m])=>(String(p).startsWith('fief:')?'Fief':esc((S.chars[p]||{}).court||p))+' +'+m).join(', '):'';
-  return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Ajouter des XP"><div class="in"><div class="blkhd"><h2 style="flex:1;margin:0">Ajouter des XP</h2><button type="button" class="ibtn sm" data-act="closeSheet" aria-label="Fermer">✕</button></div>${h}${rs?`<div class="small">${rs}.</div>`:''}<div class="actions"><button class="btn ghost" data-act="lineAdd">+ Autre nature</button><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="sessAdd"${add.length?'':' disabled'}>Ajouter</button></div></div></div>`;}
+  return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Ajouter des XP"><div class="in"><div class="blkhd"><h2 style="flex:1;margin:0">Ajouter des XP</h2><button type="button" class="ibtn sm" data-act="closeSheet" aria-label="Fermer">✕</button></div>${h}<button type="button" class="lnk xpadd2" data-act="lineAdd">+ Autre nature</button>${rs?`<div class="small">${rs}.</div>`:''}<div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="sessAdd"${add.length?'':' disabled'}>Ajouter</button></div></div></div>`;}
 function gainsTableAndJournal(){
   let h='';
   const list=pjIds().map(i=>S.chars[i]);
@@ -444,8 +447,8 @@ function pcSheet(g){const c=S.chars[g.id];if(!c)return null;const ed=canEditC(c)
   return h+`</div></div>`;}
 function newPSheet(){return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Nouveau joueur"><div class="in"><div class="shd"><h2>Nouveau joueur</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="frow"><div class="field"><label for="np-n">Nom</label><input id="np-n" type="text" data-np="nom" value="${esc(S.newP.nom)}"></div><div class="field"><label for="np-r">Rôle</label><select id="np-r" data-np="role">${['Joueur','MJ'].map(r=>`<option${S.newP.role===r?' selected':''}>${r}</option>`).join('')}</select></div></div><div class="actions"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="addP">Ajouter</button></div></div></div>`;}
 /* UX3 (28/11/2026) : Règles en une page, 6 sections repliables, formules en clair ; fonctionnement de l'appli retiré */
-const rgLine=(lab,txt)=>`<div class="rgr"><b>${esc(lab)}</b><span>${esc(txt)}</span></div>`;
-const RG_SEC=[['rg-b','Barèmes d\'XP','couts'],['rg-p','Points de personnage','profils'],['rg-pf','Profils et points de personnage','profils'],['rg-r','Récompenses','couts'],['rg-f','Gestion de fief','fief'],['rg-l','Pages du livre','']];
+const rgLine=(lab,txt,x)=>`<div class="rgr"><b>${esc(lab)}</b><span>${esc(txt)}${x&&x.pp?` <button type="button" class="lnk" data-act="rgPP" data-p="${esc(x.pp)}">Tableau de PP · ${x.n} élément${x.n>1?'s':''} ›</button>`:''}</span></div>`;
+const RG_SEC=[['rg-c','Création','creation'],['rg-b','Barèmes d\'XP','couts'],['rg-p','Points de personnage','profils'],['rg-pf','Profils et points de personnage','profils'],['rg-r','Récompenses','couts'],['rg-f','Gestion de fief','fief'],['rg-l','Pages du livre','']];
 const xpv=n=>n+' XP × niveau visé';
 /* Contenu des sections en lignes [libellé, texte] (aussi utilisé par la recherche globale) */
 function rgData(){const R=RULES,P=STAGES,v=PRM;
@@ -458,28 +461,41 @@ function rgData(){const R=RULES,P=STAGES,v=PRM;
     ['Compétences comptées pour les paliers',`Seules les compétences dont le niveau maximum est d'au moins ${PALIER_MAX}.`],
     ['Caractéristique accrue','Une seule par personnage : +1 au score, au-delà du maximum (Esprit 6/9 devient 7/10). Coûts et paliers se calculent sans ce bonus.'],
     ['Arts obscurs',`Débloqués par le MJ quand les prérequis sont atteints. Rang : au prix d'une compétence, jusqu'à la fin de la dernière tranche de niveaux (${v.aoMax} pour les arts aux 4 niveaux d'origine). Sort : ${v.aoSort} XP. Nouvelle tranche de compétence : ${v.aoReq} sorts du niveau précédent. Niveaux « attribués » : donnés par le MJ.`],
+    ['Enseignement','Avec un enseignant : −1 ou −2 XP (0 au minimum) sur un niveau de compétence utile ou futile, une spécialité ou un sort.'], /* passe UX (Z6-3) */
     ['Autres dépenses','Fief, Triche, PNJ : montant libre.']];
   const pp=[['PP gagnés',`Atteindre le rang N d'un profil donne N PP sur ce profil.`],['Rang de profil (PJ)','Moyenne des quatre compétences du profil, arrondie à l\'inférieur.'],
     ['Titre de profil',`${PPT_COST} PP du profil, et ${PPT_PTS} points de compétences dans ce profil.`],['Profil d\'un PNJ',xpv(R.prof)+', soit quatre compétences à la fois.']];
-  const pf=(typeof PROFILS!=='undefined'?PROFILS:[]).map(p=>{const x=prOf(p),E=ppEls();const n=Object.values(E).filter(e=>e.prof===p).length;return [x.m+(x.f&&x.f!==x.m?' / '+x.f:''),PROFCOMPS[p].join(', ')+'. Titre : '+(x.titre.nom||titreDef(p))+'. Tableau de PP : '+n+' éléments.'];});
+  const pf=(typeof PROFILS!=='undefined'?PROFILS:[]).map(p=>{const x=prOf(p),E=ppEls();const n=Object.values(E).filter(e=>e.prof===p).length;return [x.m+(x.f&&x.f!==x.m?' / '+x.f:''),PROFCOMPS[p].join(', ')+'.',{pp:p,n}];}); /* passe UX (Z6-2) : lien vers le tableau de PP, en lecture seule */
   const r=[['Secrets de l\'univers',`Titre +${v.secTitre}, indice +${v.secH}, vérité mineure +${v.secVmin}, vérité majeure +${v.secVM} ; +${v.secBonus} quand toutes les vérités majeures d'un secret sont découvertes. XP de groupe pour tous les PJ actifs.`],
     ['Races de l\'univers',`+${v.creXP} quand toutes nos connaissances sur une race sont réunies. XP de groupe pour tous les PJ actifs.`],
     ['Rang d\'héritage','Une étoile par scénario joué, 30 au maximum.'],
     ['Part des PNJ','Féal : 50 % des gains de son PJ dans la session s\'il a participé activement, 25 % sinon, arrondi à l\'inférieur.']];
-  return {'rg-b':b,'rg-p':pp,'rg-pf':pf,'rg-r':r};}
+  /* passe UX (Z6-3) : règle normale du livre, tirée de Paramètres › Création (pas les usages de la table) */
+  const c=[['Caractéristiques',`Minima de la race + ${v.carLib} points, plafond ${v.carMax} à la création.`],
+    ['Féerie, Masque, atouts',`Féerie ${v.feStart}, Masque ${v.maStart}, ${v.atStart} atouts féeriques choisis dans la liste de la race.`],
+    ['Profils',`Profil majeur : +${v.profMaj} à chacune de ses compétences ; mineur : +${v.profMin} ; compétences de prédilection de la race : +${v.predBonus}.`],
+    ['Compétences',`${v.ptsUtil} points utiles et ${v.ptsFut} points futiles ; plafond ${v.compMaxN} (${v.compMaxP} en prédilection). Spécialité : ${v.ptsSpec} point ; Mauvaise main : ${v.ptsMM} points.`],
+    ['Bonus d\'Esprit',`1 point gratuit en Érudit ou Savant par rang d'Esprit au-dessus de ${v.espSeuil} (compétences seulement).`],
+    ['Points de Contact',`1 point par rang au-dessus de ${v.ctcSeuil} en Prestance et en Entregent ; rien en dessous. Uniquement pour acheter un contact.`],
+    ['Langues',`Français offert ; ${v.langCult} langue offerte par rang de Culture.`],
+    ['Points de personnage',`PP = rang de chaque profil, + ${v.ppMaj} pour le majeur, + ${v.ppMin} pour le mineur ; non dépensés à la création : perdus.`],
+    ['Spécialité offerte','L\'activité principale achetée à la création offre une spécialité, choisie à la création (proposée par le tableau de PP).'],
+    ['Fin de création',`${v.trPJ} traits de caractère · ${v.xpStart} XP de départ · validation par le MJ.`]];
+  return {'rg-c':c,'rg-b':b,'rg-p':pp,'rg-pf':pf,'rg-r':r};}
 function viewRules(){const f=S.rgNote&&S.fiches&&S.fiches[S.rgNote];
   if(f&&f.genre==='regle')return `${crumb(['Règles','data-act="rgBack"'],['Pages du livre','data-act="rgBack"'],[''])}`+rgNoteView(f);
   const D=rgData(),E=canEdit(),d=pVerDate();
   const pen=(tab,t)=>E&&tab?`<div class="rgpen"><button type="button" class="ibtn" data-act="rgParam" data-v="${tab}" aria-label="Modifier ${esc(t)} dans Paramètres" title="Modifier dans Paramètres">${ICON.crayon}</button><span class="muted small">Modifier dans Paramètres</span></div>`:'';
-  const body=k=>k==='rg-f'?(typeof fgRules==='function'?fgRules():''):k==='rg-l'?rgPane():`<div class="rgl">${D[k].map(r=>rgLine(r[0],r[1])).join('')}</div>`;
-  const sum={'rg-b':'Féerie, Masque, caractéristiques, compétences, paliers, arts obscurs','rg-p':'PP gagnés par rang de profil, titre, profil d\'un PNJ','rg-pf':'6 profils · compétences, titres, tableaux de PP','rg-r':'Secrets, races, Rang d\'héritage, part des PNJ','rg-f':'Caractéristiques, ressources, population, difficultés','rg-l':(()=>{const L=typeof rgNotes==='function'?rgNotes():[];return L.length+' page'+(L.length>1?'s':'');})()};
-  const toc=`<nav class="rgtoc" aria-label="Sommaire des règles">${RG_SEC.map(([k,t])=>`<button type="button" class="chip" data-act="rgGo" data-k="${k}">${esc(t)}</button>`).join('')}</nav>`;
+  const body=k=>k==='rg-f'?(typeof fgRules==='function'?fgRules():''):k==='rg-l'?rgPane():`<div class="rgl">${D[k].map(r=>rgLine(r[0],r[1],r[2])).join('')}</div>`;
+  const sum={'rg-c':'Caractéristiques, compétences, Contact, langues, PP','rg-b':'Féerie, Masque, caractéristiques, compétences, paliers, arts obscurs','rg-p':'PP gagnés par rang de profil, titre, profil d\'un PNJ','rg-pf':'6 profils · compétences, titres, tableaux de PP','rg-r':'Secrets, races, Rang d\'héritage, part des PNJ','rg-f':'Caractéristiques, ressources, population, difficultés','rg-l':(()=>{const L=typeof rgNotes==='function'?rgNotes():[];return L.length+' page'+(L.length>1?'s':'');})()};
+  const toc=`<nav class="rgtoc only-pc" aria-label="Sommaire des règles">${RG_SEC.map(([k,t])=>`<button type="button" class="chip" data-act="rgGo" data-k="${k}">${esc(t)}</button>`).join('')}</nav>`;
   const secs=RG_SEC.map(([k,t,tab])=>`<div id="sec-${k}">${cBlk(k,esc(t),esc(sum[k]),pen(tab,t)+body(k))}</div>`).join('');
   return `<div class="rgwrap"><div class="rgside"><h2 style="margin-top:4px">Règles</h2>${toc}</div><div class="rgmain">${secs}<div class="muted small" style="margin-top:10px">${d?'Règles en vigueur depuis le '+fmtDate(d):''}${d&&isTech()?' · ':''}${isTech()?'<button type="button" class="lnk" data-act="rgParam" data-v="couts">Versions</button>':''}</div></div></div>`;
 }
-const SHFOLD_RG=['rg-b','rg-p','rg-pf','rg-r','rg-f','rg-l']; /* sections repliées par défaut */
+const SHFOLD_RG=['rg-c','rg-b','rg-p','rg-pf','rg-r','rg-f','rg-l']; /* sections repliées par défaut */
 function rgPageAct(a,d){
   if(a==='rgGo'){S.shFold={...(S.shFold||{}),[d.k]:false};S.rgNote=null;render();requestAnimationFrame(()=>{const el=document.getElementById('sec-'+d.k);if(el)el.scrollIntoView({block:'start'});});return true;}
+  if(a==='rgPP'){if(typeof pfDraft!=='function'||!PROFILS.includes(d.p))return true;S.dlg={...pfDraft(d.p),tab:'tab',ro:true};render();return true;} /* passe UX (Z6-2) */
   if(a==='rgParam'){if(!isTech())return true;if(!S.edit){S.edit=true;}S.view='params';S.ptab=d.v||'';S.pd=null;S.pDirty=false;window.scrollTo(0,0);render();return true;}
   return false;}
 

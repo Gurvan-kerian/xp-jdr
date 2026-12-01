@@ -171,9 +171,9 @@ var GA_FS=fiSave; /* enregistrement sans synchronisation */
 /* Lot 6 ter : recadrage de l'image d'en-tête (fiches, journaux et quêtes) : point central x, y (%) et zoom z ; l'image d'origine reste intacte */
 const cadOk=c=>!!c&&(+c.z>1||+c.x!==50||+c.y!==50);
 const cadSt=c=>cadOk(c)?` style="object-position:${+c.x}% ${+c.y}%;transform:scale(${Math.max(1,+c.z||1)});transform-origin:${+c.x}% ${+c.y}%"`:'';
-function cadDoc(k,id){return k==='jr'?(S.jour||{})[id]:S.fiches[id];}
-const cadCan=(k,d)=>!!d&&!S.visit&&(k==='jr'?jrCanEd(d):fiCanEd(d));
-const cadSrc=(k,id)=>k==='jr'?(S.ptr&&S.ptr['ill-jr-'+id]):illOf('fiche',id);
+function cadDoc(k,id){return k==='acc'?{...(S.accueil||{}),nom:'Écran « Qui es-tu ? »'}:k==='jr'?(S.jour||{})[id]:S.fiches[id];} /* passe UX (Z5-3) : image de l'écran « Qui es-tu ? » */
+const cadCan=(k,d)=>!!d&&!S.visit&&(k==='acc'?isTech():k==='jr'?jrCanEd(d):fiCanEd(d));
+const cadSrc=(k,id)=>k==='acc'?(S.ptr&&S.ptr[ACC_IMG]):k==='jr'?(S.ptr&&S.ptr['ill-jr-'+id]):illOf('fiche',id);
 const cadBtn=(k,id)=>`<button type="button" class="cadbtn" data-act="gaCad" data-k="${k}" data-id="${esc(id)}" aria-label="Recadrer l'image" title="Recadrer l'image"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>Recadrer</span></button>`;
 FI_DLG.add('gaCadEd');
 function gaCadSheet(g){const d=cadDoc(g.k,g.id),src=cadSrc(g.k,g.id);if(!d||!src||!cadCan(g.k,d))return null;const c={x:g.x,y:g.y,z:g.z};
@@ -187,7 +187,7 @@ function gaCadAct(a,d){const g=S.dlg;
   if(!g||g.kind!=='gaCadEd')return true;
   if(a==='gaCadDef'){g.x=50;g.y=50;g.z=1;S._fiRedraw=true;render();return true;}
   if(a==='gaCadOk'){const x=cadDoc(g.k,g.id);if(!cadCan(g.k,x))return true;const n=clone(x),c={x:Math.round(g.x*10)/10,y:Math.round(g.y*10)/10,z:Math.round(g.z*100)/100};
-    if(cadOk(c))n.cad=c;else delete n.cad;S.dlg=null;if(g.k==='jr')jrSave(n);else fiSave(n);toast('Cadrage enregistré');return true;}
+    if(cadOk(c))n.cad=c;else delete n.cad;S.dlg=null;if(g.k==='acc'){delete n.nom;S.accueil=n;persist('meta/accueil',n);render();}else if(g.k==='jr')jrSave(n);else fiSave(n);toast('Cadrage enregistré');return true;}
   return true;}
 /* Glisser et zoomer dans le cadre (sans redessiner la fenêtre) */
 (function(){if(typeof document==='undefined')return;let drag=null;

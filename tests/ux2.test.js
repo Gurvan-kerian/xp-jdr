@@ -79,7 +79,7 @@ const fill=async(page,sel,v)=>{await page.fill(sel,String(v));await page.dispatc
       console.log('3. PNJ sur une page');
       t=await E(page,()=>{navGo({t:'perso',id:'alexis'});S._force=true;render();return document.getElementById('app').innerText;});
       ok(!/Portrait\s*\n\s*Situation\s*\n\s*Relations/.test(t)&&/Description/i.test(t)&&/Bailli de France/.test(t),'PNJ sans onglets, Rôle affiché en Description');
-      ok(/Forme/i.test(t)&&/Démasquée/.test(t),'bloc Forme avec interrupteur');
+      ok(/Forme/i.test(t)&&/Démasquée/i.test(t),'bloc Forme avec interrupteur'); /* passe UX (Z3-7) : onglets secondaires en petites capitales */
       ok(/Duc d'Allemagne/.test(t),'élision du titre');
       console.log('4. Famille');
       t=await E(page,()=>{S.view='univers';S.uni='famille';S.fi='f-fam';S._force=true;render();return document.getElementById('app').innerText;});

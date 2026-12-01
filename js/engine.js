@@ -350,7 +350,7 @@ function raceEyeSet(id,k,i,open,sid){
   else{c.done=false;delete c.date;evs=evs.filter(ev=>!(ev.creature&&ev.creature.id===id));}
   saveCreatures(list);if(evs!==S.events)saveEvents(evs);else render();}
 /* Lot 4 bis : refermer un œil (retire l'XP) seulement en mode édition ; l'ouvrir reste un geste de jeu */
-const eyeBtn=(act,attrs,open,label)=>{const lock=open&&typeof canEdit==='function'&&!canEdit();return `<button class="eye ${open?'on':'off'}" data-act="${act}" ${attrs} aria-pressed="${!!open}"${lock?' disabled':''} title="${open?(lock?'Visible par toute la table (refermer : mode édition)':'Visible par toute la table'):'Visible seulement par la gestion'}" aria-label="${esc(label)} : ${open?'visible par toute la table':'visible par la gestion seulement'}">${open?EYE_O:EYE_C}</button>`;};
+const eyeBtn=(act,attrs,open,label)=>{const lock=open&&typeof canEdit==='function'&&!canEdit();return `<button class="eye ${open?'on':'off'}" data-act="${act}" ${attrs} aria-pressed="${!!open}"${lock?' disabled':''} title="${open?(lock?'Visible par toute la table (refermer : MJ)':'Visible par toute la table'):'Visible seulement par la gestion'}" aria-label="${esc(label)} : ${open?'visible par toute la table':'visible par la gestion seulement'}">${open?EYE_O:EYE_C}</button>`;};
 const EYE_O='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_C='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.7 0 3.2-.4 4.5-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 /* ---------- Moteur de bonus : effets des capacités, avantages, désavantages et atouts ----------
@@ -398,7 +398,7 @@ function fxSync(c0){if(!c0||!c0.fx)return c0;const want={};for(const e of fxOf(c
    meta/params = {versions:[{date, v:{...}}]} ; la version active est la plus récente dont la date d'effet est passée. */
 /* Paramètres (23/11/2026) : accueil en liste groupée, 7 entrées */
 /* UX3 (28/11/2026) : 8 entrées ; arts obscurs et XP de groupe dans « Coûts et gains d'XP », fief daté */
-const PARAM_HOME=[['Règles du jeu',[['creation','Création'],['couts','Coûts et gains d\'XP'],['fief','Fief'],['pnj','PNJ et relations'],['profils','Profils']]],['Univers',[['cartes','Cartes'],['listes','Listes de valeurs']]],['Administration',[['donnees','Données']]]];
+const PARAM_HOME=[['Règles du jeu',[['creation','Création'],['couts','Coûts et gains d\'XP'],['fief','Fief'],['pnj','PNJ et relations'],['profils','Profils']]],['Univers',[['cartes','Cartes'],['listes','Listes de valeurs']]],['Administration',[['accueil','Accueil'],['donnees','Données']]]];
 const PARAM_OLD={progression:'couts',table:'couts',arts:'couts'}; /* anciennes entrées */
 const PARAM_TABS=PARAM_HOME.flatMap(g=>g[1]);
 const PARAM_DEF={

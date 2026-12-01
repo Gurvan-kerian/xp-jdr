@@ -84,7 +84,7 @@ const wait=(page,n)=>page.waitForTimeout(n||200);
       await page.evaluate(()=>{caRepOpen(S.fiches.cp,null,.4,.6);});await wait(page);
       let sh=await sheet(page);ok(/Famille/.test(sh)&&/Type de repère/i.test(sh)&&/Par défaut/.test(sh),'fenêtre Repère : Famille et Type de repère');
       await click(page,'[data-act="caTy"][data-v="famille"]');await wait(page);await fill(page,'cid2','fam');
-      await click(page,'[data-act="caTypOpen"]');await wait(page);sh=await sheet(page);ok(/Types de départ/i.test(sh)&&/Nouveau type/i.test(sh),'choix du type');
+      await click(page,'[data-act="caTypOpen"]');await wait(page);sh=await sheet(page);ok(/les plus utilisés en tête/i.test(sh)&&/Nouveau type/i.test(sh),'choix du type'); /* passe UX (Z6-7) */
       await click(page,'[data-act="caTypNew"]');await wait(page);sh=await sheet(page);ok(/Bâtiments/i.test(sh)&&/Administration/i.test(sh)&&/Féerie/i.test(sh),'nouveau type : bibliothèque par thème');
       await page.evaluate(()=>{const i=document.querySelector('#sheetRoot [data-capq]');i.value='tribu';i.dispatchEvent(new Event('input',{bubbles:true}));});
       ok(await page.evaluate(()=>[...document.querySelectorAll('#sheetRoot .capk2')].filter(b=>!b.hidden).map(b=>b.dataset.k).join())==='tribunal','recherche de picto');

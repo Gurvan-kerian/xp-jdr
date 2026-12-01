@@ -220,7 +220,7 @@ function chFetesView(){const E=canEdit(),a=(chNow()||{a:new Date().getFullYear()
   h+=`<div class="plst">${L.map(f=>{const d=chFeDate(f,a),sub=(f.mode==='calc'?CH_CALC[f.calc||0][1]+' · ':'')+chRangeShort(d,f.nbj)+' en '+a+(f.surch&&f.surch[a]?' (date modifiée)':'');
     return `<div class="chfer${f.vis===false?' prep':''}"><button type="button" class="pli" data-act="chFeOpen" data-id="${esc(f.id)}" data-a="${a}"><span class="ptx"><b>${esc(f.nom)}</b><small>${esc(sub)}</small></span><span aria-hidden="true" class="pch">›</span></button>${isGest()?eyeBtn('chFeEye',`data-id="${esc(f.id)}"`,f.vis!==false,'Fête '+f.nom):''}</div>`;}).join('')}</div>`;
   if(E)h+=`<button type="button" class="addl" data-act="chFeNew">+ Nouvelle fête</button>`;
-  h+=`<div class="muted small" style="margin-top:8px">${E?'Fête cachée (œil fermé) : visible de la gestion seulement. ':''}Solstices et équinoxes : date calculée chaque année ; les autres fêtes reviennent à la même date.${E?'':' Les fêtes se modifient en mode édition.'}</div>`;
+  h+=`<div class="muted small" style="margin-top:8px">${E?'Fête cachée (œil fermé) : visible de la gestion seulement. ':''}Solstices et équinoxes : date calculée chaque année ; les autres fêtes reviennent à la même date.${E?'':' Les fêtes se modifient par le MJ et la gestion.'}</div>`;
   return h;}
 
 /* ---------- Rattachements des sessions du journal d'XP ---------- */
@@ -436,7 +436,7 @@ function chAct(a,d){
   if(a==='chNowSave'){if(!g||g.kind!=='chNow'||!canEdit())return true;const x=chDateOf(g,'d');if(!x||!x.j||x.j>chDim(x.a,x.m)){g.err='Indique le jour, le mois et l\'année.';redraw();return true;}
     S.dlg=null;const c=clone(S.cal||{});c.date={a:x.a,m:x.m,j:x.j};if(!Array.isArray(c.fetes))c.fetes=clone(CH_FETES0);chCalSave(c);S.chM=null;setTimeout(()=>toast('Date du jeu enregistrée'),0);return true;}
   /* Fêtes */
-  if(a==='chFeEye'){if(!isGest())return true;const c=clone(S.cal||{});c.fetes=clone(chFetes());const f=c.fetes.find(x=>x.id===d.id);if(!f)return true;if(f.vis!==false&&!canEdit()){toast('Cacher une fête : en mode édition');return true;}f.vis=f.vis===false;chCalSave(c);return true;}
+  if(a==='chFeEye'){if(!isGest())return true;const c=clone(S.cal||{});c.fetes=clone(chFetes());const f=c.fetes.find(x=>x.id===d.id);if(!f)return true;if(f.vis!==false&&!canEdit()){toast('Cacher une fête : MJ et gestion');return true;}f.vis=f.vis===false;chCalSave(c);return true;}
   if(a==='chFeNew'||a==='chFeEd'){if(!canEdit())return true;const f=a==='chFeEd'&&chFetes().find(x=>x.id===d.id),yr=+d.a||(chNow()||{a:new Date().getFullYear()}).a,s=f&&f.surch&&f.surch[yr];
     fiOpenDlg({kind:'chFe',id:f?f.id:'',nom:f?f.nom:'',mode:f?f.mode:'fixe',calc:f?String(f.calc||0):'0',m:f&&f.m?String(f.m):'',j:f&&f.j?String(f.j):'',nbj:String(f?f.nbj||1:1),a:yr,sm:s?String(s.m):'',sj:s?String(s.j):'',txt:f?f.desc||'':''});render();return true;}
   if(a==='chFeSave'){if(!g||g.kind!=='chFe'||!canEdit())return true;const nom=(g.nom||'').trim();if(!nom){g.err='Le nom est obligatoire.';redraw();return true;}
