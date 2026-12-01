@@ -691,7 +691,7 @@ body.edmode header.top{border-bottom:4px solid var(--brass)}
 .pbtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
 .pbtn.big{width:44px;height:44px}
 .qbtn{width:26px;height:26px;border-radius:50%;border:1px solid var(--brass);background:transparent;color:var(--brass-lo);font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
-.qtip2{background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5;margin:6px 0}
+.qtip2{background:var(--fg);color:var(--bg);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5;margin:6px 0}
 .delconf{background:#f6e3dc;border:1px solid #c98a7c;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;margin:6px 0 10px;color:#2b2118}
 .delconf .acts{display:flex;gap:8px;justify-content:flex-end}
 .btn.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
