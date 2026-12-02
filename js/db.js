@@ -7,7 +7,7 @@ function sbDb(code){
     if(!r.ok){const e=new Error(await r.text());e.status=r.status;throw e;}const t=await r.text();return t?JSON.parse(t):null;};
   let rows=[],sig='',inflight=0,loaded=false,subs=[],timer=null;
   /* Lot 0 (23/11/2026) : après le chargement complet, on ne recharge que les changements (xp_since).
-     Repli automatique sur le rechargement complet si xp_since n'est pas installée ; resynchronisation complète toutes les 10 min. */
+     Repli automatique sur le rechargement complet si xp_since n'est pas installée ; resynchronisation complète toutes les 10 min (toutes les heures depuis le 02/12, lot egress : 720 × 5 s). */
   let delta=true,since=null,nPoll=0;
   const sigOf=r=>stable(r.map(x=>[x.coll,x.id,x.data]).sort((a,b)=>(a[0]+a[1]).localeCompare(b[0]+b[1])));
   const maxAt=r=>r.reduce((m,x)=>x.updated_at&&x.updated_at>m?x.updated_at:m,'')||null;
@@ -24,7 +24,7 @@ function sbDb(code){
   async function poll(){
     if(inflight||document.hidden)return;
     try{nPoll++;
-      if(delta&&since&&nPoll%120!==0){
+      if(delta&&since&&nPoll%720!==0){
         try{await step();}catch(e){if(e&&(e.status===404||e.status===400)){delta=false;sig=sigOf(rows);await full();}else throw e;}}
       else{if(delta)sig=sigOf(rows);await full();}}
     catch(e){if(loaded)setSync('err','Connexion perdue');}
@@ -43,7 +43,8 @@ function sbDb(code){
     /* portraits : fonction dédiée (hors synchronisation), repli sur la liste complète tant que la requête SQL n'est pas installée */
     /* lot 1 : grandes images des fiches, hors synchronisation (table images), chargées à la demande */
     img:{get:id=>rpc('xp_img_get',{p_id:id}),set:(id,data)=>rpc('xp_img_set',{p_id:id,p_data:data}),del:id=>rpc('xp_img_del',{p_id:id})},
-    portraits:async()=>{try{return await rpc('xp_portraits',{});}catch(e){return rows.filter(r=>r.coll==='portraits');}}};
+    portraits:async()=>{try{return await rpc('xp_portraits',{});}catch(e){return rows.filter(r=>r.coll==='portraits');}},
+    portraitsSince:p=>rpc('xp_portraits_since',{p_depuis:p})}; /* lot egress (02/12) : vignettes changées depuis p + ids de toutes les vignettes */
 }
 function askCode(msg){
   return new Promise(resolve=>{

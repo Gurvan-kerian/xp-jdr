@@ -38,7 +38,7 @@ function start(){
     db.doc('meta/portraits').onSnapshot(snap=>{
       if(snap.metadata.hasPendingWrites)return;
       const x=snap.data(),v=x&&x.v||0;if(S.ptrV===v&&S.ptr)return;S.ptrV=v;
-      db.portraits().then(rows=>{const m={};for(const r of rows||[])if(r&&r.data&&r.data.img)m[r.id]=r.data.img;S.ptr=m;render();}).catch(()=>{});
+      ptrLoad(db); /* lot egress (02/12) : vignettes en mémoire du navigateur, seules les vignettes changées sont téléchargées */
     },()=>{});
     db.collection('journaux').onSnapshot(snap=>{if(snap.metadata.hasPendingWrites)return;const m={};snap.docs.forEach(d=>{const x=d.data();if(x)m[d.id]=x;});S.jour=m;S.jourReady=true;afterLoad();},()=>{}); /* lot 2 : une ligne par journal ou quête */
     on('meta/relations',x=>{S.relp=x||{};});
@@ -50,3 +50,36 @@ function start(){
 }
 rebuildRaces();
 start();
+
+/* ---------- Lot « egress » (02/12/2026) : vignettes (collection portraits) gardées dans IndexedDB ----------
+   Premier passage : xp_portraits complet, rangé en cache. Ensuite : xp_portraits_since(since) = vignettes changées + liste des ids.
+   Replis : fonction SQL absente → xp_portraits complet ; IndexedDB indisponible → vignettes en mémoire seulement. */
+const PTR_DB='xpjdr-ptr';
+function ptrIdb(){return new Promise((ok,ko)=>{try{if(!window.indexedDB)return ko(new Error('idb'));const q=indexedDB.open(PTR_DB,1);
+  q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('p'))d.createObjectStore('p');if(!d.objectStoreNames.contains('m'))d.createObjectStore('m');};
+  q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error);}catch(e){ko(e);}});}
+function ptrIdbAll(d){return new Promise((ok,ko)=>{const t=d.transaction(['p','m'],'readonly'),m={};let since=null;
+  const c=t.objectStore('p').openCursor();c.onsuccess=()=>{const k=c.result;if(k){m[k.key]=k.value;k.continue();}};
+  const g=t.objectStore('m').get('since');g.onsuccess=()=>{since=g.result||null;};
+  t.oncomplete=()=>ok({m,since});t.onerror=()=>ko(t.error);});}
+function ptrIdbPut(d,put,del,since,clear){return new Promise((ok,ko)=>{const t=d.transaction(['p','m'],'readwrite'),P=t.objectStore('p');
+  if(clear)P.clear();for(const [k,v] of Object.entries(put||{}))P.put(v,k);for(const k of del||[])P.delete(k);
+  if(since)t.objectStore('m').put(since,'since');t.oncomplete=()=>ok();t.onerror=()=>ko(t.error);});}
+const ptrMaxAt=rows=>(rows||[]).reduce((m,r)=>r&&r.updated_at&&r.updated_at>m?r.updated_at:m,'')||null;
+let ptrBusy=null;
+function ptrLoad(db){if(ptrBusy){ptrBusy.again=true;return ptrBusy.p;}const st={again:false};st.p=(async()=>{
+  try{await ptrLoad0(db);}catch(e){}finally{const a=st.again;ptrBusy=null;if(a)ptrLoad(db);}})();ptrBusy=st;return st.p;}
+async function ptrLoad0(db){
+  let d=null,c=null;try{d=await ptrIdb();c=await ptrIdbAll(d);}catch(e){d=null;c=null;}
+  if(c&&c.since&&Object.keys(c.m).length){
+    if(!S.ptr){S.ptr={...c.m};render();} /* affichage immédiat depuis le cache */
+    let r=null;try{r=await db.portraitsSince(c.since);}catch(e){if(!(e&&(e.status===404||e.status===400)))return; /* panne réseau : on garde le cache */ r=null;}
+    if(r&&Array.isArray(r.ids)){const put={},keep=new Set(r.ids);
+      for(const x of r.rows||[])if(x&&x.data&&x.data.img)put[x.id]=x.data.img;
+      const m={...c.m,...put},del=Object.keys(m).filter(k=>!keep.has(k));for(const k of del)delete m[k];
+      S.ptr=m;render();try{await ptrIdbPut(d,put,del,r.now||c.since);}catch(e){}return;}
+  }
+  const rows=await db.portraits();const m={};for(const r of rows||[])if(r&&r.data&&r.data.img)m[r.id]=r.data.img;
+  S.ptr=m;render();
+  if(d){try{await ptrIdbPut(d,m,[],ptrMaxAt(rows)||new Date().toISOString(),true);}catch(e){}}
+}
