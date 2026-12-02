@@ -235,8 +235,9 @@ function listesApply(x){S.listes=x||null;TAI_L=lsTai().map(t=>[t.nom,+t.mod||0])
   OBJ_CAT=lsCat();}
 const lsUseTai=nm=>Object.values(S.races||{}).filter(r=>r&&r.por&&nrm(r.por.tai||'')===nrm(nm)).length;
 const lsUseNat=id=>Object.values(S.chars||{}).filter(c=>c.type==='PNJ'&&gaNat(c)===id&&gaFee(c)).length;
+const lsUsePrt=id=>typeof prtUse==='function'?prtUse(id):0;
 const lsUseCat=id=>fiAll().filter(f=>f.genre==='objet'&&f.cat===id).length;
-function lsView(){const E=canEdit(),dis=E?'':' disabled';if(!S.lsPd)S.lsPd={tai:clone(lsTai()).map(t=>({...t,_o:t.nom})),nat:clone(lsNat()),cat:clone(lsCat())};const P=S.lsPd;
+function lsView(){const E=canEdit(),dis=E?'':' disabled';if(!S.lsPd)S.lsPd={tai:clone(lsTai()).map(t=>({...t,_o:t.nom})),nat:clone(lsNat()),cat:clone(lsCat()),par:lsPrt().map(t=>({id:t.id,sym:!!t.sym,am:t.a.m,af:t.a.f,an:t.a.n,bm:(t.b||{}).m||'',bf:(t.b||{}).f||'',bn:(t.b||{}).n||''}))};const P=S.lsPd;
   const inp=(k,i,f,v,ph,ty)=>`<input type="${ty||'text'}" data-ls="${k}|${i}|${f}" value="${esc(v==null?'':String(v))}" placeholder="${esc(ph)}" aria-label="${esc(ph)}"${ty==='number'?' style="width:72px" inputmode="numeric"':''}${dis}>`;
   const chk=(k,i,f,v,lab)=>`<label class="chk small"><input type="checkbox" data-ls="${k}|${i}|${f}"${v?' checked':''}${dis}> ${lab}</label>`;
   const del=(k,i,n,lock)=>E?(n||lock?`<span class="muted small">${lock||n+' utilisation'+(n>1?'s':'')}</span>`:`<button type="button" class="ibtn" data-act="lsX" data-k="${k}" data-i="${i}" aria-label="Retirer">✕</button>`):'';
@@ -244,19 +245,24 @@ function lsView(){const E=canEdit(),dis=E?'':' disabled';if(!S.lsPd)S.lsPd={tai:
   let h=sec('Tailles des races','tai',P.tai.map((t,i)=>`<div class="filvr lsr">${inp('tai',i,'nom',t.nom,'Nom')}${inp('tai',i,'mod',t.mod,'Modificateur','number')}${del('tai',i,t._o?lsUseTai(t._o):0)}</div>`).join(''),'Modificateur en Esquive (forme démasquée) et au SD des tirs qui visent. Renommer une taille met à jour les races qui l\'utilisent.');
   h+=sec('Natures des fées (PNJ)','nat',P.nat.map((n,i)=>`<div class="filvr lsr">${inp('nat',i,'nom',n.nom,'Nom')}${chk('nat',i,'masque',n.masque||n.id==='fs','a un masque')}${del('nat',i,n.id?lsUseNat(n.id):0,n.id==='fs'?'par défaut':'')}</div>`).join(''),'Seules les natures « a un masque » ont une forme masquée et une identité masquée.');
   h+=sec('Catégories d\'objet','cat',P.cat.map((c,i)=>`<div class="filvr lsr">${inp('cat',i,'nom',c.nom,'Nom')}${chk('cat',i,'rem',c.rem,'possession notable')}${del('cat',i,c.id?lsUseCat(c.id):0)}</div>`).join(''),'Range l\'objet dans les possessions courantes ou notables de son détenteur.');
+  h+=sec('Liens de parenté','par',P.par.map((t,i)=>`<div class="lsprt"><div class="filvr lsr">${inp('par',i,'am',t.am,'Masculin')}${inp('par',i,'af',t.af,'Féminin')}${inp('par',i,'an',t.an,'Neutre')}</div><div class="lsr2">${chk('par',i,'sym',t.sym,'réciproque (même lien dans les deux sens)')}${del('par',i,lsUsePrt(t.id),t.id==='parent'?'par défaut':'')}</div>${t.sym?'':`<div class="filvr lsr"><span class="muted small">↔</span>${inp('par',i,'bm',t.bm,'Masculin (inverse)')}${inp('par',i,'bf',t.bf,'Féminin (inverse)')}${inp('par',i,'bn',t.bn,'Neutre (inverse)')}</div>`}</div>`).join(''),'Un lien se saisit sur une fiche et s\'affiche aussi, dans l\'autre sens, sur la fiche du personnage lié (ex. Père / Mère / Parent ↔ Fils / Fille / Enfant). La forme suit le genre du personnage ; neutre s\'il n\'est pas renseigné.');
   if(E)h+=`${P.err?`<div class="pinerr" role="alert">${esc(P.err)}</div>`:''}<div class="actions"><button class="btn ghost" data-act="lsReset">Annuler</button><button class="btn pri" data-act="lsSave">Enregistrer</button></div>`;
   return h;}
 function lsAct(a,d){if(!canEdit())return true;if(a==='lsReset'){S.lsPd=null;render();return true;}const P=S.lsPd;if(!P)return true;
-  if(a==='lsAdd'){const k=d.k;if(k==='tai')P.tai.push({nom:'',mod:0});else P[k].push({id:fiRid(k==='nat'?'na-':'oc-'),nom:''});P.err='';render();return true;}
+  if(a==='lsAdd'){const k=d.k;if(k==='tai')P.tai.push({nom:'',mod:0});else if(k==='par')P.par.push({id:fiRid('pl-'),sym:false,am:'',af:'',an:'',bm:'',bf:'',bn:''});else P[k].push({id:fiRid(k==='nat'?'na-':'oc-'),nom:''});P.err='';render();return true;}
   if(a==='lsX'){P[d.k].splice(+d.i,1);render();return true;}
   if(a==='lsSave'){const T=P.tai.map(t=>({nom:(t.nom||'').trim(),mod:Math.round(+t.mod||0),_o:t._o})).filter(t=>t.nom),N=P.nat.map(n=>({id:n.id,nom:(n.nom||'').trim(),...(n.masque||n.id==='fs'?{masque:true}:{})})).filter(n=>n.nom),C=P.cat.map(c=>({id:c.id,nom:(c.nom||'').trim(),...(c.rem?{rem:true}:{})})).filter(c=>c.nom);
     for(const L of [T,N,C])if(new Set(L.map(x=>nrm(x.nom))).size<L.length){P.err='Deux valeurs d\'une même liste portent le même nom.';render();return true;}
+    const R=[];for(const t of P.par){const an=(t.an||'').trim()||(t.am||'').trim(),bn=(t.bn||'').trim()||(t.bm||'').trim();if(!an&&!bn&&!(t.am||t.af||t.bm||t.bf||'').trim()&&!lsUsePrt(t.id))continue;
+      if(!an||(!t.sym&&!bn)){P.err='Chaque lien de parenté doit avoir sa forme neutre'+(t.sym?'':' dans les deux sens')+'.';render();return true;}
+      const f=(m,fe,n)=>({m:(m||'').trim()||n,f:(fe||'').trim()||n,n});R.push(t.sym?{id:t.id,sym:true,a:f(t.am,t.af,an)}:{id:t.id,a:f(t.am,t.af,an),b:f(t.bm,t.bf,bn)});}
+    if(!R.some(t=>t.id==='parent')){P.err='Le lien Parent / Enfant (par défaut) ne peut pas être retiré.';render();return true;}
     if(!N.some(n=>n.id==='fs')){P.err='La nature Faux-Semblant (par défaut) ne peut pas être retirée.';render();return true;}
     const ren=T.filter(t=>t._o&&nrm(t._o)!==nrm(t.nom));if(ren.length){const m={...S.races};let ch=false;for(const [id,r] of Object.entries(m)){const x=r&&r.por&&ren.find(t=>nrm(t._o)===nrm(r.por.tai||''));if(x){m[id]={...r,por:{...r.por,tai:x.nom}};ch=true;}}if(ch){S.races=m;persist('meta/races',{byId:m});}}
-    const doc={tai:T.map(({nom,mod})=>({nom,mod})),nat:N,cat:C};persist('meta/listes',doc);listesApply(doc);S.lsPd=null;render();toast('Enregistré');return true;}
+    const doc={tai:T.map(({nom,mod})=>({nom,mod})),nat:N,cat:C,par:R};persist('meta/listes',doc);listesApply(doc);S.lsPd=null;render();toast('Enregistré');return true;}
   return true;}
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.ls===undefined||!S.lsPd)return;const [k,i,f]=t.dataset.ls.split('|'),x=S.lsPd[k]&&S.lsPd[k][+i];if(x)x[f]=t.type==='checkbox'?t.checked:t.value;});
-document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.ls!==undefined&&t.type==='checkbox'&&S.lsPd){const [k,i,f]=t.dataset.ls.split('|'),x=S.lsPd[k]&&S.lsPd[k][+i];if(x)x[f]=t.checked;}});
+document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.ls!==undefined&&t.type==='checkbox'&&S.lsPd){const [k,i,f]=t.dataset.ls.split('|'),x=S.lsPd[k]&&S.lsPd[k][+i];if(x)x[f]=t.checked;if(k==='par'&&f==='sym'){S._force=true;render();}}});
 
 /* ---------- Recadrage de la vignette d'une image de la galerie (29/11/2026) ----------
    Fenêtre de cadrage du portrait (kind 'ptr') ouverte sur la grande image ; seule la vignette (portraits/<clé>) est refaite, la grande image reste intacte. */

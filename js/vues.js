@@ -675,6 +675,9 @@ function viewSituation(c){let h='';const E=canEditC(c),add=(k,l)=>E?`<button typ
       const nT=rows.length,FF=[];FL.forEach((f,j)=>{if(!used.has(j))FF.push(FR[j]);}); /* 01/12 : sous-titres « Titres » et « Fiefs » */
       if(FF.length)rows=(nT?[`<div class="fimg">Titres</div>`].concat(rows):[]).concat([`<div class="fimg">Fiefs</div>`],FF);
       const n=nT+FF.length;B.push({e:!n,h:cBlk('titres','Titres et fiefs',n?String(n):'',rows.join('')||shNone,E?`<div class="relbtns">${add('titres','Titre')}${add('fiefs','Fief')}</div>`:'',!n),l:'Titres',act:E?'data-act="situEd" data-k="titres"':''});continue;}
+    if(k==='familles'){const R=faSitRows(c),PR=prtRows(c),n=R.length+PR.length,body=R.length&&PR.length?[`<div class="fimg">Familles</div>`].concat(R,[`<div class="fimg">Parenté</div>`],PR):R.concat(PR); /* lot Parenté : « Familles et parenté » */
+      B.push({e:!n,h:cBlk(k,'Familles et parenté',n?String(n):'',body.join('')||shNone,E?`<div class="relbtns">${add(k,al)}${prtAdd(c)}</div>`:'',!n),k,l:'Familles',act:E?`data-act="situEd" data-k="${k}"`:''});
+      if(!n&&E)B.push({e:true,h:'',l:'Parenté',act:`data-act="prtEd" data-c="${esc(c.id)}"`});continue;}
     let rows=k==='orgs'||k==='titres'?ogSitRows(c,k):k==='familles'?faSitRows(c):situRows(c,k); /* lot 5 a : organisations et titres reliés */
     if(k==='titres')rows=ppLinesOf(c,'T').concat(rows);
     if(k==='poss')rows=ppLinesOf(c,'E',false).concat(situObjRows(c,false),rows); /* lot 6 : objets dont il est détenteur ; 29/11 : Courants (ou sans catégorie) ici */

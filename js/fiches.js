@@ -323,6 +323,7 @@ function fiTypeField(g,val){const T=fiTypes(g,isGest()),v=(val||'').trim(),known
   if(FI_MULTI.has(g))return `<div class="field"><label for="fiTy">Types</label><input id="fiTy" type="text" list="fiTyL" data-fin="type" value="${esc(val||'')}" autocomplete="off"><datalist id="fiTyL">${T.map(t=>`<option value="${esc(t[0])}">`).join('')}</datalist><div class="muted small">Plusieurs types : sépare-les par une virgule (ex. « Clergé, Sorciers »).</div><div class="muted small" id="fiTyN"${known?' hidden':''}>Nouveau type : il s'ajoutera à la liste de valeurs.</div></div>`;
   return `<div class="field"><label for="fiTy">Type</label><input id="fiTy" type="text" list="fiTyL" data-fin="type" value="${esc(val||'')}" autocomplete="off"><datalist id="fiTyL">${T.map(t=>`<option value="${esc(t[0])}">`).join('')}</datalist><div class="muted small" id="fiTyN"${known?' hidden':''}>Nouveau type : il s'ajoutera à la liste de valeurs.</div></div>`;}
 function fiSheet(g){
+  if(/^prt[A-Z]/.test(g.kind))return prtSheet(g); /* lot Parenté */
   if(g.kind==='objHold')return objHoldSheet(g); /* 01/12 */
   if(/^ga[A-Z]/.test(g.kind)&&typeof gaSheet==='function')return gaSheet(g); /* lot 6 : galerie */
   if(g.kind==='fmEd'&&typeof fmSheet==='function')return fmSheet(g); /* lot 7 : familiers */
@@ -382,7 +383,7 @@ function fiSheet(g){
 
 /* ---------- Paramètres › Référentiel › Listes de valeurs ---------- */
 const fiGm=g=>g==='jour'?JR_G:FI_G[g];
-const fiLvMenu=g=>`<label class="ux2dd filvg"><span>Genre :</span><select class="ux2sel" data-filv="1" aria-label="Genre">${[...Object.entries(FI_G),['jour',JR_G],['app',{pl:"Listes de l'appli (tailles, natures, catégories d'objet)"}]].map(([k,x])=>`<option value="${k}"${g===k?' selected':''}>${esc(x.pl)}</option>`).join('')}</select></label>`;
+const fiLvMenu=g=>`<label class="ux2dd filvg"><span>Genre :</span><select class="ux2sel" data-filv="1" aria-label="Genre">${[...Object.entries(FI_G),['jour',JR_G],['app',{pl:"Listes de l'appli (tailles, natures, catégories d'objet, liens de parenté)"}]].map(([k,x])=>`<option value="${k}"${g===k?' selected':''}>${esc(x.pl)}</option>`).join('')}</select></label>`;
 function fiListes(){if(S.fiLv==='app'&&typeof lsView==='function')return fiLvMenu('app')+lsView(); /* lot 6 ter : listes de l'appli */
   const g=FI_G[S.fiLv]||S.fiLv==='jour'?S.fiLv:'lieu',T=fiTypes(g,true),E=canEdit(),R=FI_RES[g]||[],Gm=fiGm(g);
   /* Lot 4 : menu « Genre : … ▾ » à la place des onglets */
@@ -482,6 +483,7 @@ document.addEventListener('focusout',ev=>{if(ev.target&&ev.target.id==='fiEd')se
 
 /* ---------- Clics ---------- */
 function fiAct(a,d){
+  if(/^prt[A-Z]/.test(a))return prtAct(a,d); /* lot Parenté */
   if(a==='fiOcFold'){S.ocOpen={...(S.ocOpen||{}),[d.k]:!(S.ocOpen||{})[d.k]};render();return true;} /* 01/12 : collection pliable */
   if(a==='objHoldEd'){const c=S.chars[d.c];if(!canEditC(c))return true;fiOpenDlg({kind:'objHold',c:d.c,o:d.o});render();return true;}
   if(a==='objHoldOpen'){S.dlg=null;navGo({t:'fiche',id:d.o});return true;}
@@ -922,11 +924,12 @@ function pnPage(c){const G=isGest(),E=canEditC(c),comp=[];let h='';
   else if(gaFee(c)){const k=gaRole(c,'pri'),src=gaSrc(k);if(src)h+=fiBlk('pn-img','Image','',`<div class="ux2fm"><button type="button" class="ux2heroimg" data-act="gaView" data-cid="${esc(c.id)}" data-k="${esc(k)}" aria-label="Agrandir"><img src="${src}" alt=""></button></div>`);} /* lot 6 : image principale (PNJ sans masque) */
   const PB=pnPwBlk(c,E,G,pnEye(c));if(PB&&!PB.e)h+=PB.h;else if(PB&&E)comp.push(['Pouvoirs et capacités','pnPw','']);
   /* Situation : organisations, titres, familles, lieux */
-  const parts=[];for(const [k,l] of [['titres','Titres'],['familles','Familles'],['orgs','Organisations'],['lieux','Lieux']]){ /* passe UX (Z4-7) : ordre de la fiche PJ */if(!pnBlkSee(c,k))continue;const OG=k==='orgs'||k==='titres'?ogSitRows(c,k):k==='familles'?faSitRows(c):null,R=OG||pnSitRows(c,k);if(!R.length)continue;
+  const parts=[];for(const [k,l] of [['titres','Titres'],['familles','Familles'],['orgs','Organisations'],['lieux','Lieux']]){ /* passe UX (Z4-7) : ordre de la fiche PJ */if(!pnBlkSee(c,k))continue;const OG=k==='orgs'||k==='titres'?ogSitRows(c,k):k==='familles'?faSitRows(c):null,R=OG||pnSitRows(c,k);
+    const PR=k==='familles'?prtRows(c):[];if(!R.length){if(PR.length)parts.push(`<div class="fimg">Parenté</div>${PR.join('')}`);continue;} /* lot Parenté : rubrique sous les familles */
     const rows=OG?OG.join(''):R.map(x=>`<div class="srow"><span>${x._k==='lieux'?situLieuH(x):situNm(x)}${x._k==='fiefs'?' <span class="muted">· fief</span>':''}${x.note?`<span class="d">${esc(x.note)}</span>`:''}</span>${E?`<button type="button" class="ibtn sm" data-act="situEd" data-k="${x._k}" data-i="${esc(x.id)}" aria-label="Modifier ${esc(x.nom)}">${ICON.crayon}</button>`:''}</div>`).join('');
-    parts.push(`<div class="fimg">${l}</div>${rows}`);}
+    parts.push(`<div class="fimg">${l}</div>${rows}`);if(PR.length)parts.push(`<div class="fimg">Parenté</div>${PR.join('')}`);}
   if(parts.length)h+=fiBlk('pn-situ','Situation','',parts.join(''));
-  if(E)for(const [k,l] of [['orgs','Organisation'],['titres','Titre'],['familles','Famille'],['lieux','Lieu']])comp.push([l,'situEd',` data-k="${k}"`]); /* passe UX (Z4-7) : ajouts dans « Compléter » */
+  if(E)for(const [k,l] of [['orgs','Organisation'],['titres','Titre'],['familles','Famille'],['lieux','Lieu']]){comp.push([l,'situEd',` data-k="${k}"`]);if(k==='familles')comp.push(['Lien de parenté','prtEd',` data-c="${esc(c.id)}"`]);} /* lot Parenté */ /* passe UX (Z4-7) : ajouts dans « Compléter » */
   if(E&&!m&&!isFeal(c))comp.push(['Alias','pnAlias','']); /* rattacher un alias (identité secrète) */
   h+=gaPnBlk(c); /* lot 6 : galerie */
   h+=caOnMap('perso',c.id,comp); /* passe UX (Z4-5) */
@@ -959,6 +962,10 @@ function pnPortrait(c,out){const G=isGest(),E=canEditC(c),e=pnEye(c);let h='';
   return h;}
 function pnSitu(c,out){const G=isGest(),E=canEditC(c),e=pnEye(c),B=[];
   for(const [k,l] of PN_SIT){if(!pnBlkSee(c,k))continue;const OG=k==='orgs'||k==='titres'?ogSitRows(c,k):k==='familles'?faSitRows(c):null; /* lot 5 a ; lot 5 b */const R=OG||pnSitRows(c,k),nO=k==='poss'?fi6ObjsOf(c.id).length:0;if(!R.length&&!nO&&!E&&!G)continue;
+    if(k==='familles'){const PR=prtRows(c),n=R.length+PR.length,body=R.length&&PR.length?`<div class="fimg">Familles</div>${R.join('')}<div class="fimg">Parenté</div>${PR.join('')}`:R.join('')+PR.join(''); /* lot Parenté : « Familles et parenté » */
+      if(!n&&!E&&!G)continue;const ad=E?`<div class="relbtns"><button type="button" class="addl" data-act="situEd" data-k="familles">+ Famille</button>${prtAdd(c)}</div>`:'';
+      B.push({l:'Familles',act:E?'data-act="situEd" data-k="familles"':'',e:!n,h:pnBlk('pn-familles','Familles et parenté',n?String(n):'',(body||shNone)+ad,{empty:!n,hid:G&&!isFeal(c)&&!e[k],eye:pnEyeB(c,k,'Familles et parenté')})});
+      if(!n&&E)B.push({l:'Parenté',act:`data-act="prtEd" data-c="${esc(c.id)}"`,e:true,h:''});continue;}
     const rows=OG?OG.join(''):(k==='poss'?situObjRows(c).join(''):'')+R.map(x=>`<div class="srow"><span>${x._k==='lieux'?situLieuH(x):situNm(x)}${x._k==='orgs'&&x.role?` <span class="muted">· ${esc(x.role)}</span>`:''}${x._k==='fiefs'?' <span class="muted">· fief</span>':''}${x.note?`<span class="d">${esc(x.note)}</span>`:''}</span>${E?`<button type="button" class="ibtn sm" data-act="situEd" data-k="${x._k}" data-i="${esc(x.id)}" aria-label="Modifier ${esc(x.nom)}">${ICON.crayon}</button>`:''}</div>`).join('');
     const add=E?`<div class="relbtns"><button type="button" class="addl" data-act="situEd" data-k="${k}">+ ${({titres:'Titre',familles:'Famille',orgs:'Organisation',lieux:'Lieu',poss:'Possession'})[k]}</button></div>`:'';
     B.push({l,act:E?`data-act="situEd" data-k="${k}"`:'',e:!R.length&&!nO,h:pnBlk('pn-'+k,l,R.length+nO?String(R.length+nO):'',(rows||shNone)+add,{empty:!R.length&&!nO,hid:G&&!isFeal(c)&&!e[k],eye:pnEyeB(c,k,l)})});}
@@ -1602,7 +1609,7 @@ function faMembers(f,all){const G=isGest(),hid=new Set(f.mhid||[]),M=new Set(),o
   return out.filter(m=>all||G||!m.hid).sort((a,b)=>nm(a).localeCompare(nm(b),'fr',{sensitivity:'base'}));}
 function faMRow(f,m){const G=isGest(),ed=fiCanEd(f),c=m.c,nm=c?fiCN(c):m.x.nom,name=c?(vis(c)?lk({t:'perso',id:c.id},nm):`<b>${esc(nm)}</b>`):`<b>${esc(nm)}</b>`;
   const oth=c?((c.situ||{}).familles||[]).map(y=>y.f&&S.fiches[y.f]).filter(x=>x&&x.id!==f.id&&!(m.br&&x.id===m.br.id)&&fiSee(x)&&!faUp(x).some(u=>u.id===f.id)).map(x=>'aussi '+esc(x.nom)):[];
-  const note=(m.e||m.x||{}).note,sub=(note?[esc(note)]:[]).concat(oth);
+  const note=(m.e||m.x||{}).note,pa=c?prtParents(c):'',sub=(note?[esc(note)]:[]).concat(oth,pa?[esc(pa)]:[]); /* lot Parenté (option B) : ascendance en gris */
   const tit=c&&vis(c)?(((c.situ||{}).titres||[])[0]||{}).nom||'':'';
   return `<div class="srow ogm${m.hid?' fihid':''}"><span class="ogmn"><span>${name}${c&&c.type==='PJ'?' <span class="tag2">PJ</span>':''}${tit?` <span class="muted small">${esc(tit)}</span>`:''}${sub.length?`<span class="d">${sub.join(' · ')}</span>`:''}</span></span>`
 
@@ -2656,3 +2663,73 @@ function pnPwSheet(g){const c=S.chars[g.cid];if(!c||!canEditC(c))return null;con
 FI_DLG.add('pnPw');
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.pnpwadd===undefined)return;const g=S.dlg;if(!g||g.kind!=='pnPw'||!t.value)return;
   const [k,id]=[t.value.slice(0,t.value.indexOf(':')),t.value.slice(t.value.indexOf(':')+1)];if((k==='pw'||k==='cap')&&!g[k].includes(id))g[k].push(id);S._fiRedraw=true;render();});
+
+/* ---------- Lot « Parenté » (02/12/2026) ----------
+   c.parente = [{id:'pr-…', l:<id du lien>, s:'a'|'b' (côté du porteur), c:<id de l'autre personnage>?, nom, note?}] : saisi une fois, affiché des deux côtés.
+   Liste des liens : meta/listes.par = [{id, sym?, a:{m,f,n}, b?:{m,f,n}}] (valeurs de départ PRT0 ; « parent » non retirable, sert à la fiche Famille).
+   Forme selon le genre de la personne dont on lit la fiche ; élision « d' » ; pas de déduction ; lien masqué si l'autre personnage n'est pas visible. */
+const PRT0=[{id:'parent',a:{m:'Père',f:'Mère',n:'Parent'},b:{m:'Fils',f:'Fille',n:'Enfant'}},
+  {id:'fratrie',sym:true,a:{m:'Frère',f:'Sœur',n:'Frère ou sœur'}},
+  {id:'conjoint',sym:true,a:{m:'Époux',f:'Épouse',n:'Conjoint'}},
+  {id:'gparent',a:{m:'Grand-père',f:'Grand-mère',n:'Grand-parent'},b:{m:'Petit-fils',f:'Petite-fille',n:'Petit-enfant'}},
+  {id:'oncle',a:{m:'Oncle',f:'Tante',n:'Oncle ou tante'},b:{m:'Neveu',f:'Nièce',n:'Neveu ou nièce'}},
+  {id:'parrain',a:{m:'Parrain',f:'Marraine',n:'Parrain ou marraine'},b:{m:'Filleul',f:'Filleule',n:'Filleul ou filleule'}}];
+const lsPrt=()=>(S.listes&&Array.isArray(S.listes.par)&&S.listes.par.length?S.listes.par:PRT0);
+const prtT=id=>lsPrt().find(t=>t.id===id)||PRT0.find(t=>t.id===id)||{id,sym:true,a:{m:'Parent',f:'Parente',n:'Lien de parenté'}};
+const prtOpp=(t,s)=>t.sym?'a':(s==='a'?'b':'a');
+const prtSideF=(t,s)=>(s==='b'&&!t.sym&&t.b)?t.b:t.a;
+function prtW(t,s,c){const F=prtSideF(t,s),g=c&&c.genre;return (g==='m'?F.m:g==='f'?F.f:F.n)||F.n||F.m||'';}
+const prtDe=n=>/^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(String(n||'').trim())?"d'":'de ';
+const prtUse=id=>Object.values(S.chars||{}).reduce((n,c)=>n+(c.parente||[]).filter(e=>e.l===id).length,0);
+/* Liens d'un personnage vus depuis sa fiche : [{e, host, s (côté de c), o (autre personnage ou null), nom}] */
+function prtOf(c){if(!c)return [];const out=[];
+  for(const e of c.parente||[]){const o=e.c?S.chars[e.c]:null;if(o&&!vis(o))continue;out.push({e,host:c,s:e.s,o,nom:o?fiCN(o):(e.nom||'?')});}
+  for(const x of Object.values(S.chars||{})){if(x.id===c.id||!(x.parente||[]).length)continue;
+    for(const e of x.parente)if(e.c===c.id){if(!vis(x))break;out.push({e,host:x,s:prtOpp(prtT(e.l),e.s),o:x,nom:fiCN(x)});}}
+  const L=lsPrt().map(t=>t.id),rk=it=>{const i=L.indexOf(it.e.l);return (i<0?99:i)*2+(it.s==='b'?0:1);};
+  return out.sort((a,b)=>rk(a)-rk(b)||a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'}));}
+const prtCan=(c,h)=>canEditC(c)&&(!h||canEditC(h));
+function prtRows(c){return prtOf(c).map(it=>`<div class="srow prtr"><span>${esc(prtW(prtT(it.e.l),it.s,c))} ${prtDe(it.nom)}${it.o&&lnkOk({t:'perso',id:it.o.id})?lk({t:'perso',id:it.o.id},it.nom):`<b>${esc(it.nom)}</b>`}${it.e.note?`<span class="d">${esc(it.e.note)}</span>`:''}</span>${prtCan(c,it.host)?`<button type="button" class="ibtn sm" data-act="prtEd" data-c="${esc(c.id)}" data-h="${esc(it.host.id)}" data-i="${esc(it.e.id)}" aria-label="Modifier le lien avec ${esc(it.nom)}">${ICON.crayon}</button>`:''}</div>`);}
+const prtAdd=c=>canEditC(c)?`<button type="button" class="addl" data-act="prtEd" data-c="${esc(c.id)}">+ Lien de parenté</button>`:'';
+/* Fiche Famille (option B) : « fils de … et de … » en gris sous le nom */
+function prtParents(c){const P=prtOf(c).filter(it=>it.e.l==='parent'&&it.s==='b');if(!P.length)return '';
+  return (prtW(prtT('parent'),'b',c).toLowerCase()+' '+P.map(it=>prtDe(it.nom)+it.nom).join(' et ')).replace(/' /g,"'");}
+/* Fenêtre « Lien de parenté » */
+FI_DLG.add('prtEd');
+function prtSheet(g){const c=S.chars[g.c];if(!c||!canEditC(c))return null;const ed=!!g.i,h=g.h&&S.chars[g.h];
+  const opts=[];for(const t of lsPrt()){for(const s of t.sym?['a']:['b','a'])opts.push([t.id+'|'+s,prtW(t,s,c)+' de…']);}
+  const C=Object.values(S.chars).filter(x=>x.id!==c.id&&vis(x)&&(x.type==='PJ'||x.type==='PNJ')).sort((a,b)=>fiCN(a).localeCompare(fiCN(b),'fr',{sensitivity:'base'}));
+  const o=g.o&&S.chars[g.o],[l,s]=(g.v||'').split('|'),t=l&&prtT(l),inv=t&&o?`Sur la fiche ${prtDe(fiCN(o))}${esc(fiCN(o))} : « ${esc(prtW(t,prtOpp(t,s),o))} ${prtDe(fiCN(c))}${esc(fiCN(c))} ».`.replace("d' ","d'"):'';
+  const ok=!!(g.v&&(g.o||(g.nom||'').trim()));
+  return fiShell(g,'Lien de parenté',`<h2>${ed?'Lien de parenté':'Nouveau lien de parenté'}</h2><div class="muted small">${esc(fiCN(c))}</div>
+    <div class="field"><label for="prtV">${esc(fiCN(c))} est…</label><select id="prtV" data-prt="v"><option value="">— choisir —</option>${opts.map(([v,lab])=>`<option value="${esc(v)}"${v===g.v?' selected':''}>${esc(lab)}</option>`).join('')}</select>${c.genre?'':'<div class="muted small">Genre non renseigné : forme neutre (à préciser dans la fenêtre d\'identité).</div>'}</div>
+    <div class="field"><label for="prtO">Personnage</label><select id="prtO" data-prt="o"><option value="">— texte libre —</option>${C.map(x=>`<option value="${esc(x.id)}"${x.id===g.o?' selected':''}>${esc(fiCN(x))}${x.type==='PJ'?' (PJ)':''}</option>`).join('')}</select>
+      ${g.o?'':`<input type="text" data-prt="nom" value="${esc(g.nom||'')}" placeholder="Nom (sans fiche)" aria-label="Nom (sans fiche)" autocomplete="off" style="margin-top:6px">`}</div>
+    <div class="field"><label for="prtN">Note</label><input id="prtN" type="text" data-prt="note" value="${esc(g.note||'')}" autocomplete="off"></div>
+    ${inv?`<div class="muted small" id="prtInv">${inv}</div>`:''}
+    ${g.del?`<div class="delconf"><div><b>Retirer ce lien ?</b> Il disparaît aussi de l'autre fiche.</div><div class="acts"><button type="button" class="btn" data-act="prtDelNo">Annuler</button><button type="button" class="btn danger" data-act="prtDelOk">Confirmer</button></div></div>`:''}
+    <div class="actions">${ed&&!g.del?`<button type="button" class="btn ghost" style="margin-right:auto;color:var(--bad)" data-act="prtDel">Retirer</button>`:''}<button type="button" class="btn" data-act="closeSheet">Annuler</button><button type="button" class="btn pri" data-act="prtOk"${ok?'':' disabled'}>Enregistrer</button></div>`);}
+function prtPut(x,L){const n=clone(x);if(L.length)n.parente=L;else delete n.parente;saveChar(n);}
+function prtAct(a,d){if(!isUser())return true;
+  if(a==='prtEd'){const c=S.chars[d.c];if(!canEditC(c))return true;const h=d.h&&S.chars[d.h],e=h&&(h.parente||[]).find(y=>y.id===d.i);
+    if(d.i&&(!e||!prtCan(c,h)))return true;
+    let g={kind:'prtEd',c:c.id,h:'',i:'',v:'',o:'',nom:'',note:'',del:false};
+    if(e){const t=prtT(e.l),own=h.id===c.id;g={...g,h:h.id,i:e.id,v:e.l+'|'+(own?e.s:prtOpp(t,e.s)),o:own?(e.c&&S.chars[e.c]?e.c:''):h.id,nom:own&&!(e.c&&S.chars[e.c])?e.nom||'':'',note:e.note||''};}
+    fiOpenDlg(g);render();return true;}
+  const g=S.dlg;if(!g||g.kind!=='prtEd')return true;const c=S.chars[g.c];if(!canEditC(c)){S.dlg=null;render();return true;}
+  if(a==='prtDel'){g.del=true;S._fiRedraw=true;render();return true;}
+  if(a==='prtDelNo'){g.del=false;S._fiRedraw=true;render();return true;}
+  const h=g.h&&S.chars[g.h];
+  if(a==='prtDelOk'){if(h&&canEditC(h))prtPut(h,(h.parente||[]).filter(y=>y.id!==g.i));S.dlg=null;render();toast('Lien retiré');return true;}
+  if(a==='prtOk'){const [l,s]=(g.v||'').split('|'),o=g.o&&S.chars[g.o],nom=o?fiCN(o):(g.nom||'').trim(),note=(g.note||'').trim();if(!l||!s||!nom)return true;if(o&&!canEditC(o))return true;
+    const t=prtT(l);
+    if(h&&h.id!==c.id&&o&&o.id===h.id){ /* lien saisi depuis l'autre fiche : modifié là où il est enregistré */
+      const L=(h.parente||[]).map(y=>{if(y.id!==g.i)return y;const z={...y,l,s:prtOpp(t,s),c:c.id,nom:fiCN(c)};if(note)z.note=note;else delete z.note;return z;});prtPut(h,L);}
+    else{const e={id:g.i&&h&&h.id===c.id?g.i:fiRid('pr-'),l,s,nom};if(o)e.c=o.id;if(note)e.note=note;
+      if(h&&h.id!==c.id&&canEditC(h))prtPut(h,(h.parente||[]).filter(y=>y.id!==g.i)); /* changement de personnage : le lien passe sur la fiche ouverte */
+      const cur=S.chars[c.id],L=(cur.parente||[]).slice(),i=L.findIndex(y=>y.id===e.id);if(i>=0)L[i]=e;else L.push(e);prtPut(cur,L);}
+    S.dlg=null;render();toast('Lien enregistré');return true;}
+  return true;}
+document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.prt===undefined||!S.dlg||S.dlg.kind!=='prtEd')return;S.dlg[t.dataset.prt]=t.value;
+  const b=document.querySelector('#sheetRoot [data-act="prtOk"]');if(b)b.disabled=!(S.dlg.v&&(S.dlg.o||(S.dlg.nom||'').trim()));});
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.prt===undefined||!S.dlg||S.dlg.kind!=='prtEd')return;S.dlg[t.dataset.prt]=t.value;if(t.tagName==='SELECT'){S._fiRedraw=true;render();}});
