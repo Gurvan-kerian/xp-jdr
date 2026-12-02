@@ -172,6 +172,7 @@ const hasX=page=>page.evaluate(()=>{const sh=document.querySelector('#sheetRoot 
       await page.click('#app .ocolk [data-act=objHoldEd][data-o=o1]');await page.waitForTimeout(150);
       await page.click('#sheetRoot [data-act=objEnd]');await page.waitForTimeout(300);
       ok(((db.get('fiches/o1').det||[])[0]||{}).fin!=null,'objet : « Terminer » enregistré sur le détenteur');
+      try{await page.waitForSelector('#app .ocolk .srow.end',{timeout:3000});}catch(e){} /* 02/12 : attente au lieu d'un délai fixe (test instable) */
       ok(await E(page,()=>!!document.querySelector('#app .ocolk .srow.end')),'objet terminé grisé');
       await page.click('#app [data-act=situEd][data-k=orgs][data-i=so1]');await page.waitForTimeout(150);
       await page.click('#sheetRoot [data-act=situEnd]');await page.waitForTimeout(300);
