@@ -1507,3 +1507,14 @@ nav.tabs{border-top:2px solid var(--brass)}
 .rtile.rthid .rtim{opacity:.55}
 .rteye{position:absolute;top:4px;right:4px;background:var(--surface);border-radius:50%}
 .rhmk{margin-top:8px}
+
+/* 03/12 : XP disponibles plus visibles sur la fiche PJ (en-tête et barre collée) */
+.shname .shxpw{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+.shname .shxp{margin-left:0;flex-direction:column;align-items:center;gap:1px;padding:5px 12px 4px;border-radius:14px 3px 14px 3px;background:var(--accent-soft);border:1px solid var(--brass);color:var(--accent)}
+.shname .shxp b{font-size:24px;font-weight:700;line-height:1;color:var(--accent)}
+.shname .shxp small{font-size:11px;font-variant:small-caps;letter-spacing:.04em;color:var(--accent)}
+.shxpm{font-size:11px;color:var(--muted);white-space:nowrap}
+@media (min-width:900px){.shname .shxp b{font-size:28px}}
+.shstpw{display:flex;flex-direction:column;align-items:center;gap:1px;flex:none}
+.shstxp{font-size:11px;line-height:1;color:var(--accent);white-space:nowrap}.shstxp b{font-weight:700}
+@media (min-width:900px){.shstpw{flex-direction:row;gap:8px}.shstxp{font-size:14px}}
