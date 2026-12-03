@@ -614,6 +614,10 @@ const jrCanRead=j=>!!j&&(!!j.pub||jrCanEd(j));
 const jrEntEd=(j,e)=>jrCanEd(j)&&!!e&&(isGest()||(!!ME&&e.by===ME));
 const jrOf=c=>jrAll().filter(j=>jrParts(j).includes(c.id)&&jrCanRead(j));
 const jrHost=j=>{if(!j)return null;const L=[j.perso,...jrParts(j)].map(id=>S.chars[id]).filter(c=>c&&vis(c));return L[0]||null;};
+/* Lot « Notifications des Carnets » (03/12) : appui sur une notification → adresse #jr-<carnet>~<entrée>, ouverte une fois données et identité prêtes */
+function jrHashGo(){const o=window.__openJr;if(!o||!S.ready||!S.jourReady||!S.playersReady||!S.id||S.id.state!=='ok')return;window.__openJr=null;
+  const j=S.jour&&S.jour[o.id];if(!j||!jrCanRead(j)||!jrHost(j))return;if(typeof navGo==='function')navGo({t:'jour',id:o.id,i:o.i||null});window.scrollTo(0,0);
+  if(o.i)setTimeout(()=>{const el=document.getElementById('jre-'+o.i);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'});},120);}
 const jrByNom=(a,b)=>(a.nom||'').localeCompare(b.nom||'','fr',{sensitivity:'base'});
 function jrTypes(){const m={};for(const j of jrAll())if(j.genre==='journal'){const t=(j.type||'').trim();if(t)m[t]=(m[t]||0)+1;}
   return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0],'fr',{sensitivity:'base'}));}
@@ -719,6 +723,7 @@ function jrSheet(g){const c=S.chars[g.cid];if(!c)return null;
       <div class="field"><span class="flab">Date du jeu <span class="muted">— facultative ; le jour peut rester vide</span></span><div class="jrdt"><input type="number" min="1" max="31" inputmode="numeric" data-fin="dj_j" value="${esc(g.dj_j)}" aria-label="Jour" placeholder="jour"><select data-fin="dj_m" aria-label="Mois"><option value="">— mois —</option>${JR_MOIS.map((m,i)=>`<option value="${i+1}"${String(g.dj_m)===String(i+1)?' selected':''}>${m}</option>`).join('')}</select><input type="number" min="1" inputmode="numeric" data-fin="dj_a" value="${esc(g.dj_a)}" aria-label="Année" placeholder="année"></div><div class="muted small" id="jrDjP">${esc(jrDjTxt(jrDjOf(g)))}</div></div>
       <div class="field"><label for="jrAu">Auteur <span class="muted">— facultatif (ex. une lettre reçue)</span></label><input id="jrAu" type="text" data-fin="auteur" value="${esc(g.auteur)}" autocomplete="off"></div>
       ${ed('Texte')}
+      ${e?'':`<label class="jrck"><input type="checkbox" data-fin="notif"${g.notif!==false?' checked':''}> Notifier</label>`}
       ${err}
       <div class="actions">${e?(g.confirm?`<button class="btn" style="color:var(--bad);margin-right:auto" data-act="jrEntDelOk">Confirmer la suppression</button>`:`<button class="btn ghost" style="margin-right:auto" data-act="jrEntDel">Supprimer</button>`):''}<button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="jrEntSave"${(g.nom||'').trim()?'':' disabled'}>Enregistrer</button></div>`);}
   if(g.kind==='jrJg'){const j=S.jour[g.j];if(!jrCanEd(j))return null;
@@ -772,16 +777,17 @@ function jrAct(a,d){
   if(a==='jrDelOk'){const j=S.jour[d.j];if(!jrCanEd(j))return true;S.jrDelAsk=null;const m={...S.jour};delete m[j.id];S.jour=m;persistDel('journaux/'+j.id);
     S.dlg=null;S.jrOpen=null;render();setTimeout(()=>toast(j.genre==='quete'?'Quête supprimée':'Journal supprimé'),0);return true;}
   if(a==='jrEnt'){const j=S.jour[d.j];if(!c||!jrCanEd(j))return true;const e=d.e&&(j.ent||[]).find(x=>x.id===d.e);if(d.e&&!jrEntEd(j,e))return true;
-    fiOpenDlg({kind:'jrEnt',cid:c.id,j:j.id,e:e?e.id:'',nom:e?e.nom||'':'',dj_j:e&&e.dj&&e.dj.j?String(e.dj.j):'',dj_m:e&&e.dj?String(e.dj.m||''):'',dj_a:e&&e.dj?String(e.dj.a||''):'',auteur:e?e.auteur||'':'',txt:e?e.txt||'':''});render();return true;}
+    fiOpenDlg({kind:'jrEnt',cid:c.id,j:j.id,e:e?e.id:'',nom:e?e.nom||'':'',dj_j:e&&e.dj&&e.dj.j?String(e.dj.j):'',dj_m:e&&e.dj?String(e.dj.m||''):'',dj_a:e&&e.dj?String(e.dj.a||''):'',auteur:e?e.auteur||'':'',txt:e?e.txt||'':'',notif:!e});render();return true;}
   if(a==='jrEntSave'){if(!g||g.kind!=='jrEnt')return true;const j=S.jour[g.j];if(!jrCanEd(j))return true;const nom=(g.nom||'').trim();if(!nom)return true;
     const any=[g.dj_j,g.dj_m,g.dj_a].some(v=>String(v||'').trim()),dj=jrDjOf(g);
     if(any&&!dj){g.err='Date du jeu : indique au moins le mois et l\'année (le jour est facultatif).';redraw();return true;}
     if(dj&&dj.j){const max=new Date(Date.UTC(dj.a,dj.m,0)).getUTCDate();if(dj.j>max){g.err='Ce jour n\'existe pas dans ce mois.';redraw();return true;}}
     const ed=document.getElementById('fiEd'),txt=ed?fiSer(ed):(g.txt||''),au=(g.auteur||'').trim();
     if(g.e){const e=(j.ent||[]).find(x=>x.id===g.e);if(!jrEntEd(j,e))return true;}
-    S.dlg=null;FI_AT=null;
+    S.dlg=null;FI_AT=null;const eid=g.e?'':fiRid('e-');
     jrUpd(j.id,x=>{x.ent=x.ent||[];if(g.e){const e=x.ent.find(y=>y.id===g.e);if(!e)return false;e.nom=nom;e.txt=txt;e.auteur=au;if(dj)e.dj=dj;else delete e.dj;}
-      else{const e={id:fiRid('e-'),nom,txt,auteur:au,by:ME||'',pc:g.cid,cree:now};if(dj)e.dj=dj;x.ent.push(e);}});
+      else{const e={id:eid,nom,txt,auteur:au,by:ME||'',pc:g.cid,cree:now};if(dj)e.dj=dj;x.ent.push(e);}});
+    if(eid&&g.notif!==false&&ME&&!S.visit)setTimeout(()=>notify({kind:'jrEnt',jId:j.id,eId:eid,from:ME}),2500); /* lot « Notifications des Carnets » (03/12) */
     setTimeout(()=>toast('Enregistré'),0);return true;}
   if(a==='jrEntDel'){if(g&&g.kind==='jrEnt'){g.confirm=true;redraw();}return true;}
   if(a==='jrEntDelOk'){if(!g||g.kind!=='jrEnt')return true;const j=S.jour[g.j],e=j&&(j.ent||[]).find(x=>x.id===g.e);if(!jrEntEd(j,e))return true;

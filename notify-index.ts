@@ -1,4 +1,5 @@
 // La Belle Appli — envoi des notifications (Supabase Edge Function « notify »)
+// v13 (03/12/2026) : type « jrEnt » (nouvelle entrée de journal ou de quête)
 // Secrets à définir dans Supabase : VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
 import webpush from "npm:web-push@3.6.7";
 
@@ -33,6 +34,26 @@ function demainParis() {
   const f = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
   return f.format(new Date(Date.now() + 24 * 3600 * 1000));
 }
+// Lot « Notifications des Carnets » (03/12/2026) : destinataires d'une nouvelle entrée de journal ou de quête.
+// Journal ou quête personnelle : joueur du PJ porteur + MJ (jamais les aidants) ; quête de groupe : joueurs des participants + MJ ; jamais l'auteur.
+// [jrNotifTo:début] (repris, sans ses types, par tests/notif-carnets.test.js)
+function jrNotifTo(rows: any[], jId: string, eId: string, from: any): any {
+  const j = (rows.find((r) => r.coll === "journaux" && r.id === jId) || {}).data;
+  if (!j || (j.genre !== "journal" && j.genre !== "quete")) return null;
+  const parts = Array.isArray(j.parts) && j.parts.length ? j.parts : [j.perso];
+  const pcs = (j.genre === "quete" && j.type === "groupe" ? parts : [j.perso || parts[0]]).filter(Boolean);
+  const e = (Array.isArray(j.ent) ? j.ent : []).find((x) => x && x.id === eId);
+  const by = (e && e.by) || from || null;
+  const players = rows.filter((r) => r.coll === "players");
+  const au = players.find((r) => r.id === by);
+  const qui = !au ? "Quelqu'un" : au.data?.role === "MJ" ? "Le Docte" : (au.data?.nom || "Quelqu'un");
+  const to = players.filter((r) => r.id !== by && !r.data?.parti &&
+    (r.data?.role === "MJ" || (Array.isArray(r.data?.persos) && r.data.persos.some((c) => pcs.includes(c))))).map((r) => r.id);
+  const q = j.genre === "quete";
+  return { to, title: "Nouvelle entrée", body: `${qui} a ajouté une entrée ${q ? "à la quête" : "au journal"} ${j.nom || ""}`.trim(),
+    tag: "jr-" + (eId || jId), hash: "#jr-" + encodeURIComponent(jId) + (eId ? "~" + encodeURIComponent(eId) : "") };
+}
+// [jrNotifTo:fin]
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
@@ -115,6 +136,12 @@ Deno.serve(async (req) => {
         tag: "sp-" + pr.id, url,
       };
     }
+  } else if (p.kind === "jrEnt") {
+    const R = jrNotifTo(rows, String(p.jId || ""), String(p.eId || ""), p.from || null);
+    if (!R) return json({ error: "carnet introuvable" }, 404);
+    const set = new Set(R.to);
+    only = (r) => set.has(r.id);
+    msg = { title: R.title, body: R.body, tag: R.tag, url: APP_URL + R.hash };
   } else return json({ error: "type inconnu" }, 400);
 
   webpush.setVapidDetails(APP_URL, Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);

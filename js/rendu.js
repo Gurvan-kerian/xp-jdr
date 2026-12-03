@@ -357,6 +357,7 @@ function appWide(app){let on=false;
   app.classList.toggle('w2',on);}
 function render(){
   if(S.gate)return;
+  if(window.__openJr&&typeof jrHashGo==='function')jrHashGo(); /* lot « Notifications des Carnets » */
   if(typeof CA_BUSY!=='undefined'&&CA_BUSY&&Date.now()-CA_G.t0<4000){CA_PEND=true;return;} /* lot Cartes : pas de redessin pendant un geste sur la carte */
   if(S.caFull&&!(S.view==='univers'&&S.fi&&S.fiches[S.fi]&&S.fiches[S.fi].genre==='carte')){S.caFull=false;document.body.classList.remove('cafull');} /* écran du code : rien ne doit le remplacer */
   /* Passe UX (B1) : page d'un PNJ (hors féal) → « Univers » allumé ; PJ et féal → « Personnages » */
