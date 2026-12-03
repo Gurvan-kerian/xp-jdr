@@ -1,5 +1,5 @@
 // La Belle Appli — envoi des notifications (Supabase Edge Function « notify »)
-// v13 (03/12/2026) : type « jrEnt » (nouvelle entrée de journal ou de quête)
+// v13 (03/12/2026) : type « jrEnt » (nouvelle entrée de journal ou de quête) ; v14 : type « refus » (date écartée par le MJ)
 // Secrets à définir dans Supabase : VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
 import webpush from "npm:web-push@3.6.7";
 
@@ -90,6 +90,18 @@ Deno.serve(async (req) => {
       title: "Date validée",
       body: `Partie le ${jour(d.date, d.sl)}${d.type ? " (" + d.type + ")" : ""}.`,
       tag: "valid-" + d.id, url: APP_URL + "#dates",
+    };
+  } else if (p.kind === "refus") {
+    // Correctif (03/12/2026) : un compte MJ répond « non » à une date proposée → la date est écartée, toute la table est prévenue
+    const d = dates.find((x) => x.id === p.dateId);
+    if (!d) return json({ error: "date introuvable" }, 404);
+    exclude = p.from || null;
+    const au = players.find((r) => r.id === p.from);
+    const qui = au?.data?.role === "MJ" ? "Le Docte" : nom(p.from);
+    msg = {
+      title: "Date écartée",
+      body: `${qui} n'est pas disponible le ${jour(d.date, d.sl)} : la date proposée est écartée.`,
+      tag: "prop-" + d.id, url: APP_URL + "#dates",
     };
   } else if (p.kind === "reminder") {
     const dm = demainParis();
