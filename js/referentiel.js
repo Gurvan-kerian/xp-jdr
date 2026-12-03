@@ -149,7 +149,8 @@ function rfPwEye(g,i,lab){const cr=g.id&&S.creatures.find(c=>c.id===g.id);if(!cr
   return eyeBtn('eye',`data-id="${esc(cr.id)}" data-k="pw" data-i="${i}"`,(e.pw||[])[i],'Pouvoir '+lab+' : '+pwFull(x,i));}
 function rfEyes(h,cr){const x=raceRec(cr),e=eyeOf(cr,x),[n,t]=eyeCount(e),full=eyeFull(e);
   const HD={car:'Caractéristiques',cap:'Capacités naturelles',av:'Avantages féeriques',dv:'Désavantages féeriques',pred:'Compétences utiles de prédilection (max 7)',fut:'Compétences futiles de prédilection',at:'Atouts féeriques',typ:'Spécialités typiques',sp:'Spécialités de prédilection'};
-  for(const [k,l] of EYE_BLOCKS){const o=`<h3 class="rs">${HD[k]}</h3>`;h=h.replace(o,`<h3 class="rs rse"><span>${HD[k]}</span>${eyeBtn('eye',`data-id="${esc(cr.id)}" data-k="${k}"`,e[k],l)}</h3>`);}
+  for(const [k,l] of EYE_BLOCKS){const o=`<h3 class="rs">${HD[k]}</h3>`,kk=k==='av'||k==='dv'?'avdv':k; /* lot Races en tuiles : avantages et désavantages sous un même œil */
+    h=h.replace(o,`<h3 class="rs rse"><span>${HD[k]}</span>${eyeBtn('eye',`data-id="${esc(cr.id)}" data-k="${kk}"`,eyeIsOpen(e,kk,0),kk==='avdv'?EYE_LABELS.avdv:l)}</h3>`);}
   const o=rfTitle(S.rf);
   const fullS=raceAllOpen(cr);const sw=`<button class="cpl${fullS?' on':''}" data-act="raceFull" data-id="${esc(cr.id)}" role="switch" aria-checked="${fullS}"${fullS?' aria-disabled="true" title="Pour la défaire, referme un œil"':' title="Ouvre d\'un coup tous les yeux de la fiche"'}><span class="tg${fullS?' on':''}"></span><small>Fiche complète</small></button>`;
   h=h.replace(o,`<div class="hd2"><div style="min-width:0">${o}`);
@@ -186,8 +187,8 @@ function refRead(){const g=S.rf,cr=g.id&&S.creatures.find(c=>c.id===g.id);if(!cr
   <div class="card rhead"><div class="rhd2"><div style="flex:1;min-width:0"><h2 class="rn2">${esc(raceNm(x))}<small>${esc(raceNmOther(x))}</small></h2><div class="muted small">${F[cr.fam]||''}${cr.done?' · <span class="rdot">✓ fiche complète</span>':''}${mine?' · ta race':''}${pjs.length?' · '+pjs.map(c=>lk({t:'perso',id:c.id},c.court)).join(', '):''}</div></div>${kankaBtn(x.kanka,x.sing,'Fiche Kanka : '+x.sing)}</div>
 `;
   if(G)h+=`<div class="hd2" style="margin-top:8px"><div class="vis ${e.fiche?'v':'c'}" style="display:flex;align-items:center;gap:6px">${eyeBtn('eye',`data-id="${esc(cr.id)}" data-k="fiche"`,e.fiche,'Fiche '+x.sing)} ${e.fiche?'Fiche visible par la table':'Fiche cachée aux joueurs'}</div><button class="cpl${raceAllOpen(cr)?' on':''}" data-act="raceFull" data-id="${esc(cr.id)}" role="switch" aria-checked="${raceAllOpen(cr)}"${raceAllOpen(cr)?' aria-disabled="true"':''}><span class="tg${raceAllOpen(cr)?' on':''}"></span><small>Fiche complète</small></button></div>
-    <div class="rgau"><span>Visibilité</span><span class="gau"><i style="width:${Math.round(100*n/t)}%"></i></span><b>${n} / ${t}</b></div>`;
-  h+=`</div>${raceTabs()}`;
+`;
+  h+=`<div class="rhmk">${rmkHtml(cr,x)}</div></div>${raceTabs()}`; /* lot Races en tuiles : marqueurs de découverte, visibles de tous */
   /* onglets */
   if(tab==='por'){
     if(illOf('race',cr.id))h+=`<div class="fibigw rimg40">${bigImg(illId('race',cr.id),illOf('race',cr.id),raceNm(x))}</div>`;
@@ -210,8 +211,8 @@ function refRead(){const g=S.rf,cr=g.id&&S.creatures.find(c=>c.id===g.id);if(!cr
   else if(tab==='nat'){ /* caractéristiques en tête (choix de l'utilisateur, 29/11), puis avantages, désavantages, atouts, compétences de prédilection */
     const nb=k=>String(((x[k]||[]).filter(a=>a&&a[0])).length);
     const C=x.car;h+=rBlk('car','Caractéristiques','min – max',vis('car')?(C?`<div class="rcg">${CARCOL.map(k=>{const v=C[k]||['',''];return `<div><span>${k}</span><b>${esc(v[0])} – ${esc(v[1])}</b></div>`;}).join('')}</div>`:none):seal,{edit:'car',eye:eyeK('car','Caractéristiques')});
-    h+=rBlk('av','Avantages',nb('av'),vis('av')?items(x.av,'av','p'):seal,{edit:'av',eye:eyeK('av','Avantages féeriques')});
-    h+=rBlk('dv','Désavantages',nb('dv'),vis('dv')?items(x.dv,'dv','n'):seal,{edit:'dv',eye:eyeK('dv','Désavantages féeriques')});
+    /* lot Races en tuiles (03/12) : avantages et désavantages dans un même bloc, un seul œil */
+    h+=rBlk('avdv','Avantages et désavantages',nb('av')+' · '+nb('dv'),vis('av')&&vis('dv')?`<div class="rgrp">Avantages</div>${items(x.av,'av','p')}<div class="rgrp">Désavantages</div>${items(x.dv,'dv','n')}`:seal,{edit:'avdv',eye:eyeK('avdv','Avantages et désavantages')});
     const at=(x.at||[]).filter(a=>a&&a[0]),ty=(x.typ||[]).filter(t2=>t2&&t2[0]);
     let ab=vis('at')?at.map(a=>`<div class="rit"><div><b>${esc(a[0])}</b>${a[1]?`<div class="d">${esc(a[1])}</div>`:''}${fxs('at',a[0])}</div></div>`).join(''):seal;
     if(ty.length&&(vis('typ')))ab+=`<div class="rit"><div><b>${TYP}</b><div class="d">${ty.map(t2=>esc(t2[0])+(t2[1]?' (dans '+esc(t2[1])+')':'')).join(' et ')}</div></div></div>`;
@@ -253,16 +254,18 @@ function rInfEdit(r){return (r.infos||[]).map((i,k)=>`<div class="rinf"><div cla
 /* Confirmation d'un œil de fiche de race */
 function eyeRaceSheet(g){const cr=S.creatures.find(c=>c.id===g.id);if(!cr)return null;const x=raceRec(cr),e=eyeOf(cr,x),e2=clone(e);
   if(g.k==='all')Object.assign(e2,eyeAll(true));else eyeApply(e2,g.k,g.i,g.open);
-  const wasFull=eyeFull(e),isFull=eyeFull(e2),[n2,t]=eyeCount(e2),np=allPJ().length;
+  const wasFull=!!cr.done,isFull=raceFullAfter(cr,x,e2,g.k,g.open),np=allPJ().length; /* lot Races en tuiles : complète = tous les marqueurs pleins ; le bouton prévaut */
+  const mk=raceMkRaw(x,e2),miss=[...RMK.filter((r,j)=>!mk.g[j]).map(r=>r[1]),...mk.pw.map((v,i)=>v?null:rmkPwLab(i)).filter(Boolean)],empty=raceMkEmpty(x);
   const nClosed=eyeCount(e)[1]-eyeCount(e)[0]+(g.k==='all'?raceClosedExtra(cr):0);
-  if(g.k==='all')return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Confirmation"><div class="in"><div><h2>Marquer « ${esc(x.sing)} » comme complète ?</h2><div class="muted">${nClosed===1?'Le dernier élément encore fermé devient visible':`Les ${nClosed} éléments encore fermés deviennent visibles`} par toute la table${e.fiche?'':', y compris la fiche dans la liste'}.</div></div>${wasFull?'<div class="muted small">La fiche est déjà complète : pas de nouvelle XP.</div>':`<div class="xpbox">★ +${+PRM.creXP||1} XP de groupe pour ${np} PJ actif${np>1?'s':''} (journal : « ${esc(cr.nom)} complété », Race de l'univers).</div><div class="field"><label for="sxs">Session de rattachement</label><select id="sxs" data-sxs="1">${sessOptions(g.sess)}</select></div>`}<div class="actions"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="eyeOk">Confirmer</button></div></div></div>`;
+  const warn=empty.length?`<div class="xpbox neg">⚠ Encore vide${empty.length>1?'s':''} : ${esc(empty.join(', '))}. La fiche sera quand même complète ; un signalement restera dans « À traiter » jusqu'à ce que ce soit renseigné (« ? » pour un pouvoir inconnu, « Aucun » sinon).</div>`:'';
+  if(g.k==='all')return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Confirmation"><div class="in"><div><h2>Marquer « ${esc(x.sing)} » comme complète ?</h2><div class="muted">${nClosed===1?'Le dernier élément encore fermé devient visible':`Les ${nClosed} éléments encore fermés deviennent visibles`} par toute la table${e.fiche?'':', y compris la fiche dans la liste'}.</div></div>${warn}${wasFull?'<div class="muted small">La fiche est déjà complète : pas de nouvelle XP.</div>':`<div class="xpbox">★ +${+PRM.creXP||1} XP de groupe pour ${np} PJ actif${np>1?'s':''} (journal : « ${esc(cr.nom)} complété », Race de l'univers).</div><div class="field"><label for="sxs">Session de rattachement</label><select id="sxs" data-sxs="1">${sessOptions(g.sess)}</select></div>`}<div class="actions"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="eyeOk">Confirmer</button></div></div></div>`;
   const lab=g.k==='fiche'?'Fiche '+x.sing:g.k==='pw'?'Pouvoirs › '+(pwSlots(x)[g.i]==='?'?'Inconnu ('+PW_LAB[g.i].toLowerCase()+')':pwFull(x,g.i)):(EYE_LABELS[g.k]||(EYE_BLOCKS.find(b=>b[0]===g.k)||[,g.k])[1]);
   const txt=g.open?(g.k==='fiche'?`La fiche ${esc(x.sing)} apparaîtra dans Univers › Races pour toute la table, avec les éléments déjà dévoilés.`:`Cet élément de la fiche <b>${esc(x.sing)}</b> deviendra visible par toute la table${e.fiche?'':', dès que la fiche elle-même sera dévoilée'}.`)
     :(g.k==='fiche'?`La fiche ${esc(x.sing)} ne sera plus visible que par la gestion et par les joueurs de cette race.`:`Cet élément ne sera plus visible que par les personnes ayant les droits de gestion${g.k==='pw'&&g.i<6?' (et par les joueurs de cette race)':''}.`);
   let xp;
   if(isFull&&!wasFull)xp=`<div class="xpbox">★ La fiche ${esc(x.sing)} devient complète : +1 XP de groupe pour ${np} PJ actif${np>1?'s':''} (journal : « ${esc(cr.nom)} complété », Race de l'univers).</div><div class="field"><label for="sxs">Session de rattachement</label><select id="sxs" data-sxs="1">${sessOptions(g.sess)}</select></div>`;
   else if(wasFull&&!isFull)xp=`<div class="xpbox neg">⚠ La fiche ${esc(x.sing)} n'est plus complète : −1 XP de groupe pour les PJ actifs${cr.date?' (ligne retirée du journal)':' (reprise du tableur : pas de ligne au journal, seul le compteur change)'}.</div>`;
-  else xp=`<div class="muted small">Pas d'effet sur l'XP${isFull?'':` : ${t-n2} élément${t-n2>1?'s':''} encore fermé${t-n2>1?'s':''} avant la fiche complète`}.</div>`;
+  else xp=`<div class="muted small">Pas d'effet sur l'XP${isFull?'':` : encore à découvrir avant la fiche complète (œil fermé ou bloc vide) : ${esc(miss.join(', '))}`}.</div>`;
   return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Confirmation"><div class="in"><div><h2>${g.open?'Dévoiler':'Masquer'} « ${esc(lab)} » ?</h2><div class="muted">${txt}</div></div>${xp}<div class="actions"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="eyeOk">Confirmer</button></div></div></div>`;}
 
 /* Effets (moteur de bonus) sous chaque capacité, avantage, désavantage et atout */
@@ -283,16 +286,23 @@ function fxLine(g,k,name){if(!(name||'').trim())return '';const key=fxKey(k,name
   return `<div style="grid-column:1/-1">${h}</div>`;}
 
 /* ---------- Univers › Races : liste par famille, œil de fiche (gestion), compteur d'XP ---------- */
+/* Lot « Races en tuiles » (03/12/2026) : marqueurs de découverte (engine.js raceMk) ; ligne 1 = Portrait + Nature, ligne 2 = Capacités + pouvoirs */
+const RMK_PW=['rd bl','rd bl','rd bl','rd bl','rd pu','rd pu','rd la','st la'];
+function rmkHtml(cr,x){const m=raceMk(cr,x),st=(on,lab)=>(on?'découvert':'à découvrir')+' : '+lab;
+  const one=(cls,on,lab)=>cls==='st la'?`<i class="rmst${on?' on':''}" title="${esc(st(on,lab))}">${on?'★':'☆'}</i>`:`<i class="rmi ${cls}${on?' on':''}" title="${esc(st(on,lab))}"></i>`;
+  const l1=[0,1,2,3,4].map(j=>one('sq bl',m.g[j],RMK[j][1])).join(''),n1=m.g.slice(0,5).filter(Boolean).length;
+  const l2=one('sq bl',m.g[5],RMK[5][1])+'<span class="rmsp"></span>'+m.pw.map((on,i)=>one(RMK_PW[i],on,rmkPwLab(i))).join(''),n2=(m.g[5]?1:0)+m.pw.filter(Boolean).length;
+  return `<span class="rmk" role="img" aria-label="Portrait et nature : ${n1} sur 5 découverts">${l1}</span><span class="rmk" role="img" aria-label="Capacités et pouvoirs : ${n2} sur 9 découverts">${l2}</span>`;}
+const RMK_LEG=()=>`<span class="rmleg"><i class="rmi sq bl on"></i> portrait, nature, capacités · <i class="rmi rd bl on"></i> pouvoir masqué · <i class="rmi rd pu on"></i> démasqué · <i class="rmi rd la on"></i> profond · <i class="rmst on">★</i> légendaire</span><br>Plein = découvert par la table (œil ouvert et bloc renseigné ; « Inconnu » compte), vide = à découvrir. Tout plein : la fiche est complète (+${+PRM.creXP||1} XP de groupe).`;
 function viewRaces(){if(!S.creaturesReady||!S.racesReady||!S.pouvoirsReady)return `<div class="card empty">Chargement des races…</div>`;
   if(S.rf){if(S.rf.hum)return viewRef();return viewRef();}
-  const G=isGest(),q=nrm(S.rfq||''),rows=refRows().filter(r=>!q||nrm(raceNm(r.x)).includes(q)||nrm(r.x.sing).includes(q)||nrm(r.x.fem||'').includes(q)),n=S.creatures.filter(c=>c.done).length,xp=+PRM.creXP||1;
-  let h0=`<div class="lbar"><input type="search" data-rfq="1" placeholder="Rechercher une race" aria-label="Rechercher une race" value="${esc(S.rfq||'')}" autocomplete="off"></div>`; /* passe UX (Z4-13) */
-  let h=h0+`<div class="card secsum"><div style="display:flex;align-items:baseline;gap:10px"><span class="big num">${n*xp}</span><span>XP de groupe<br>issue des races</span></div><div class="muted small" style="text-align:right">${n} complète${n>1?'s':''} sur ${S.creatures.length}<br>${xp} XP par fiche complète</div></div>`;
-  if(G)h+=typeof fiQ==='function'?fiQ('races',"L'œil de la liste rend la fiche visible par toute la table ; elle s'ouvre alors avec les seuls éléments dévoilés."):''; /* passe UX (Z4-6) : aide derrière « ? » */
+  const G=isGest(),q=nrm(S.rfq||''),rows=refRows().filter(r=>!q||nrm(raceNm(r.x)).includes(q)||nrm(r.x.sing).includes(q)||nrm(r.x.fem||'').includes(q)),n=S.creatures.filter(c=>c.done).length,xp=+PRM.creXP||1,hp=(S.xpHelp||{}).races;
+  let h=`<div class="lbar"><input type="search" data-rfq="1" placeholder="Rechercher une race" aria-label="Rechercher une race" value="${esc(S.rfq||'')}" autocomplete="off"></div>`; /* passe UX (Z4-13) */
+  h+=`<div class="card secsum rtsum"><div style="display:flex;align-items:baseline;gap:10px"><span class="big num">${n*xp}</span><span>XP de groupe<br>issue des races</span></div><div class="muted small" style="text-align:right">${n} complète${n>1?'s':''} sur ${S.creatures.length}<br>${xp} XP par fiche complète</div><button type="button" class="qbtn" data-act="xpHelp" data-k="races" aria-label="Légende" aria-expanded="${!!hp}">?</button></div>`;
+  if(hp)h+=`<div class="qtip2 rtleg">${RMK_LEG()}${G?"<br>L'œil d'une tuile rend la fiche visible par toute la table ; elle s'ouvre alors avec les seuls éléments dévoilés.":''}</div>`;
   for(const [f,lab] of CFAM){const L=rows.filter(r=>r.cr.fam===f);if(!L.length)continue;
-    h+=`<h2>${lab}</h2><div class="card" style="padding:2px 12px">`+L.map(r=>{const e=eyeOf(r.cr,r.x),[o,t]=eyeCount(e),full=eyeFull(e);
-      const pill=full?'<span class="rst ok">★ Complète</span>':G?(e.fiche?`<span class="rst mid">${o} / ${t}</span>`:'<span class="rst no">Cachée</span>'):'<span></span>';
-      return `<div class="lr lri">${illSlot('race',r.cr.id,r.x.sing,36)}<button class="nm" data-act="rfOpen" data-id="${esc(r.cr.id)}"><b>${esc(raceNm(r.x))}${esc(raceNmOther(r.x))}</b>${sigPicto('race',r.cr.id)}${r.pj.length?` <span class="rpj">· ${r.pj.map(c=>esc(c.court)).join(', ')}</span>`:''}</button>${pill}${G?eyeBtn('eye',`data-id="${esc(r.cr.id)}" data-k="fiche"`,e.fiche,'Fiche '+r.x.sing):'<span></span>'}</div>`;}).join('')+`</div>`;}
+    h+=`<h2>${lab}</h2><div class="rtgrid">`+L.map(r=>{const e=eyeOf(r.cr,r.x),im=illOf('race',r.cr.id),nm=raceNm(r.x);
+      return `<div class="card rtile${G&&!e.fiche?' rthid':''}"><button type="button" class="rtgo" data-act="rfOpen" data-id="${esc(r.cr.id)}" aria-label="${esc(nm)}${r.cr.done?', fiche complète':''}"><span class="rtim">${im?`<img src="${im}" alt="">`:`<span>${esc(nm.charAt(0))}</span>`}</span><span class="rtb"><span class="rtn">${esc(nm)}<small>${esc(raceNmOther(r.x))}</small>${sigPicto('race',r.cr.id)}</span>${r.pj.length?`<span class="rpj">${r.pj.map(c=>esc(c.court)).join(', ')}</span>`:''}${rmkHtml(r.cr,r.x)}${r.cr.done?`<span class="rtok">★ Complète · +${xp} XP</span>`:''}${G&&!e.fiche?'<span class="rtcache">Cachée</span>':''}</span></button>${G?`<span class="rteye">${eyeBtn('eye',`data-id="${esc(r.cr.id)}" data-k="fiche"`,e.fiche,'Fiche '+r.x.sing)}</span>`:''}</div>`;}).join('')+`</div>`;}
   if(!rows.length)h+=`<div class="card empty" style="margin-top:12px">Aucune race découverte pour l'instant.</div>`;
   const pn=Object.values(S.chars).filter(isHum);
   h+=`<h2>Hors féerie</h2><div class="card" style="padding:2px 12px"><div class="lr"><button class="nm" data-act="rfHum"><b>${HUMAIN}</b>${pn.length?` <span class="rpj">· ${pn.map(c=>esc(c.court)).join(', ')}</span>`:''}</button><span class="muted small">règles</span><span></span></div></div>`;
@@ -316,7 +326,7 @@ function riInput(t,ev){const D=t.dataset;if(D.rfpor!==undefined&&S.rfPor){S.rfPo
   if(D.rfi!==undefined&&S.rf){if(ev==='change'&&canEdit())raceInfoSave(S.rf.id,r=>{const i=(r.infos||[])[+D.rfi];if(i)i[D.f]=t.value.trim();});return true;}return false;}
 const riEyeSheet=g=>{const i=((S.races[g.id]||{}).infos||[])[g.i]||{};return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Confirmation"><div class="in"><div><h2>${g.open?'Rendre visible':'Masquer'} « ${esc(i.lab||'Information')} » ?</h2></div><div class="muted small">${g.open?'Toute la table pourra lire cette information.':'Seules les personnes ayant les droits de gestion la verront.'}</div><div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="riEyeOk">Confirmer</button></div></div></div>`;};
 /* Mode édition : « Modifier » d'un bloc n'ouvre que ce bloc de l'éditeur (mêmes champs, même enregistrement) */
-const RF_BLK={id:['Identité'],car:['Caractéristiques'],comp:['Compétences utiles','Compétences futiles','Spécialités de prédilection'],atyp:['Atouts féeriques','Spécialités typiques'],cap:['Capacités naturelles'],av:['Avantages féeriques'],dv:['Désavantages féeriques'],pw:['Pouvoirs']};
+const RF_BLK={id:['Identité'],car:['Caractéristiques'],comp:['Compétences utiles','Compétences futiles','Spécialités de prédilection'],atyp:['Atouts féeriques','Spécialités typiques'],cap:['Capacités naturelles'],av:['Avantages féeriques'],dv:['Désavantages féeriques'],avdv:['Avantages féeriques','Désavantages féeriques'],pw:['Pouvoirs']};
 function rfBlkOnly(h,b){const keep=RF_BLK[b];if(!keep)return h;const end=h.indexOf('<div class="actions" style="margin-top:14px">');const unk=h.lastIndexOf('<div class="rfunk',end);const stop=unk>0&&unk<end?unk:end;if(end<0)return h;
   const first=h.indexOf('<h3 class="rs');if(first<0||first>stop)return h;
   const parts=h.slice(first,stop).split(/(?=<h3 class="rs)/),title=p=>p.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();

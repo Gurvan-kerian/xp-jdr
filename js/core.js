@@ -161,7 +161,7 @@ const refUser=()=>isUser()&&!S.visit;
 function raceCx(id){const cr=S.creatures&&S.creatures.find(c=>c.id===id);return cr?{cr,x:raceRec(cr)}:null;}
 function canRaceEd(id){if(canEdit())return true;if(!refUser())return false;if(!id)return true;const R=raceCx(id);return !!R&&raceVisible(R.cr,R.x);}
 function canRaceFull(id){if(canEdit())return true;if(!refUser())return false;if(!id)return true;const R=raceCx(id);return !!R&&raceVisible(R.cr,R.x)&&eyeFull(eyeOf(R.cr,R.x));}
-const RF_BLK_EYE={car:['car'],cap:['cap'],av:['av'],dv:['dv'],comp:['pred','fut','sp'],atyp:['at','typ']};
+const RF_BLK_EYE={car:['car'],cap:['cap'],av:['av'],dv:['dv'],avdv:['av','dv'],comp:['pred','fut','sp'],atyp:['at','typ']};
 function rfBlkCan(id,b){if(canEdit())return true;if(!canRaceEd(id))return false;if(canRaceFull(id))return true;const R=raceCx(id);if(!R)return true; /* nouvelle race */
   const e=eyeOf(R.cr,R.x);if(b==='id')return true;if(b==='por')return porVisible(R.cr,R.x);if(b==='pw')return [0,1,2,3,4,5,6,7].every(i=>pwVisible(R.cr,R.x,i));
   const K=RF_BLK_EYE[b];return !!K&&K.every(k=>blockVisible(R.cr,R.x,k));}

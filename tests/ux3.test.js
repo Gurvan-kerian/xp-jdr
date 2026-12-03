@@ -174,7 +174,7 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
       let r=await go(page,"S.view='univers';S.uni='creatures';S.fi=null;S.rf=rfDraft('elfes');S.rfEd=false");
       ok(await E(page,()=>[...document.querySelectorAll('[data-act="rfTab"]')].map(b=>b.textContent).join('|'))==='Portrait|Nature|Pouvoirs et capacités','fiche de race : 3 onglets (Création retiré)');
       await E(page,()=>{[...document.querySelectorAll('[data-act="rfTab"]')].find(b=>/Nature/.test(b.textContent)).click();});await page.waitForTimeout(300);
-      ok(await E(page,()=>[...document.querySelectorAll('.rblk .rbt .t')].map(t=>t.textContent).join('|'))==='Caractéristiques|Avantages|Désavantages|Atouts féeriques|Compétences de prédilection','Nature : caractéristiques en tête, puis avantages, désavantages, atouts, prédilections');
+      ok(await E(page,()=>[...document.querySelectorAll('.rblk .rbt .t')].map(t=>t.textContent).join('|'))==='Caractéristiques|Avantages et désavantages|Atouts féeriques|Compétences de prédilection','Nature : caractéristiques en tête, puis avantages et désavantages (un bloc, lot Races en tuiles), atouts, prédilections');
       ok(await E(page,()=>{S.rfTab='cre';return rTab();})==='nat','ancien onglet Création → Nature');
       ok(await E(page,()=>{S.rfTab='pw';S._force=true;render();return document.querySelector('.rblk .rbt .t').textContent;})==='Capacités naturelles','Pouvoirs et capacités : capacités naturelles en tête');
       await E(page,()=>{S.rfTab='nat';S._force=true;render();});await page.waitForTimeout(200);

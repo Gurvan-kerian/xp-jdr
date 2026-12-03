@@ -16,7 +16,8 @@ function sigAuto(){if(!modelV1())return [];const out=[],add=(t,id,champ,statut,n
   for(const cr of S.creatures||[]){const r=S.races&&S.races[cr.id];if(!r||r.hum)continue;
     if(isLegacyRace(r)){add('race',cr.id,'Format','confirmer',"Fiche enregistrée par un appareil resté sur l'ancienne version : ouvre-la et enregistre-la pour la convertir.");continue;}
     pwSlots(r).forEach((id,i)=>{const p=id&&S.pouvoirs[id];if(p&&p.prec&&!((r.pwv||[])[i]))add('race',cr.id,'Pouvoir '+PW_LAB[i].toLowerCase()+' '+(i<4?i+1:i<6?i-3:'')+' › sous-type de '+p.nom,'completer','Sous-type obligatoire absent');});
-    for(const e of r.cap||[]){const k=capOf(e.id);if(k&&k.prec&&!e.v)add('race',cr.id,'Capacité '+k.nom+' › sous-type','completer','Sous-type obligatoire absent');}}
+    for(const e of r.cap||[]){const k=capOf(e.id);if(k&&k.prec&&!e.v)add('race',cr.id,'Capacité '+k.nom+' › sous-type','completer','Sous-type obligatoire absent');}
+    if(cr.done){const em=raceMkEmpty(raceRec(cr));if(em.length)add('race',cr.id,'Fiche complète › blocs vides','completer','Encore vide'+(em.length>1?'s':'')+' : '+em.join(', ')+' (« ? » pour un pouvoir inconnu, « Aucun » sinon).');}} /* lot Races en tuiles (03/12) */
   for(const c of Object.values(S.chars||{})){const n=specToAttach(c);if(n>0)add('perso',c.id,'Spécialités','completer',n+' spécialité'+(n>1?'s':'')+' non rattachée'+(n>1?'s':''));
     if(raceIncoh(c))add('perso',c.id,'Visibilité de la race','valider',(c.court||c.id)+' est visible de toute la table, mais la fiche '+c.race+' a encore des éléments fermés (hors pouvoirs) : les ouvrir, ou masquer le personnage.');}
   return out;}

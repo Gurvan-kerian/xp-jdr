@@ -101,7 +101,7 @@ function raceFromView(rec,prev,P,C){
 /* ---------- Enregistrement ---------- */
 function savePouvoirs(P){const n={};for(const id in P)n[id]=modelV1()?elFull(P[id]):P[id];S.pouvoirs=n;persist('meta/pouvoirs',{byId:n});}
 function saveCapacites(C){const n={};for(const id in C)n[id]=elFull(C[id]);S.capacites=n;persist('meta/capacites',{byId:n});}
-function saveRaces(R){S.races=R;persist('meta/races',{byId:R});}
+function saveRaces(R){S.races=R;persist('meta/races',{byId:R});setTimeout(()=>{if(typeof raceDoneSweep==='function')raceDoneSweep();},0);} /* lot Races en tuiles : bloc renseigné → complète */
 /* Enregistre une race saisie dans l'ancienne forme (éditeur de fiche de race) */
 function saveRaceView(id,rec){
   if(!modelV1()){saveRaces({...S.races,[id]:rec});return;}

@@ -1478,3 +1478,32 @@ nav.tabs{border-top:2px solid var(--brass)}
 
 /* Lot Parenté (02/12/2026) : section « Liens de parenté » des Listes de l'appli */
 .lsprt{padding:8px 0;border-bottom:1px solid var(--line)}.lsprt:last-of-type{border-bottom:0}.lsprt .lsr input[type=text]{flex:1;min-width:0}.lsprt .chk{margin:4px 0}.lsprt .lsr2{display:flex;justify-content:space-between;align-items:center;gap:8px}.lsprt .lsr2 .muted{white-space:nowrap}
+
+/* Lot « Races en tuiles » (03/12/2026) : liste des races en tuiles, marqueurs de découverte */
+.rmk,.rmleg,.rhmk{--mb:#1f3a52;--mp:#6b2d6b;--ml:#b0852f}
+:root[data-theme="dark"] .rmk,:root[data-theme="dark"] .rmleg,:root[data-theme="dark"] .rhmk{--mb:#9fc0dc;--mp:#d59ad5;--ml:#c9a24a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rmk,:root:not([data-theme="light"]) .rmleg,:root:not([data-theme="light"]) .rhmk{--mb:#9fc0dc;--mp:#d59ad5;--ml:#c9a24a}}
+.rmk{display:flex;align-items:center;gap:3px;margin:4px 0 0;line-height:1}
+.rmi{display:inline-block;box-sizing:border-box;width:10px;height:10px;border:1.5px solid var(--mb);vertical-align:-1px;flex:none}
+.rmi.sq{border-radius:1px}.rmi.rd{border-radius:50%}
+.rmi.pu{border-color:var(--mp)}.rmi.la{border-color:var(--ml)}
+.rmi.bl.on{background:var(--mb)}.rmi.pu.on{background:var(--mp)}.rmi.la.on{background:var(--ml)}
+.rmst{font-style:normal;font-size:14px;line-height:10px;color:var(--ml);flex:none}
+.rmsp{display:inline-block;width:5px}
+.rtsum{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}.rtsum>div:first-child{flex:1;min-width:0}.rtsum .qbtn{flex:none}
+.rtleg{margin:6px 0 4px;line-height:1.7}.rtleg .rmi,.rtleg .rmst{margin:0 2px}
+.rtgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+@media (max-width:600px){.rtgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rtile{position:relative;padding:0;overflow:hidden;display:flex}
+.rtile .rtgo{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;width:100%;min-width:0}
+.rtile .rtgo:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rtim{display:flex;align-items:center;justify-content:center;height:84px;background:var(--accent-soft);color:var(--accent);font-family:var(--font-display,'Cormorant Garamond',serif);font-size:32px;overflow:hidden}
+.rtim img{width:100%;height:100%;object-fit:cover;display:block}
+.rtb{display:flex;flex-direction:column;padding:8px 10px 10px;min-width:0}
+.rtn{font-weight:600;overflow-wrap:anywhere}.rtn small{font-weight:400;color:var(--muted)}
+.rtb .rpj{font-size:12px;color:var(--muted)}
+.rtok{font-size:12px;color:var(--good);margin-top:5px}
+.rtcache{font-size:12px;color:var(--muted);margin-top:5px}
+.rtile.rthid .rtim{opacity:.55}
+.rteye{position:absolute;top:4px;right:4px;background:var(--surface);border-radius:50%}
+.rhmk{margin-top:8px}

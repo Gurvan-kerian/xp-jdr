@@ -320,8 +320,8 @@ const EYE_BLOCKS=[['car','Caractéristiques'],['cap','Capacités naturelles'],['
 const PW_LAB=['Masqué','Masqué','Masqué','Masqué','Démasqué','Démasqué','Profond','Légendaire'];
 const eyeAll=v=>{const e={fiche:v,por:v,pw:[v,v,v,v,v,v,v,v]};for(const [k] of EYE_BLOCKS)e[k]=v;return e;};
 /* Fiche de race en onglets : un œil peut couvrir plusieurs blocs enregistrés ; 'por' = Portrait (hors XP, absent de EYE_BLOCKS) */
-const EYE_GROUPS={comp:['pred','fut','sp'],atyp:['at','typ']};
-const EYE_LABELS={comp:'Compétences de prédilection',atyp:'Atouts féeriques',por:'Portrait'};
+const EYE_GROUPS={comp:['pred','fut','sp'],atyp:['at','typ'],avdv:['av','dv']}; /* lot Races en tuiles (03/12) : avantages et désavantages sous un même œil */
+const EYE_LABELS={comp:'Compétences de prédilection',atyp:'Atouts féeriques',avdv:'Avantages et désavantages',por:'Portrait'};
 const eyeIsOpen=(e,k,i)=>k==='pw'?!!(e.pw||[])[i]:EYE_GROUPS[k]?EYE_GROUPS[k].every(b=>e[b]):!!e[k];
 function eyeApply(e,k,i,open){if(k==='all')Object.assign(e,eyeAll(open));else if(k==='pw'){e.pw=(e.pw||[]).slice();e.pw[i]=open;}else if(EYE_GROUPS[k]){for(const b of EYE_GROUPS[k])e[b]=open;}else e[k]=open;return e;}
 const eyeOf=(cr,x)=>(x&&x.eye)?x.eye:eyeAll(!!(cr&&cr.done));
@@ -330,6 +330,20 @@ const raceAllOpen=cr=>{const e=eyeOf(cr,raceRec(cr));return eyeFull(e)&&!!e.por&
 const raceClosedExtra=cr=>{const e=eyeOf(cr,raceRec(cr));return (e.por?0:1)+((S.races[cr.id]||{}).infos||[]).filter(i=>i&&i.cache).length;};
 const eyeFull=e=>!!e.fiche&&EYE_BLOCKS.every(([k])=>e[k])&&[0,1,2,3,4,5,6,7].every(i=>(e.pw||[])[i]);
 const eyeCount=e=>{const l=[e.fiche,...EYE_BLOCKS.map(([k])=>e[k]),...[0,1,2,3,4,5,6,7].map(i=>(e.pw||[])[i])];return [l.filter(Boolean).length,l.length];};
+/* ---------- Lot « Races en tuiles » (03/12/2026) : marqueurs de découverte ----------
+   Marqueur plein = œil ouvert ET bloc renseigné (« ? » inconnu et « Aucun » comptent) ; race complète (done) = tout plein.
+   Groupes : Portrait, 4 de Nature, Capacités naturelles ; puis 8 emplacements de pouvoirs. */
+const RMK=[['por','Portrait',['por'],['por','traits']],['car','Caractéristiques',['car'],['car']],['avdv','Avantages et désavantages',['av','dv'],['av','dv']],['atyp','Atouts féeriques',['at','typ'],['at','typ']],['comp','Compétences de prédilection',['pred','fut','sp'],['pred','fut','sp','spf']],['cap','Capacités naturelles',['cap'],['cap','choix']]];
+const rmkNz=v=>Array.isArray(v)?v.some(rmkNz):v&&typeof v==='object'?Object.values(v).some(rmkNz):(typeof v==='string'?v.trim()!=='':v!=null&&v!==false);
+const rmkPwLab=i=>'Pouvoir '+PW_LAB[i].toLowerCase()+(i<4?' '+(i+1):i<6?' '+(i-3):'');
+function raceMkFill(x){x=x||{};const sl=pwSlots(x);return {g:RMK.map(([,,,F])=>F.some(f=>rmkNz(x[f]))),pw:sl.map(v=>!!v)};}
+function raceMkRaw(x,e){e=e||{};const f=raceMkFill(x),on=!!e.fiche;return {g:RMK.map(([,,E],j)=>on&&E.every(k=>!!e[k])&&f.g[j]),pw:f.pw.map((v,i)=>on&&!!(e.pw||[])[i]&&v)};}
+const raceMk=(cr,x,e)=>cr&&cr.done?{g:RMK.map(()=>true),pw:[0,1,2,3,4,5,6,7].map(()=>true)}:raceMkRaw(x,e||eyeOf(cr,x));
+const raceMkFull=(x,e)=>{const m=raceMkRaw(x,e);return m.g.every(Boolean)&&m.pw.every(Boolean);};
+/* Blocs vides (quel que soit l'œil) : avertissement du bouton « Fiche complète » et signalement d'une race complète */
+function raceMkEmpty(x){const f=raceMkFill(x);return [...RMK.filter((g,j)=>!f.g[j]).map(g=>g[1]),...f.pw.map((v,i)=>v?null:rmkPwLab(i)).filter(Boolean)];}
+/* Complète après un changement d'œil : bouton = complète ; refermer = plus complète ; ouvrir = complète si tous les marqueurs sont pleins */
+const raceFullAfter=(cr,x,e2,k,open)=>k==='all'&&open?true:open?(!!cr.done||raceMkFull(x,e2)):false;
 /* Le joueur qui joue cette race voit toute la fiche, sauf les pouvoirs profond et légendaire tant qu'ils sont fermés */
 const myRace=sing=>!!ME&&!!S.players[ME]&&(S.players[ME].persos||[]).some(id=>S.chars[id]&&S.chars[id].race===sing);
 const raceVisible=(cr,x)=>isGest()||eyeOf(cr,x).fiche||myRace(x.sing);
@@ -341,14 +355,22 @@ const pwVisible=(cr,x,i)=>isGest()||((myRace(x.sing)||eyeOf(cr,x).fiche)&&!!(eye
 function raceEyeSet(id,k,i,open,sid){
   const cr0=S.creatures.find(c=>c.id===id);if(!cr0)return;const x0=raceRec(cr0),before=eyeOf(cr0,x0),e=clone(before);
   eyeApply(e,k,i,open);
-  const wasFull=eyeFull(before),isFull=eyeFull(e);
+  const wasFull=!!cr0.done,isFull=raceFullAfter(cr0,x0,e,k,open); /* lot Races en tuiles : complète = tous les marqueurs pleins */
   const base=S.races[id]||{sing:x0.sing,car:null,acc:[],pred:[],fut:[],at:[],typ:[]};
   S.races={...S.races,[id]:{...base,eye:e,...(k==='all'&&open&&base.infos?{infos:base.infos.map(x=>({...x,cache:false}))}:{})}};persist('meta/races',{byId:S.races});
   if(wasFull===isFull){rebuildRaces();render();return;}
-  const list=clone(S.creatures),c=list.find(x=>x.id===id);let evs=S.events;
-  if(isFull){c.done=true;c.date=today();const t=allPJ();if(t.length){const ne={id:'g'+Date.now().toString(36)+'-c',date:c.date,titre:c.nom+' complété',type:CRE_TYPE,creature:{id},entries:t.map(p=>({perso:p,nature:'Groupe',montant:+PRM.creXP||1}))};if(sid&&sessById(sid))ne.sessionId=sid;evs=[...evs,ne];}}
-  else{c.done=false;delete c.date;evs=evs.filter(ev=>!(ev.creature&&ev.creature.id===id));}
+  raceDoneSet([id],isFull,sid);}
+/* Passage à complète (ligne d'XP de groupe) ou retour en arrière (ligne retirée) */
+function raceDoneSet(ids,isFull,sid){
+  const list=clone(S.creatures);let evs=S.events;
+  for(const id of ids){const c=list.find(x=>x.id===id);if(!c)continue;
+  if(isFull){c.done=true;c.date=today();const t=allPJ();if(t.length){const ne={id:'g'+Date.now().toString(36)+'-c'+(ids.length>1?ids.indexOf(id):''),date:c.date,titre:c.nom+' complété',type:CRE_TYPE,creature:{id},entries:t.map(p=>({perso:p,nature:'Groupe',montant:+PRM.creXP||1}))};if(sid&&sessById(sid))ne.sessionId=sid;evs=[...evs,ne];}}
+  else{c.done=false;delete c.date;evs=evs.filter(ev=>!(ev.creature&&ev.creature.id===id));}}
   saveCreatures(list);if(evs!==S.events)saveEvents(evs);else render();}
+/* Après un enregistrement local des races : une race dont le dernier bloc ouvert vient d'être renseigné devient complète (XP sans session) */
+function raceDoneSweep(){if(typeof isUser==='function'&&!isUser())return;if(!S.creatures||!S.racesReady)return;
+  const R=raceRules(),ids=S.creatures.filter(c=>!c.done&&R[c.id]&&!R[c.id].hum&&raceMkFull(raceRec(c),eyeOf(c,raceRec(c)))).map(c=>c.id);
+  if(ids.length)raceDoneSet(ids,true,'');}
 /* Lot 4 bis : refermer un œil (retire l'XP) seulement en mode édition ; l'ouvrir reste un geste de jeu */
 const eyeBtn=(act,attrs,open,label)=>{const lock=open&&typeof canEdit==='function'&&!canEdit();return `<button class="eye ${open?'on':'off'}" data-act="${act}" ${attrs} aria-pressed="${!!open}"${lock?' disabled':''} title="${open?(lock?'Visible par toute la table (refermer : MJ)':'Visible par toute la table'):'Visible seulement par la gestion'}" aria-label="${esc(label)} : ${open?'visible par toute la table':'visible par la gestion seulement'}">${open?EYE_O:EYE_C}</button>`;};
 const EYE_O='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
