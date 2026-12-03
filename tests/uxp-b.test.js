@@ -174,6 +174,15 @@ const hasX=page=>page.evaluate(()=>{const sh=document.querySelector('#sheetRoot 
       ok(((db.get('fiches/o1').det||[])[0]||{}).fin!=null,'objet : « Terminer » enregistré sur le détenteur');
       try{await page.waitForSelector('#app .ocolk .srow.end',{timeout:3000});}catch(e){} /* 02/12 : attente au lieu d'un délai fixe (test instable) */
       ok(await E(page,()=>!!document.querySelector('#app .ocolk .srow.end')),'objet terminé grisé');
+      /* 03/12 : note propre à la possession */
+      await E(page,()=>document.querySelector('#app .ocolk [data-act=objHoldEd][data-o=o2]').click());await page.waitForTimeout(200);
+      ok(await E(page,()=>!!document.getElementById('ohNote')&&!!document.querySelector('#sheetRoot [data-act=objNoteOk]')),'fenêtre de l\'objet : champ Note et « Enregistrer »');
+      await E(page,()=>{document.getElementById('ohNote').value='Offert par sa tante';document.querySelector('#sheetRoot [data-act=objNoteOk]').click();});await page.waitForTimeout(400);
+      ok(((db.get('fiches/o2').det||[])[0]||{}).note==='Offert par sa tante','note enregistrée sur le détenteur');
+      try{await page.waitForFunction(()=>/Offert par sa tante/.test((document.querySelector('#app .ocolk')||{}).innerText||''),null,{timeout:3000});}catch(e){}
+      ok(await E(page,()=>[...document.querySelectorAll('#app .ocolk .srow')].some(r=>/Tube/.test(r.innerText)&&r.querySelector('.d')&&/Offert par sa tante/.test(r.querySelector('.d').textContent))),'note en gris sous le nom de l\'objet');
+      ok(await E(page,()=>{S.shTab='prog';S.shFold={};S._force=true;render();const b=document.querySelector('[data-act=shFold][data-k="pg-fut"]');return !!b&&b.getAttribute('aria-expanded')==='false';}),'Progrès : compétences futiles repliées par défaut');
+      await E(page,()=>{S.shTab='situ';S._force=true;render();});
       await page.click('#app [data-act=situEd][data-k=orgs][data-i=so1]');await page.waitForTimeout(150);
       await page.click('#sheetRoot [data-act=situEnd]');await page.waitForTimeout(300);
       ok(!!((db.get('chars/kerian').situ.orgs||[])[0]||{}).fin,'organisation quittée : fin enregistrée');

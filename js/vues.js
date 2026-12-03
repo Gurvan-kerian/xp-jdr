@@ -561,7 +561,7 @@ function shStuck(){const t=document.querySelector('#app .tabs6'),hd=document.que
   const on=!!t&&t.getBoundingClientRect().bottom<hb+2;document.body.style.setProperty('--hdb',Math.max(0,Math.round(hb))+'px');{const ap=document.getElementById('app');if(ap){const r=ap.getBoundingClientRect();document.body.style.setProperty('--stkl',Math.round(r.left)+'px');document.body.style.setProperty('--stkw',Math.round(r.width)+'px');}}
   if(document.body.classList.contains('shstuck')!==on){document.body.classList.toggle('shstuck',on);const x=document.querySelector('#app .shstk');if(x)x.setAttribute('aria-hidden',String(!on));if(S.shPick){S._force=true;render();}}}
 if(typeof window.addEventListener==='function'){window.addEventListener('scroll',shStuck,{passive:true});window.addEventListener('resize',shStuck);} /* tests Node : pas de window réel */
-const SHFOLD0={fut:true,lang:true,notab:true,'rg-b':true,'rg-p':true,'rg-pf':true,'rg-r':true,'rg-f':true,'rg-l':true,'pu-c':true,'pu-p':true,'pu-t':true,'pu-a':true,'pu-f':true,'pu-fr':true,'pu-ft':true,'pu-fe':true,'pu-fp':true};
+const SHFOLD0={fut:true,'pg-fut':true,lang:true,notab:true,'rg-b':true,'rg-p':true,'rg-pf':true,'rg-r':true,'rg-f':true,'rg-l':true,'pu-c':true,'pu-p':true,'pu-t':true,'pu-a':true,'pu-f':true,'pu-fr':true,'pu-ft':true,'pu-fe':true,'pu-fp':true};
 const shFolded=(k,empty)=>{const f=(S.shFold||{})[k];return f==null?(!!SHFOLD0[k]||!!empty):f;};
 /* lot 4 : empty = encart vide, replié par défaut (Relations, Situation) */
 function cBlk(k,title,sum,body,add,empty){const fold=shFolded(k,empty),id='cb-'+k;
