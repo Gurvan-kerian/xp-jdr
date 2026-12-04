@@ -216,15 +216,33 @@ function ppCartBuy(g){const c0=S.chars[g.cid];if(!c0||!canEditC(c0))return;const
 /* Abandon / retrait d'un titre ou d'un élément « Fortune +x » : bonus retiré, pas de remboursement, gardé grisé « jusqu'au … » */
 /* 01/12 : fenêtre d'une ligne de PP (Situation) : nom affiché (précision), détail, « Terminer / retirer » ou « Reprendre » */
 function ppAbSheet(g){const c=S.chars[g.cid],a=c&&(c.achats||[]).find(x=>x.id===g.aid);if(!a||!a.ppel||!canEditC(c))return '';const x=a.ppel,end=!!x.fin,v=ppElFort(x),f=lv(c,'fortune'),f1=Math.max(0,f-v),gd=typeof chNow==='function'?chNow():null;
-  if(g.prec===undefined){g.prec=x.prec||'';g.note=x.note||'';}
+  if(g.prec===undefined){g.prec=x.prec||'';g.note=x.note||'';g.sit=ppSit(c,a)||'';g.fk=(c.ppLk||{})[a.id]||'';}
+  /* 04/12 : catégorie d'affichage et fiche liée (rattacher ou créer) */
+  const sitOn=!!ppSitDef(c,a)||!!x.sit,gen=PP_SIT_G[g.sit],GL={famille:'famille',org:'organisation',lieu:'lieu',objet:'objet'},
+    cur=g.fk&&g.fk!=='__new'&&S.fiches[g.fk],opts=gen?fiSort(fiAll().filter(f=>f.genre===gen&&fiSee(f))):[],
+    sitF=sitOn?`<div class="field"><label for="ppl-s">Catégorie</label><select id="ppl-s" data-ppl="sit">${PP_SIT.map(([k,l])=>`<option value="${k}"${g.sit===k?' selected':''}>${esc(l)}</option>`).join('')}</select><div class="muted small">Bloc de la Situation où la ligne s'affiche.</div></div>`
+      +(gen?`<div class="field"><label for="ppl-f">Fiche (${GL[gen]})</label><select id="ppl-f" data-ppl="fk"><option value="">— aucune —</option>${opts.map(f=>`<option value="${esc(f.id)}"${g.fk===f.id?' selected':''}>${esc(f.nom)}</option>`).join('')}<option value="__new"${g.fk==='__new'?' selected':''}>+ Créer une fiche ${GL[gen]} « ${esc(String(g.prec||'').trim()||x.nom)} »</option></select>${cur?`<div class="small" style="margin-top:4px">${lk({t:'fiche',id:cur.id},'Ouvrir la fiche')}</div>`:''}</div>`:''):'';
   const ask=g.ab?`<div class="delconf"><div><b>Terminer « ${esc(x.prec||x.nom)} » ?</b>${v?` Fortune ${f} → ${f1}.`:''} Aucun PP n'est rendu. La ligne reste affichée, grisée, ${gd?"jusqu'au "+esc(chDateTxt(gd))+' (date du jeu)':'avec la mention « terminé »'}.</div><div class="acts"><button class="btn" data-act="ppAbNo">Annuler</button><button class="btn danger" data-act="ppAbOk">Confirmer</button></div></div>`:'';
   return sheetW(x.prec||x.nom,`<div class="shd"><h2>${esc(x.prec||x.nom)}</h2></div><div class="muted small">${esc(x.nom)} · ${esc(profLab(x.prof,c))}${end?' · terminé':''}</div>
     <div class="field"><label for="ppl-p">Nom affiché</label><input id="ppl-p" type="text" data-ppl="prec" value="${esc(g.prec)}" placeholder="${esc(x.nom)}" autocomplete="off"></div>
-    <div class="field"><label for="ppl-n">Détail</label><textarea id="ppl-n" rows="2" data-ppl="note">${esc(g.note)}</textarea></div>
+    ${sitF}<div class="field"><label for="ppl-n">Détail</label><textarea id="ppl-n" rows="2" data-ppl="note">${esc(g.note)}</textarea></div>
     ${ask}<div class="actions">${end?`<button class="btn ghost" data-act="ppAbBack" style="margin-right:auto">Reprendre</button>`:g.ab?'':`<button class="btn ghost" data-act="ppAbAsk" style="margin-right:auto">Terminer / retirer</button>`}<button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="ppLineSave">Enregistrer</button></div>`);}
 document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.ppl!==undefined&&S.dlg&&S.dlg.kind==='ppAb')S.dlg[t.dataset.ppl]=t.value;});
+document.addEventListener('change',ev=>{const t=ev.target,g=S.dlg;if(!t||!t.dataset||!g||g.kind!=='ppAb'||(t.dataset.ppl!=='sit'&&t.dataset.ppl!=='fk'))return;ppAbSel(g,t.dataset.ppl,t.value);S._force=true;render();});
+/* 04/12 : choix de la catégorie : la fiche choisie est retirée si elle n'est plus du bon genre */
+function ppAbSel(g,k,v){g[k]=v;if(k==='sit'){const gen=PP_SIT_G[v],f=g.fk&&g.fk!=='__new'&&S.fiches[g.fk];if(!gen||(f&&f.genre!==gen))g.fk='';}}
 function ppLineSave(g){const c0=S.chars[g.cid];if(!canEditC(c0))return;const c=clone(c0),a=(c.achats||[]).find(x=>x.id===g.aid);if(!a||!a.ppel)return;
-  const p=String(g.prec||'').trim(),n=String(g.note||'').trim();if(p)a.ppel.prec=p;else delete a.ppel.prec;if(n)a.ppel.note=n;else delete a.ppel.note;S.dlg=null;saveChar(c);toast('Enregistré');}
+  const p=String(g.prec||'').trim(),n=String(g.note||'').trim();if(p)a.ppel.prec=p;else delete a.ppel.prec;if(n)a.ppel.note=n;else delete a.ppel.note;
+  /* 04/12 : fiche liée (création au besoin) puis catégorie */
+  if(g.sit!==undefined&&(ppSitDef(c0,a)||a.ppel.sit)){const gen=PP_SIT_G[g.sit],old=(c.ppLk||{})[a.id],of=old&&S.fiches[old];let fk=gen?g.fk||'':'';
+    if(fk==='__new'){const nom=p||a.ppel.nom,now=new Date().toISOString(),nf={id:fiRid('f-'),genre:gen,nom,type:'',parent:'',kanka:'',vis:'rev',eye:Object.fromEntries(['desc','sait'].concat((typeof FI6_EYE!=='undefined'&&FI6_EYE[gen])||[]).map(k=>[k,true])),desc:'',sait:[],notes:'',par:ME||'',cree:now,modif:now};
+      if(gen==='objet')nf.cat=g.sit==='possN'?'rem':'cour';fiSave(nf,true);fk=nf.id;g.made=nf.id;}
+    else if(fk&&!(S.fiches[fk]&&S.fiches[fk].genre===gen))fk='';
+    if(fk!==(old||'')){c.ppLk={...(c.ppLk||{})};if(fk)c.ppLk[a.id]=fk;else delete c.ppLk[a.id];
+      if(of&&of.genre==='objet'&&(of.det||[]).some(y=>y.id===c.id)){const o=clone(of);o.det=(o.det||[]).filter(y=>y.id!==c.id);fiSave(o,true);}}
+    if(fk&&S.fiches[fk]&&S.fiches[fk].genre==='objet'&&typeof fi6DetAdd==='function')fi6DetAdd(fk,c.id);
+    if(g.sit&&g.sit!==ppSitDef(c,a))a.ppel.sit=g.sit;else delete a.ppel.sit;}
+  S.dlg=null;saveChar(c);toast(g.made?'Fiche créée':'Enregistré');if(g.made&&typeof navGo==='function')navGo({t:'fiche',id:g.made});}
 function ppUnend(g){const c0=S.chars[g.cid];if(!canEditC(c0))return;const c=clone(c0),a=(c.achats||[]).find(x=>x.id===g.aid);if(!a||!a.ppel||!a.ppel.fin)return;
   const d=+a.ppel.finD||0;if(d){c.fortune=c.fortune||{max:15,cur:0};c.fortune.cur=(c.fortune.cur||0)+d;}delete a.ppel.fin;delete a.ppel.finT;delete a.ppel.finD;S.dlg=null;saveChar(c);toast('Repris');}
 function ppAbandon(g){const c0=S.chars[g.cid];if(!canEditC(c0))return;const c=clone(c0),a=(c.achats||[]).find(x=>x.id===g.aid);if(!a||!a.ppel||a.ppel.fin)return;

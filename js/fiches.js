@@ -1359,6 +1359,7 @@ function ogMembers(o,all){const M=new Map(),L=[],G=isGest(),hid=new Set(o.mhid||
     if(fi6CSee(c,'orgs'))for(const e of s.orgs||[]){if(e.f!==o.id)continue;const m=add(c.id,{c});m.line=e;const r=ogLineR(o,e);rank(m,r);
       const role=(e.role||'').trim();if(role&&!(r&&(!e.rang||ogRFind(o,role)===r)))m.roles.push(role); /* rôle qui n'est que le nom du rang : non répété */
       if(e.sup&&(e.sup.id||e.sup.nom))m.sups.push({...e.sup});}
+    if(fi6CSee(c,'orgs')&&typeof ppSitLinks==='function')for(const a of ppSitLinks(c,'orgs',o.id)){const m=add(c.id,{c});if(!m.line)m.line={f:o.id,nom:o.nom,...(a.ppel.note?{note:a.ppel.note}:{})};} /* 04/12 : achat de PP rangé en Organisations et relié */
     if(o.titres&&fi6CSee(c,'titres'))for(const x of ogTitles(c))if(x.o.id===o.id){const m=add(c.id,{c});m.tits.push(x);rank(m,x.r);if(x.t.suz&&(x.t.suz.id||x.t.suz.nom))m.sups.push({...x.t.suz,tit:x});}}
   for(const x of o.mbx||[]){const m=add('x:'+x.id,{x});const r=ogRById(o,x.rang)||ogRFind(o,x.role);rank(m,r);const role=(x.role||'').trim();if(role&&!(r&&(!x.rang||ogRFind(o,role)===r)))m.roles.push(role);if(x.sup&&(x.sup.id||x.sup.nom))m.sups.push({...x.sup});}
   const nm=m=>m.c?fiCN(m.c):m.x.nom;
@@ -1613,7 +1614,7 @@ function faHeadApply(n,g){for(const k of ['devise','race','speci','suzT']){const
 /* Membres : Situation › Familles reliée à la fiche ou à l'une de ses branches, puis membres en texte */
 function faMembers(f,all){const G=isGest(),hid=new Set(f.mhid||[]),M=new Set(),out=[];
   for(const b of [f,...faBrs(f).filter(fiSee)])for(const c of Object.values(S.chars||{})){if(M.has(c.id)||!vis(c)||!fi6CSee(c,'familles'))continue;
-    const e=((c.situ||{}).familles||[]).find(y=>y.f===b.id);if(!e)continue;M.add(c.id);out.push({key:c.id,c,e,br:b===f?null:b,hid:hid.has(c.id)});}
+    let e=((c.situ||{}).familles||[]).find(y=>y.f===b.id);if(!e&&typeof ppSitLinks==='function'){const a=ppSitLinks(c,'familles',b.id)[0];if(a)e={f:b.id,nom:b.nom,...(a.ppel.note?{note:a.ppel.note}:{})};}if(!e)continue; /* 04/12 : achat de PP rangé en Familles et relié */M.add(c.id);out.push({key:c.id,c,e,br:b===f?null:b,hid:hid.has(c.id)});}
   for(const x of f.mbx||[])out.push({key:'x:'+x.id,x,br:null,hid:hid.has('x:'+x.id)});
   const nm=m=>m.c?fiCN(m.c):m.x.nom;
   return out.filter(m=>all||G||!m.hid).sort((a,b)=>nm(a).localeCompare(nm(b),'fr',{sensitivity:'base'}));}

@@ -581,20 +581,30 @@ function ppNotable(c,a){const x=a.ppel,fk=(c.ppLk||{})[a.id],o=fk&&S.fiches[fk];
 const ppLieu=(c,a)=>{const fk=(c.ppLk||{})[a.id],f=fk&&S.fiches[fk];return f&&f.genre==='lieu'?f:null;};
 /* 02/12 : bonus d'un élément de PP, format court (« Fortune +1 », « Classe +1 ») */
 const ppBonusL=x=>[x.fort!=null?'Fortune '+x.fort:'',x.fortS!=null?'Fortune +'+x.fortS:'',ppFxFort(x)?'Fortune +'+ppFxFort(x):''].concat(ppElFx(x).filter(f=>f.t!=='rap'&&!(f.t==='perm'&&f.cible==='fortune')).map(fxLabel)).filter(Boolean);
-function ppLieuRows(c){const E=canEditC(c);return ppBought(c).filter(a=>!a.ppel.fin&&ppLieu(c,a)).map(a=>{const f=ppLieu(c,a),x=a.ppel,dt=''; /* 02/12 : aucune date d'achat affichée ; note sous la ligne ; crayon (ppAb) */
-  return `<div class="srow"><span>${lieuPathH(f.id)}${fi6Ref(f.id)} <span class="muted">· propriétaire</span>${(()=>{const g=ppBonusL(x).concat([(x.note||'').trim()]).filter(Boolean).join(' · ');return g?`<span class="d">${esc(g)}</span>`:'';})()}</span>${E&&!x.titre?`<button type="button" class="ibtn sm" data-act="ppAb" data-id="${esc(c.id)}" data-a="${esc(a.id)}" aria-label="Modifier ${esc(f.nom)}">${ICON.crayon}</button>`:''}</div>`;});}
+function ppLieuRows(c){return ppSitLines(c,'lieux');} /* 04/12 : par la catégorie d'affichage */
 /* Lot 7 (30/11) : langues du personnage = français + spécialités de langue (Culture) + achats PP de la rubrique Langues ; doublons fusionnés (le nom le plus long gardé) */
 function langsOf(c){const out=[];const add=n=>{n=String(n||'').trim();if(!n)return;const k=nrmS(n);const i=out.findIndex(o=>{const m=nrmS(o);return m===k||m.includes(k)||k.includes(m);});if(i<0)out.push(n);else if(n.length>out[i].length)out[i]=n;};
   add('Français');for(const y of specsOf(c))if((y.cible==='comp:Culture'||!y.cible)&&isLangOf(c,y.nom))add(langName(y.nom));
   for(const a of ppBought(c))if(a.ppel.rub==='L'&&!a.ppel.fin){const x=a.ppel,p=(x.prec||'').trim();add(/^\d+\s+langue/i.test(x.nom)?p||x.nom:p?x.nom+' ('+p+')':x.nom);}
   return out;}
-function ppLinesOf(c,r,nb){const E=canEditC(c),TL=new Set(((c.situ||{}).titres||[]).map(e=>e.ppa).filter(Boolean)),L=ppBought(c).filter(a=>!TL.has(a.id)&&a.ppel.rub===r&&!(typeof fmIsAch==='function'&&fmIsAch(a))&&(nb==null||(!(r==='E'&&!a.ppel.fin&&ppLieu(c,a))&&ppNotable(c,a)===nb)));
+/* 04/12 : catégorie d'affichage d'un achat de PP dans la Situation (choisie au crayon, `ppel.sit`) ; par défaut : règles d'avant
+   (Activités ← A ; Titres ← T ; Équipement : lieu relié → Résidence et lieux, sinon Possessions notables / courantes). Contacts et langues : aucune. */
+const PP_SIT=[['act','Activités'],['titres','Titres'],['familles','Familles'],['orgs','Organisations'],['lieux','Résidence et lieux'],['possN','Possessions notables'],['poss','Possessions courantes']];
+const PP_SIT_G={familles:'famille',orgs:'org',lieux:'lieu',possN:'objet',poss:'objet'};
+function ppSitDef(c,a){const r=a.ppel.rub;if(r==='A')return 'act';if(r==='T')return 'titres';if(r!=='E')return null;if(!a.ppel.fin&&ppLieu(c,a))return 'lieux';return ppNotable(c,a)?'possN':'poss';}
+const ppSit=(c,a)=>{const v=a.ppel.sit;return v&&PP_SIT.some(z=>z[0]===v)?v:ppSitDef(c,a);};
+/* achats en cours rangés dans la catégorie k et reliés à la fiche fid (membres des familles et organisations) */
+const ppSitLinks=(c,k,fid)=>ppBought(c).filter(a=>!a.ppel.fin&&(c.ppLk||{})[a.id]===fid&&ppSit(c,a)===k);
+function ppSitLines(c,k){const E=canEditC(c),TL=new Set(((c.situ||{}).titres||[]).map(e=>e.ppa).filter(Boolean)),
+    L=ppBought(c).filter(a=>!TL.has(a.id)&&(a.ppel.sit||!(typeof fmIsAch==='function'&&fmIsAch(a)))&&ppSit(c,a)===k);
   /* 02/12 : nom = fiche liée, sinon précision (renommable au crayon), sinon catalogue ; « · principale / secondaire » ; en gris : bonus (Fortune, Classe…), « jusqu'au … » d'une ligne terminée, note ; jamais de date d'achat, de pastille PP ni de nom du catalogue en gris */
-  return L.filter(a=>!a.ppel.fin).concat(L.filter(a=>a.ppel.fin)).map(a=>{const x=a.ppel,end=!!x.fin,dt=end?(ppGd(x.fin)?"jusqu'au "+ppGd(x.fin):x.finT==='ab'?'abandonné':'terminé'):'', /* 02/12 : pas de date d'achat (« depuis le … ») ; « jusqu'au … » gardé sur une ligne terminée */
-    pr=(x.prec||'').trim(),main=(pr||x.nom)+(r==='A'&&PPOPT[x.opt]?' · '+PPOPT[x.opt]:''),
-    fk0=(c.ppLk||{})[a.id],shown=fk0&&S.fiches[fk0]?S.fiches[fk0].nom:(pr||x.nom),
+  return L.filter(a=>!a.ppel.fin).concat(L.filter(a=>a.ppel.fin)).map(a=>{const x=a.ppel,end=!!x.fin,dt=end?(ppGd(x.fin)?"jusqu'au "+ppGd(x.fin):x.finT==='ab'?'abandonné':'terminé'):'',
+    pr=(x.prec||'').trim(),suf=x.rub==='A'&&PPOPT[x.opt]?' · '+PPOPT[x.opt]:'',fk=(c.ppLk||{})[a.id],fx=fk&&S.fiches[fk],
     bits=ppBonusL(x).concat([dt,(x.note||'').trim()]).filter(Boolean).join(' · ');
-    const fk=(c.ppLk||{})[a.id];return `<div class="srow${end?' end':''}"><span>${fk&&S.fiches[fk]?`<b>${fi6Ref(fk)}</b>${main!==(pr||x.nom)?esc(main.slice((pr||x.nom).length)):''}`:`<b>${esc(main)}</b>`}${bits?`<span class="d">${esc(bits)}</span>`:''}</span>${E&&!x.titre?`<button type="button" class="ibtn sm" data-act="ppAb" data-id="${esc(c.id)}" data-a="${esc(a.id)}" aria-label="Modifier ${esc(pr||x.nom)}">${ICON.crayon}</button>`:''}</div>`;});}
+    const lg=k==='lieux'&&fx&&fx.genre==='lieu',nm=fx?(lg?lieuPathH(fx.id)+fi6Ref(fk)+' <span class="muted">· propriétaire</span>':`<b>${fi6Ref(fk)}</b>`+esc(suf)):`<b>${esc((pr||x.nom)+suf)}</b>`;
+    return `<div class="srow${end?' end':''}"><span>${nm}${bits?`<span class="d">${esc(bits)}</span>`:''}</span>${E&&!x.titre?`<button type="button" class="ibtn sm" data-act="ppAb" data-id="${esc(c.id)}" data-a="${esc(a.id)}" aria-label="Modifier ${esc(lg?fx.nom:pr||x.nom)}">${ICON.crayon}</button>`:''}</div>`;});}
+/* compatibilité : ancienne lecture par rubrique */
+function ppLinesOf(c,r,nb){if(r==='A')return ppSitLines(c,'act');if(r==='T')return ppSitLines(c,'titres');if(r==='E')return nb==null?ppSitLines(c,'possN').concat(ppSitLines(c,'poss')):ppSitLines(c,nb?'possN':'poss');return [];}
 /* ---------- Lot 2 bis (24/11/2026) : illustration de l'onglet Fiche ----------
    PJ fée : une illustration par forme, selon le sélecteur, distinctes du portrait (cartes, médaillons) ; autres personnages : le portrait seul.
    Illustration manquante : cadre vide (avec « Ajouter » pour le joueur du personnage et la gestion). */
@@ -667,9 +677,9 @@ function situActRows(c){const E=canEditC(c);return (situOf(c).acts||[]).map(e=>`
 function situActFort(n,v){n.fortune=n.fortune||{max:15,cur:0};const f=n.fortune.cur||0,x=Math.max(0,Math.min(n.fortune.max||15,f+v));n.fortune.cur=x;return x-f;}
 function viewSituation(c){let h='';const E=canEditC(c),add=(k,l)=>E?`<button type="button" class="addl" data-act="situEd" data-k="${k}">+ ${l}</button>`:'';
   if(c.type==='PJ'){const f=lv(c,'fortune'),F=FORTUNE[f];h+=`<div class="fortl"><span>Fortune <b class="num">${f}</b>${F?` · <b>${esc(F[0])}</b>`:''}</span></div>`;} /* UX1 : une ligne */
-  const B=[],A=ppLinesOf(c,'A').concat(situActRows(c));B.push({e:!A.length,h:cBlk('act','Activités',String(A.length),A.join('')||shNone,add('acts','Activité'),!A.length),l:'Activités',act:E?'data-act="situEd" data-k="acts"':''});
+  const B=[],A=ppSitLines(c,'act').concat(situActRows(c));B.push({e:!A.length,h:cBlk('act','Activités',String(A.length),A.join('')||shNone,add('acts','Activité'),!A.length),l:'Activités',act:E?'data-act="situEd" data-k="acts"':''});
   for(const [k,l,al] of SITU){if(k==='fiefs'&&c.type==='PJ')continue;
-    if(k==='titres'&&c.type==='PJ'){const ti=situTitIds(c),TR=ogSitRows(c,'titres'),FL=situOf(c).fiefs||[],FR=situRows(c,'fiefs'),used=new Set();let rows=ppLinesOf(c,'T');
+    if(k==='titres'&&c.type==='PJ'){const ti=situTitIds(c),TR=ogSitRows(c,'titres'),FL=situOf(c).fiefs||[],FR=situRows(c,'fiefs'),used=new Set();let rows=ppSitLines(c,'titres');
       /* Lot 4 : titre relié à un fief = lien vers la fiche du fief, « Fief : … » dessous (une ligne) */
       TR.forEach((r,i)=>{const J=FL.map((f,j)=>j).filter(j=>FL[j].titre&&FL[j].titre===ti[i]);J.forEach(j=>used.add(j));
         const F0=J.map(j=>FL[j]).find(f=>f.f&&S.fiches[f.f]&&lnkOk({t:'fiche',id:f.f}));
@@ -680,13 +690,14 @@ function viewSituation(c){let h='';const E=canEditC(c),add=(k,l)=>E?`<button typ
       const nT=rows.length,FF=[];FL.forEach((f,j)=>{if(!used.has(j))FF.push(FR[j]);}); /* 01/12 : sous-titres « Titres » et « Fiefs » */
       if(FF.length)rows=(nT?[`<div class="fimg">Titres</div>`].concat(rows):[]).concat([`<div class="fimg">Fiefs</div>`],FF);
       const n=nT+FF.length;B.push({e:!n,h:cBlk('titres','Titres et fiefs',n?String(n):'',rows.join('')||shNone,E?`<div class="relbtns">${add('titres','Titre')}${add('fiefs','Fief')}</div>`:'',!n),l:'Titres',act:E?'data-act="situEd" data-k="titres"':''});continue;}
-    if(k==='familles'){const R=faSitRows(c),PR=prtRows(c),n=R.length+PR.length,body=R.length&&PR.length?[`<div class="fimg">Familles</div>`].concat(R,[`<div class="fimg">Parenté</div>`],PR):R.concat(PR); /* lot Parenté : « Familles et parenté » */
+    if(k==='familles'){const R=faSitRows(c).concat(ppSitLines(c,'familles')),PR=prtRows(c),n=R.length+PR.length,body=R.length&&PR.length?[`<div class="fimg">Familles</div>`].concat(R,[`<div class="fimg">Parenté</div>`],PR):R.concat(PR); /* lot Parenté : « Familles et parenté » */
       B.push({e:!n,h:cBlk(k,'Familles et parenté',n?String(n):'',body.join('')||shNone,E?`<div class="relbtns">${add(k,al)}${prtAdd(c)}</div>`:'',!n),k,l:'Familles',act:E?`data-act="situEd" data-k="${k}"`:''});
       if(!n&&E)B.push({e:true,h:'',l:'Parenté',act:`data-act="prtEd" data-c="${esc(c.id)}"`});continue;}
     let rows=k==='orgs'||k==='titres'?ogSitRows(c,k):k==='familles'?faSitRows(c):situRows(c,k); /* lot 5 a : organisations et titres reliés */
-    if(k==='titres')rows=ppLinesOf(c,'T').concat(rows);
-    if(k==='poss')rows=ppLinesOf(c,'E',false).concat(situObjRows(c,false),rows); /* lot 6 : objets dont il est détenteur ; 29/11 : Courants (ou sans catégorie) ici */
-    if(k==='possN')rows=ppLinesOf(c,'E',true).concat(situObjRows(c,true),rows); /* 30/11 : possessions de PP notables */
+    if(k==='titres')rows=ppSitLines(c,'titres').concat(rows);
+    if(k==='orgs')rows=rows.concat(ppSitLines(c,'orgs')); /* 04/12 : achats de PP rangés en Organisations */
+    if(k==='poss')rows=ppSitLines(c,'poss').concat(situObjRows(c,false),rows); /* lot 6 : objets dont il est détenteur ; 29/11 : Courants (ou sans catégorie) ici */
+    if(k==='possN')rows=ppSitLines(c,'possN').concat(situObjRows(c,true),rows); /* 30/11 : possessions de PP notables */
     if(k==='lieux')rows=rows.concat(ppLieuRows(c)); /* 30/11 : achats de PP reliés à un lieu */ /* 29/11 : objets Remarquables en Possessions notables */
     B.push({e:!rows.length,h:cBlk(k,l,String(rows.length),rows.join('')||shNone,add(k,al),!rows.length),k,l:l,act:E?`data-act="situEd" data-k="${k}"`:''});
     if(k==='poss'&&typeof fmRows==='function'){const R=fmRows('c',c);B.push({e:!R.length,h:cBlk('fam','Familiers',String(R.length),R.join('')||shNone,fmAdd('c',c),!R.length),l:'Familiers',act:fmCan('c',c)?`data-act="fmEd" data-o="c" data-oid="${esc(c.id)}"`:''});}} /* lot 7 : familiers */
