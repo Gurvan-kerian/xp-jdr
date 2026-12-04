@@ -231,11 +231,16 @@ function ppAbandon(g){const c0=S.chars[g.cid];if(!canEditC(c0))return;const c=cl
   const v=ppElFort(a.ppel);c.fortune=c.fortune||{max:15,cur:0};const f=c.fortune.cur||0,n=Math.max(0,f-v);c.fortune.cur=n;
   a.ppel.fin=(typeof chNow==='function'&&chNow())||{};a.ppel.finT='ab';if(f-n)a.ppel.finD=f-n;S.dlg=null;saveChar(c);toast('Abandonné');}
 function ppSelEl(g,c){if(g.sel==='titre'){const P=prOf(g.prof);return {prof:g.prof,rub:'T',nom:P.titre.nom,cost:{k:'u',a:PPT_COST},pre:[],titre:true,prec:P.titre.desc||''};}return ppEls()[g.sel];}
+/* 04/12 : « Autre achat » avec catégorie (et activité principale / secondaire, bonus de Fortune) */
+function ppOthOk(g){const n=+String(g.ocost||'').replace(',','.')||0;return n>0&&!!(g.olab||'').trim()&&(g.orub!=='A'||g.opt==='p'||g.opt==='s');}
 function ppConfirmSheet(g,c,pr){const have=ppHave(pr);
-  if(g.sel==='other'){const n=+String(g.ocost||'').replace(',','.')||0,ok=n>0&&(g.olab||'').trim();
+  if(g.sel==='other'){const n=+String(g.ocost||'').replace(',','.')||0,ok=ppOthOk(g),isA=g.orub==='A',prin=isA&&ppBought(c).find(a=>a.ppel.opt==='p'&&a.ppel.rub==='A'&&!a.ppel.fin);
     return sheetW('Autre achat',`<div class="shd"><h2>Autre achat</h2></div><div class="muted small">${esc(c.court)} · ${esc(profLab(g.prof,c))}</div>
     <div class="field"><label for="ppol">Intitulé</label><input id="ppol" type="text" data-ppb="olab" value="${esc(g.olab||'')}" autocomplete="off"></div>
     <div class="field"><label for="ppoc">Coût en PP</label><input id="ppoc" type="number" step="0.5" min="0" inputmode="decimal" data-ppb="ocost" value="${esc(g.ocost||'')}" style="max-width:140px"></div>
+    <div class="field"><label for="ppor">Catégorie <span class="muted small">(facultatif)</span></label><select id="ppor" data-ppb="orub"><option value="">Aucune (historique seulement)</option>${PP_RUB.map(r=>`<option value="${r[0]}"${g.orub===r[0]?' selected':''}>${esc(r[1])}</option>`).join('')}</select><div class="muted small">Avec une catégorie, l'achat s'affiche dans la Situation (ou les Relations, les Langues).</div></div>
+    ${isA?`<div class="field"><label>Activité</label>${pfSeg('ppOpt',g.opt,[['p','Principale'],['s','Secondaire']])}${prin&&g.opt==='p'?`<div class="muted small">Remplace l'activité principale actuelle (${esc(prin.ppel.prec||prin.ppel.nom)}).</div>`:''}</div>
+    <div class="field"><label for="ppof">Bonus de Fortune <span class="muted small">(facultatif)</span></label><input id="ppof" type="number" step="1" min="0" inputmode="numeric" data-ppb="ofort" value="${esc(g.ofort||'')}" style="max-width:140px"><div class="muted small">${g.opt==='s'?'Secondaire : « Fortune +n ».':'Principale : « Fortune n ».'}</div></div>`:''}
     <div class="calc"><span>PP disponibles</span><b>${esc(ppFmt(have))}</b></div>
     <div class="muted small">L'achat est inscrit dans l'historique et peut y être annulé.</div><div class="actions"><button class="btn" data-act="ppBack">Retour</button><button class="btn pri" data-act="ppBuyOk"${ok?'':' disabled'}>Acheter</button></div>`);}
   const e=ppSelEl(g,c);if(!e){g.sel=null;return ppBuySheet(g);}
@@ -256,8 +261,14 @@ function ppConfirmSheet(g,c,pr){const have=ppHave(pr);
   <div class="actions"><button class="btn" data-act="ppBack">Retour</button><button class="btn pri" data-act="ppBuyOk"${ok?'':' disabled'}>Acheter</button></div>`);}
 function ppBuyOk(g){const c0=S.chars[g.cid];if(!c0)return;const c=clone(c0),pr=(c.profils||[]).find(x=>x.nom===g.prof);if(!pr)return;const have=ppHave(pr);
   const aid='a'+Date.now().toString(36)+Math.floor(Math.random()*1e3);c.achats=c.achats||[];
-  if(g.sel==='other'){const n=+String(g.ocost||'').replace(',','.')||0,lab=(g.olab||'').trim();if(n<=0||!lab)return;pr.note=have-n;
-    c.achats.push({id:aid,date:today(),label:`PP ${g.prof} - ${ppFmt(n)} - ${lab}`,cout:0,key:'pp:'+g.prof,pp:n});S.dlg=null;saveChar(c);toast('Achat enregistré');return;}
+  if(g.sel==='other'){const n=+String(g.ocost||'').replace(',','.')||0,lab=(g.olab||'').trim();if(!ppOthOk(g))return;pr.note=have-n;
+    if(!g.orub){c.achats.push({id:aid,date:today(),label:`PP ${g.prof} - ${ppFmt(n)} - ${lab}`,cout:0,key:'pp:'+g.prof,pp:n});S.dlg=null;saveChar(c);toast('Achat enregistré');return;}
+    const isA=g.orub==='A',x={id:'pp-libre',prof:g.prof,rub:g.orub,nom:lab,opt:isA?g.opt:''},fv=String(g.ofort==null?'':g.ofort).trim(),gd=typeof chNow==='function'?chNow():null;
+    if(isA&&fv!==''&&!isNaN(+fv)){if(g.opt==='p')x.fort=Math.max(0,Math.round(+fv));else x.fortS=Math.max(0,Math.round(+fv));}if(gd)x.debut=gd;
+    c.fortune=c.fortune||{max:15,cur:0};const oldA=isA?c.achats.find(a=>a.ppel&&a.ppel.rub==='A'&&a.ppel.opt===x.opt&&!a.ppel.fin):null,r=ppFortStep(c.fortune.cur||0,c.fortune.max||15,x,oldA&&oldA.ppel);
+    const a={id:aid,date:today(),label:`PP ${g.prof} - ${ppFmt(n)} - ${lab}${x.opt?' ('+PPOPT[x.opt]+')':''}`,cout:0,key:'pp:'+g.prof,pp:n,ppel:x};
+    if(r.d)a.fortD=r.d;c.fortune.cur=r.cur;if(oldA){oldA.ppel.fin=gd||{};oldA.ppel.finT='remp';a.remp=oldA.id;}
+    c.achats.push(a);S.dlg=null;saveChar(c);toast('Achat enregistré');return;}
   const e=ppSelEl(g,c0);if(!e)return;const cost=ppCost(e,g.opt,c0);if(cost>have)return;if(ppPreMiss(e,c0).length&&!(canEdit()&&g.ov))return;
   const opt=e.rub==='A'||(e.cost&&e.cost.k==='hf')?g.opt:(e.cost&&e.cost.k==='tm'&&isExoF(c0)?(g.opt==='t'?'t':'m'):''),prec=(g.prec||'').trim();pr.note=have-cost;
   const x={id:g.sel==='titre'?'titre:'+g.prof:g.sel,prof:g.prof,rub:e.rub,nom:e.nom,opt};if(e.titre)x.titre=true;if(prec)x.prec=prec;ctcLinkX(x);
@@ -295,7 +306,7 @@ function pfAct(a,d,t){const g=S.dlg,G=isGest();
   if(g.kind==='ppBuy'){
     if(PP_CART_ACTS.has(a)){const c=S.chars[g.cid],pr=c&&(c.profils||[]).find(x=>x.nom===g.prof);if(!pr)return;if(a==='ppCBuy'){ppCartBuy(g);return false;}ppCartAct(a,d,g,ppCtxGame(c,pr,g));return;}
     if(a==='ppRub')g.rub=d.v;else if(a==='ppPick'){const e=ppEls()[d.id];if(!e)return;const c=S.chars[g.cid];g.sel=d.id;g.prec='';g.ov=false;g.opt=e.rub==='A'?(ppBought(c).some(x=>x.ppel.opt==='p'&&x.ppel.rub==='A')?'s':'p'):(e.cost&&e.cost.k==='hf'?(e.cost.a==null?'f':'h'):'');}
-    else if(a==='ppTitre'){g.sel='titre';g.opt='';g.prec='';g.ov=false;}else if(a==='ppOther'){g.sel='other';g.olab='';g.ocost='';}
+    else if(a==='ppTitre'){g.sel='titre';g.opt='';g.prec='';g.ov=false;}else if(a==='ppOther'){g.sel='other';g.olab='';g.ocost='';g.orub='';g.ofort='';g.opt='';}
     else if(a==='ppBack')g.sel=null;else if(a==='ppOpt')g.opt=d.v;else if(a==='ppOv'){if(G)g.ov=!g.ov;}
     else if(a==='ppBuyOk'){if(!canEditC(S.chars[g.cid]))return false;ppBuyOk(g);return false;}
     return;}
@@ -329,7 +340,8 @@ function pfInput(t,ev){const g=S.dlg;if(!g)return false;const D=t.dataset;
   if(D.ppcart!==undefined&&(g.kind==='ppBuy'||g.kind==='cwPP')){const it=(g.cart||[])[+D.ppcart];if(it)it.prec=t.value;return true;}
   if(D.ppb!==undefined&&g.kind==='ppBuy'){g[D.ppb]=t.value;
     if(D.ppb==='q'&&ev==='input'){S._force=true;render();const el=document.querySelector('[data-ppb="q"]');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}}
-    else if((D.ppb==='olab'||D.ppb==='ocost')){const b=q0('#sheetRoot [data-act="ppBuyOk"]');if(b)b.disabled=!((+String(g.ocost||'').replace(',','.')||0)>0&&(g.olab||'').trim());}
+    else if(D.ppb==='orub'){if(g.orub==='A'&&!g.opt){const c=S.chars[g.cid];g.opt=c&&ppBought(c).some(x=>x.ppel.opt==='p'&&x.ppel.rub==='A'&&!x.ppel.fin)?'s':'p';}if(ev==='change'){S._force=true;render();}}
+    else if((D.ppb==='olab'||D.ppb==='ocost')){const b=q0('#sheetRoot [data-act="ppBuyOk"]');if(b)b.disabled=!ppOthOk(g);}
     return true;}
   return false;}
 /* ---------- Paramètres › Relations : jauges (taille et difficulté par rang du PNJ et par objectif) ---------- */
