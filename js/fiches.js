@@ -19,6 +19,7 @@ const FI_IC={
   objet:'<path d="M9 3h6"/><path d="M10 3v3.2C7 7.7 5.5 10 5.5 13a6.5 6.5 0 0 0 13 0c0-3-1.5-5.3-4.5-6.8V3"/>',
   pouvoirs:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M5 18.5h14"/>',
   perso:'<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/>',
+  ronce:'<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/>',
   bete:'<path d="M4 15c2-6 6-9 11-9 2.5 0 4.5 1 5 3-1.5-.5-3 0-3.5 1.5L15 16c-1 2-3 3-5 3H6"/><path d="M15 9.5h.01"/><path d="M8 19l-1 2M11 19l-.5 2"/>'
 };
 /* Genres de fiche */
@@ -162,7 +163,7 @@ function fiUniHome(){const G=isGest(),pl=(n,s,p)=>n+' '+(n>1?p:s);
   const fg=g=>nv(g,fiAll().filter(f=>f.genre===g&&fiSee(f)));
   const grp=(t,rows)=>`<div class="ux2grp"><div class="pgrp">${t}</div><div class="plst">${rows.join('')}</div></div>`;
   return `<div class="pghead"><h2>Univers</h2></div><div class="ux2home">`
-    +grp('Récit',[row('chron','chron','Chronique',chUniSum(),nv('evenement',chEvs())),row('chrono','chrono','Histoire',cnt('chrono'),fg('chrono')),row('secrets','secrets','Secrets',sec,0,np)])
+    +grp('Récit',[row('chron','chron','Chronique',chUniSum(),nv('evenement',chEvs())),row('chrono','chrono','Histoire',cnt('chrono'),fg('chrono')),row('secrets','secrets','Secrets',sec,0,np)].concat(typeof ronSum==='function'?[row('ronce','ronce','La Ronce illustrée',ronSum(),nv('ronce',ronL()))]:[]))
     +grp('Société',[row('pnj','pnj','PNJ',pnjL.length+' PNJ',nv('pnj',pnjL)),row('famille','famille','Familles',cnt('famille'),fg('famille')),row('org','org','Organisations',cnt('org'),fg('org'))])
     +grp('Monde',[row('lieu','lieu','Lieux',cnt('lieu'),fg('lieu')),row('carte','carte','Cartes',cnt('carte'),fg('carte')),row('objet','objet','Objets',cnt('objet'),fg('objet'))])
     +grp('Féerie',[row('creatures','races','Races',rac,0),row('pouvoirs','pouvoirs','Pouvoirs et capacités',uniPwSum(),0),row('art','art','Arts obscurs',cnt('art'),fg('art')),row('bete','bete','Bestiaire',cnt('bete'),fg('bete'))])+`</div>`;}

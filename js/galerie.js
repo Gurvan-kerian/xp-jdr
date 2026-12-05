@@ -55,6 +55,7 @@ function gaEmpty(c,role){const lab=GA_ROLES[role].toLowerCase();
 /* ---------- écritures ---------- */
 function gaSetRole(c0,r,k){const c=clone(c0);c.galR={...gaRoleDef(c0),...(c0.galR||{})};c.galR[r]=k||'';return c;}
 function gaAfterPtr(g){if(!g||!g.then)return;
+  if(g.then==='ronce'){if(!ronCan())return;const k=g.cid;ronPut(G=>[...G.filter(e=>e&&e.k!==k),{k,cree:new Date().toISOString(),par:ME||''}]);return;} /* 05/12 : La Ronce illustrée */
   {const mf=/^galf:(.+)$/.exec(g.then);if(mf){const f0=S.fiches[mf[1]];if(!f0)return;const f=clone(f0);f.gal=[...(f.gal||[]).filter(k=>k!==g.cid),g.cid];fiSave(f,true);return;}} /* passe UX (lot D) : galerie d'une fiche */
   const m=/^gal:([^:]+)(?::(\w+))?$/.exec(g.then);if(!m)return;const c0=S.chars[m[1]];if(!c0)return;
   let c=clone(c0);c.gal=[...(c.gal||[]).filter(k=>k!==g.cid),g.cid];if(m[2])c=gaSetRole(c,m[2],g.cid);saveChar(c);}
@@ -67,6 +68,7 @@ function gaDel(cid,k){const c0=S.chars[cid];if(!c0||!gaCan(c0))return;let c=clon
 /* ---------- fenêtres ---------- */
 ['gaImg','gaPick','gaFImg'].forEach(k=>FI_DLG.add(k));
 function gaSheet(g){if(g.kind==='gaCadEd')return gaCadSheet(g); /* lot 6 ter */
+  if(g.kind==='gaRImg')return ronSheet(g); /* 05/12 : La Ronce illustrée */
   if(g.kind==='gaFImg'){const f=S.fiches[g.fid];if(!f||!gaFiCan(f)||!gaFiKeys(f).includes(g.k))return null; /* passe UX (lot D) : image de la galerie d'une fiche */
     return fiShell(g,'Image',`<div class="blkhd" style="display:flex;align-items:center;gap:8px"><h2 style="flex:1;margin:0">Image</h2><button type="button" class="ibtn sm" data-act="closeSheet" aria-label="Fermer">✕</button></div>
       <div class="gaprev"><img src="${gaSrc(g.k)||FI_PIX}" alt=""><div class="muted small">${esc(f.nom)}<br><button type="button" class="lk" data-act="gaView" data-cid="${esc(f.id)}" data-k="${esc(g.k)}">Agrandir</button></div></div>
@@ -82,6 +84,7 @@ function gaSheet(g){if(g.kind==='gaCadEd')return gaCadSheet(g); /* lot 6 ter */
       <div class="gagrid" style="margin-top:10px">${K.map(k=>`<button type="button" class="gat gapk" data-act="gaPickOk" data-k="${esc(k)}" aria-label="Choisir cette image"><img src="${gaSrc(k)||FI_PIX}" alt=""></button>`).join('')}<label class="gaadd"><b aria-hidden="true">+</b>Ajouter une image${gaAddIn(c,g.r)}</label></div>`);}
   return null;}
 function gaAct(a,d){if(/^gaCad/.test(a))return gaCadAct(a,d); /* lot 6 ter : recadrage */
+  if(/^gaR[A-Z]/.test(a)&&ronAct(a,d))return true; /* 05/12 : La Ronce illustrée */
   const g=S.dlg;
   if(a==='gaFs'){const c0=S.chars[d.id];if(!c0||!canEditC(c0)||c0.type!=='PNJ')return true;const c=clone(c0);if(d.v&&d.v!=='fs'&&GA_NAT[d.v])c.fs=d.v;else delete c.fs;saveChar(c);render();return true;}
   if(a==='gaView'){const k=d.k,c=S.chars[d.cid],f=!c&&S.fiches&&S.fiches[d.cid];const src=gaSrc(k);if(src)fiViewer(src,k,c?(c.court||c.nom):f?f.nom:'');return true;}
@@ -92,8 +95,8 @@ function gaAct(a,d){if(/^gaCad/.test(a))return gaCadAct(a,d); /* lot 6 ter : rec
   if(a==='gaPick'){const c=S.chars[d.cid];if(!gaCan(c))return true;fiOpenDlg({kind:'gaPick',cid:c.id,r:d.r});render();return true;}
   if(a==='gaRole'){if(!g||g.kind!=='gaImg')return true;const c=S.chars[g.cid];if(!gaCan(c))return true;const on=gaRole(c,d.r)===g.k;saveChar(gaSetRole(c,d.r,on?'':g.k));S._fiRedraw=true;render();return true;}
   if(a==='gaPickOk'){if(!g||g.kind!=='gaPick')return true;const c=S.chars[g.cid];if(!gaCan(c))return true;saveChar(gaSetRole(c,g.r,d.k));S.dlg=null;render();return true;}
-  if(a==='gaDelAsk'){if(g&&(g.kind==='gaImg'||g.kind==='gaFImg')){g.del=true;S._fiRedraw=true;render();}return true;}
-  if(a==='gaDelNo'){if(g&&(g.kind==='gaImg'||g.kind==='gaFImg')){g.del=false;S._fiRedraw=true;render();}return true;}
+  if(a==='gaDelAsk'){if(g&&(g.kind==='gaImg'||g.kind==='gaFImg'||g.kind==='gaRImg')){g.del=true;S._fiRedraw=true;render();}return true;}
+  if(a==='gaDelNo'){if(g&&(g.kind==='gaImg'||g.kind==='gaFImg'||g.kind==='gaRImg')){g.del=false;S._fiRedraw=true;render();}return true;}
   if(a==='gaDelOk'){if(!g||g.kind!=='gaImg')return true;gaDel(g.cid,g.k);S.dlg=null;render();setTimeout(()=>toast('Image supprimée'),0);return true;}
   return false;}
 /* ---------- Image dans un texte (éditeur « @ ») ---------- */
@@ -313,3 +316,34 @@ function fmAct(a,d){const g=S.dlg;
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.fm===undefined||!S.dlg||S.dlg.kind!=='fmEd')return;S.dlg[t.dataset.fm]=t.value;
   if(t.dataset.fm==='nom'){const b=document.querySelector('#sheetRoot [data-act="fmOk"]');if(b)b.disabled=!t.value.trim();}});
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.fm===undefined||!S.dlg||S.dlg.kind!=='fmEd')return;S.dlg[t.dataset.fm]=t.value;if(t.dataset.fm==='bete'){S._fiRedraw=true;render();}});
+/* ---------- La Ronce illustrée (05/12/2026) : galerie commune de la table — meta/ronce = {gal:[{k, cree, par}]} ;
+   images seules (ni légende, ni lien, ni œil) ; ajout et suppression par tout identifié hors Visiteur ; plus récentes en tête ;
+   page Univers › Récit (S.uni='ronce') et bloc sous les PJ (4 dernières + « Tout voir ») ---------- */
+const RON_T='La Ronce illustrée';
+const ronL=()=>((S.ronce&&Array.isArray(S.ronce.gal))?S.ronce.gal:[]).filter(e=>e&&e.k&&gaHas(e.k)).slice().sort((a,b)=>String(b.cree||'').localeCompare(String(a.cree||'')));
+const ronCan=()=>isUser()&&!S.visit;
+const ronAddIn=()=>`<input type="file" accept="image/*" data-ptrfile="${esc('gal-ronce-'+Date.now().toString(36)+Math.floor(Math.random()*1e3))}" data-plab="${esc(RON_T)}" data-ptrthen="ronce" hidden>`;
+const ronDots=k=>`<button type="button" class="gadots" data-act="gaRImg" data-k="${esc(k)}" aria-label="Actions sur l'image"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>`;
+const ronTile=(k,E)=>`<div class="gat ron"><button type="button" class="gaimg" data-act="gaRView" data-k="${esc(k)}" aria-label="Agrandir l'image"><img src="${gaSrc(k)||FI_PIX}" data-big="${S.ptr&&S.ptr[k]?'':esc(k)}" alt=""></button>${E?ronDots(k):''}</div>`;
+function ronSum(){const n=ronL().length;return n?n+' image'+(n>1?'s':''):'aucune image';}
+function ronView(){const L=ronL(),E=ronCan();
+  let h=fiUniBack()+`<div class="pghead"><h2>${RON_T}</h2>${E?`<label class="pbtn big" style="cursor:pointer" aria-label="Ajouter une image">+${ronAddIn()}</label>`:''}</div>`;
+  if(!L.length)return h+`<div class="card empty">Pas encore d'image.${E?' Ajoute la première avec « + ».':''}</div>`;
+  return h+`<div class="gagrid ronw">${L.map(e=>ronTile(e.k,E)).join('')}</div>`;}
+/* Bloc sous les PJ (page Personnages) : absent tant que la galerie est vide */
+function ronTeamBlk(){const L=ronL();if(!L.length)return '';
+  return `<div class="ronhd"><h3 class="tgh" style="flex:1">${RON_T}</h3><button type="button" class="lk" data-act="gaRGo">Tout voir (${L.length})</button></div><div class="gagrid ronw ronb">${L.slice(0,4).map(e=>ronTile(e.k,false)).join('')}</div>`;}
+function ronPut(fn){const d=S.ronce&&typeof S.ronce==='object'?S.ronce:{};const n={...d,gal:fn(Array.isArray(d.gal)?d.gal.slice():[])};S.ronce=n;persist('meta/ronce',n);}
+function ronDel(k){if(!ronCan())return;ronPut(G=>G.filter(e=>e&&e.k!==k));fiBigDel(k);
+  if(S.ptr&&S.ptr[k]){const m={...S.ptr};delete m[k];S.ptr=m;persistDel('portraits/'+k);S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});}}
+FI_DLG.add('gaRImg');
+function ronSheet(g){if(!ronCan()||!ronL().some(e=>e.k===g.k))return null;
+  return fiShell(g,'Image',`<div class="blkhd" style="display:flex;align-items:center;gap:8px"><h2 style="flex:1;margin:0">Image</h2><button type="button" class="ibtn sm" data-act="closeSheet" aria-label="Fermer">✕</button></div>
+    <div class="gaprev"><img src="${gaSrc(g.k)||FI_PIX}" alt=""><div class="muted small">${RON_T}<br><button type="button" class="lk" data-act="gaRView" data-k="${esc(g.k)}">Agrandir</button></div></div>
+    ${g.del?`<div class="xpbox">Supprimer cette image de la galerie ?</div><div class="actions"><button class="btn" data-act="gaDelNo">Annuler</button><button class="btn danger" data-act="gaRDelOk">Confirmer</button></div>`:`<div class="actions"><button class="btn ghost" style="margin-right:auto;color:var(--bad)" data-act="gaDelAsk">Supprimer</button><button class="btn pri" data-act="closeSheet">Fermer</button></div>`}`);}
+function ronAct(a,d){const g=S.dlg;
+  if(a==='gaRView'){const L=ronL(),i=L.findIndex(e=>e.k===d.k);if(i<0)return true;const src=gaSrc(d.k);if(src)fiViewer(src,d.k,RON_T,{L:L.map(e=>({k:e.k,lab:RON_T})),i});return true;}
+  if(a==='gaRGo'){S.view='univers';S.uni='ronce';S.fi=null;S.sec=null;S.rf=null;S.chPage=null;S.ctEl=null;uniSeenSet('ronce');window.scrollTo(0,0);render();return true;}
+  if(a==='gaRImg'){if(!ronCan())return true;fiOpenDlg({kind:'gaRImg',k:d.k});render();return true;}
+  if(a==='gaRDelOk'){if(!g||g.kind!=='gaRImg')return true;ronDel(g.k);S.dlg=null;render();setTimeout(()=>toast('Image supprimée'),0);return true;}
+  return false;}

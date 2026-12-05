@@ -1518,3 +1518,8 @@ nav.tabs{border-top:2px solid var(--brass)}
 .shstpw{display:flex;flex-direction:column;align-items:center;gap:1px;flex:none}
 .shstxp{font-size:11px;line-height:1;color:var(--accent);white-space:nowrap}.shstxp b{font-weight:700}
 @media (min-width:900px){.shstpw{flex-direction:row;gap:8px}.shstxp{font-size:14px}}
+/* La Ronce illustrée (05/12/2026) : galerie commune */
+.gat.ron{aspect-ratio:1/1}
+.ronhd{display:flex;align-items:baseline;gap:8px;margin-top:16px}
+.ronhd .tgh{margin:0 0 6px}
+.ronhd .lk{font-size:13px}

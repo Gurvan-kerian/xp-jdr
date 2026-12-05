@@ -42,8 +42,9 @@ function viewTeam(){
   if(isTech()){h+=`<div class="tgrid">${al(act).map(i=>teamCard(S.chars[i])).join('')}${B.map(cwCard).join('')}</div>`;}
   else{const mine=act.filter(i=>ME&&owners(S.chars[i]).some(p=>p.id===ME)),oth=al(act.filter(i=>!mine.includes(i))),mb=B.filter(b=>b.par===ME);
     if(mine.length||mb.length)h+=`<h3 class="tgh">Mes personnages</h3><div class="tgrid">${mine.map(i=>teamCard(S.chars[i])).join('')}${mb.map(cwCard).join('')}</div>`;
-    if(oth.length)h+=`<h3 class="tgh">La troupe</h3><div class="tgrid">${oth.map(i=>teamCard(S.chars[i])).join('')}${B.filter(b=>b.par!==ME).map(cwCard).join('')}</div>`;}
+    if(oth.length)h+=`<h3 class="tgh">La cour de la Ronce</h3><div class="tgrid">${oth.map(i=>teamCard(S.chars[i])).join('')}${B.filter(b=>b.par!==ME).map(cwCard).join('')}</div>`;}
   if(arc.length)h+=`<h3 class="tgh">Archives</h3><div class="tgrid">${al(arc).map(i=>teamCard(S.chars[i])).join('')}</div>`;
+  if(typeof ronTeamBlk==='function')h+=ronTeamBlk(); /* 05/12 : La Ronce illustrée, 4 dernières images */
   return h;
 }
 function teamNewSheet(){return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Nouveau personnage"><div class="in"><div class="blkhd"><h2 style="flex:1;margin:0">Nouveau personnage</h2><button type="button" class="ibtn sm" data-act="closeSheet" aria-label="Fermer">✕</button></div>

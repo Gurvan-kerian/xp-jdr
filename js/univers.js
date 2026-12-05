@@ -49,6 +49,7 @@ function viewUnivers(){
   if(S.uni==='chron'||S.uni==='evenement'||S.uni==='agenda')return chUniView(); /* lot 3 */
   if(S.uni==='pouvoirs'){const m=/^(pw|cap):(.+)$/.exec(S.fi||'');return m?pwPageView(m[1],m[2]):fiUniBack()+viewUniPw();} /* lot 2 bis ; UX2 : page */
   if(S.uni==='creatures')return (S.rf?'':fiUniBack()+`<div class="pghead"><h2>Races</h2>${typeof canRaceEd==='function'&&canRaceEd(null)?`<button type="button" class="pbtn big" data-act="rfNew" aria-label="Nouvelle race">+</button>`:''}</div>`)+viewRaces(); /* passe UX (C3) : « + » d'en-tête */
+  if(S.uni==='ronce'&&typeof ronView==='function')return ronView(); /* 05/12 : La Ronce illustrée */
   if(!S.secretsReady)return fiUniBack()+`<div class="card empty">Chargement des secrets…</div>`;
   const s=S.sec!=null&&secById(S.sec);
   return s?viewSecret(s):fiUniBack()+`<h2 style="margin-top:2px">Secrets</h2>`+viewSecretList();

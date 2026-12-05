@@ -117,7 +117,7 @@ const fill=async(page,sel,v)=>{await page.fill(sel,String(v));await page.dispatc
     {const {page,errs,ctx}=await open(browser,base,db,'anne');
       const m=await E(page,()=>{S.dlg={kind:'menu'};S._force=true;render();return document.getElementById('sheetRoot').innerText;});ok(!/Paramètres/.test(m),'menu « Plus » du joueur sans Paramètres');
       const t=await E(page,()=>{S.dlg=null;S.view='team';S._force=true;render();return document.getElementById('app').innerText;});
-      ok(/Mes personnages/i.test(t)&&/La troupe/i.test(t),'groupes Mes personnages / La troupe');
+      ok(/Mes personnages/i.test(t)&&/La cour de la Ronce/i.test(t),'groupes Mes personnages / La cour de la Ronce');
       ok(await E(page,()=>canEditC(S.chars.kerian)&&!isGest()&&!isTech()),'droits : personnage visible modifiable, sans gestion');
       await ctx.close();ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs.join(' | '):''));}
     console.log('6. Carnets : aidant');
