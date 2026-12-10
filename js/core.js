@@ -71,7 +71,7 @@ function itemRow(c,key,dispo){
   const r=ref(c,key);if(!r)return '';const cur=r.o.cur||0,max=r.max,to=(c.plan||{})[key];
   const planned=!!to&&to>cur,atMax=max!=null&&cur>=max;
   const gt=!atMax&&r.kind==='art'&&typeof aoGate==='function'?aoGate(c,key,cur+1):''; /* arts obscurs : sorts requis */
-  const k=atMax?0:lvlCost(r.kind,cur+1),can=!atMax&&k<=dispo&&!gt;
+  const k=atMax?0:lvlCostC(c,r.kind,cur+1),can=!atMax&&k<=dispo&&!gt;
   const acc=isAcc(c,key); /* onglet Progression : l'accrue s'affiche toujours (la forme ne joue que dans « Fiche complète ») */
   const lvTxt=max!=null?`${cur+(acc?1:0)}<small>/${max+(acc?1:0)}</small>`:`${cur}`;
   const tail=atMax?`<span class="pill plan" style="grid-column:2/4;justify-self:end">★ max</span>`:

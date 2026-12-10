@@ -68,7 +68,7 @@ const DER_ICO={'PdV':'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 1
 'Base tir':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/>'};
 const derIco=n=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DER_ICO[n]||''}</svg>`;
 /* « Achetable maintenant » : la ligne peut-elle être achetée avec le dispo ? */
-function canBuyKey(c,key,dispo){const r=ref(c,key);if(!r)return false;const cu=r.o.cur||0;if(r.max!=null&&cu>=r.max)return false;if(r.kind==='art'&&aoGate(c,key,cu+1))return false;return lvlCost(r.kind,cu+1)<=dispo;}
+function canBuyKey(c,key,dispo){const r=ref(c,key);if(!r)return false;const cu=r.o.cur||0;if(r.max!=null&&cu>=r.max)return false;if(r.kind==='art'&&aoGate(c,key,cu+1))return false;return lvlCostC(c,r.kind,cu+1)<=dispo;}
 const GSHORT={'Féerie':'Féerie','Une caractéristique':'Caract.','Une compétence':'Comp.','Atouts féeriques':'Atouts'};
 function goalBlock(c,s){const p=rangInfo(c);if(!p)return '';const open=!!(S.goalOpen&&S.goalOpen[c.id]);
   if(p.done)return `<div class="goal done"><b>Rang Légendaire</b> · atteint</div>`;
@@ -463,6 +463,7 @@ function rgData(){const R=RULES,P=STAGES,v=PRM;
     ['Caractéristique accrue','Une seule par personnage : +1 au score, au-delà du maximum (Esprit 6/9 devient 7/10). Coûts et paliers se calculent sans ce bonus.'],
     ['Arts obscurs',`Débloqués par le MJ quand les prérequis sont atteints. Rang : au prix d'une compétence, jusqu'à la fin de la dernière tranche de niveaux (${v.aoMax} pour les arts aux 4 niveaux d'origine). Sort : ${v.aoSort} XP. Nouvelle tranche de compétence : ${v.aoReq} sorts du niveau précédent. Niveaux « attribués » : donnés par le MJ.`],
     ['Enseignement','Avec un enseignant : −1 ou −2 XP (0 au minimum) sur un niveau de compétence utile ou futile, une spécialité ou un sort.'], /* passe UX (Z6-3) */
+    ['Fortune réduite','Avec la spécialité Argent (Classe) ou Finance (Sciences) : un rang de Fortune coûte niveau visé × '+R.fortune+' − niveau de la compétence en XP (0 au minimum ; non cumulables : la compétence la plus haute compte). Achats en XP seulement, pas à la création.'], /* 10/12 */
     ['Autres dépenses','Fief, Triche, PNJ : montant libre.']];
   const pp=[['PP gagnés',`Atteindre le rang N d'un profil donne N PP sur ce profil.`],['Rang de profil (PJ)','Moyenne des quatre compétences du profil, arrondie à l\'inférieur.'],
     ['Titre de profil',`${PPT_COST} PP du profil, et ${PPT_PTS} points de compétences dans ce profil.`],['Profil d\'un PNJ',xpv(R.prof)+', soit quatre compétences à la fois.']];

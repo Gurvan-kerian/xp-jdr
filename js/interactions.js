@@ -207,7 +207,7 @@ document.addEventListener('click',ev=>{
   else if(a==='nameDel'){const c=clone(S.chars[S.sel]),k=d.kind;if(!c.noms||!c.noms[k])return;c.noms[k].splice(+d.i,1);c[k].cur=Math.max(0,(c[k].cur||0)-1);saveChar(c);return;}
   else if(a==='heart'){const c=clone(S.chars[S.sel]),r=ref(c,d.key);if(!r)return;const cu=r.o.cur||0;c.plan=c.plan||{};if((c.plan[d.key]||0)>cu)delete c.plan[d.key];else if(r.max==null||cu<r.max)c.plan[d.key]=cu+1;saveChar(c);return;}
   else if(a==='bEns'){if(S.dlg&&S.dlg.kind==='b')S.dlg.ens=+d.v||0;} /* lot 6 : enseignement */
-  else if(a==='quick'){const c=S.chars[S.sel],r=c&&ref(c,d.key);if(!r)return;const cu=r.o.cur||0;if(r.max!=null&&cu>=r.max)return;if(r.kind==='art'&&aoGate(c,d.key,cu+1))return;if(lvlCost(r.kind,cu+1)-(ENS_KINDS.has(r.kind)?2:0)>summary(c,S.events).dispo)return;S.dlg={kind:'b',id:c.id,key:d.key,from:cu,nom:''};}
+  else if(a==='quick'){const c=S.chars[S.sel],r=c&&ref(c,d.key);if(!r)return;const cu=r.o.cur||0;if(r.max!=null&&cu>=r.max)return;if(r.kind==='art'&&aoGate(c,d.key,cu+1))return;if(lvlCostC(c,r.kind,cu+1)-(ENS_KINDS.has(r.kind)?2:0)>summary(c,S.events).dispo)return;S.dlg={kind:'b',id:c.id,key:d.key,from:cu,nom:''};}
   else if(a==='undoLvl'){const u=undoLevel(cur(),S.sheet.key);S.sheet=null;if(u)saveChar(u.c);return;}
   else if(a==='step'){S.sheet.to+= +d.d;}
   else if(a==='specToggle'){S.specOpen=S.specOpen||{};const k=S.sel+'|'+d.key;S.specOpen[k]=!S.specOpen[k];}
@@ -382,7 +382,7 @@ document.addEventListener('click',ev=>{
       if(g.nom==='Domaine'){A.label='Dépense · Fief (transfert)';A.dom=true;const fx=typeof fgDefOf==='function'?(g.fief&&fgFiefsOf(c).includes(g.fief)?g.fief:fgDefOf(c)):null;if(fx)A.fief=fx;} /* lot 7 : fief crédité */
       saveChar(n);return;}
     if(g.kind==='u'){const c=S.chars[g.id],l=c&&lastAutre(c,g.nom),u=c&&undoAutre(c,g.nom);if(u){saveChar(u.c);if(l&&l.xfer)saveEvents(S.events.filter(e=>e.id!==l.xfer));}else render();return;}
-    if(g.kind==='b'){const c=S.chars[g.id],r=c&&ref(c,g.key),nm=(g.nom||'').trim(),named=r&&(r.kind==='atout'||r.kind==='spec');const ens=ENS_KINDS.has(r&&r.kind)?(+g.ens||0):0;if(r&&(!named||nm)&&(r.o.cur||0)===g.from&&Math.max(0,lvlCost(r.kind,g.from+1)-ens)<=summary(c,S.events).dispo&&(r.max==null||g.from<r.max))saveChar(buy(c,g.key,g.from+1,today(),named?nm:undefined,ens));else render();return;}if(g.kind==='c')removeChar(g.id);else if(g.kind==='p')removePlayer(g.id);else if(g.kind==='g')saveEvents(S.events.filter(e=>e.id!==g.id));return;}
+    if(g.kind==='b'){const c=S.chars[g.id],r=c&&ref(c,g.key),nm=(g.nom||'').trim(),named=r&&(r.kind==='atout'||r.kind==='spec');const ens=ENS_KINDS.has(r&&r.kind)?(+g.ens||0):0;if(r&&(!named||nm)&&(r.o.cur||0)===g.from&&Math.max(0,lvlCostC(c,r.kind,g.from+1)-ens)<=summary(c,S.events).dispo&&(r.max==null||g.from<r.max))saveChar(buy(c,g.key,g.from+1,today(),named?nm:undefined,ens));else render();return;}if(g.kind==='c')removeChar(g.id);else if(g.kind==='p')removePlayer(g.id);else if(g.kind==='g')saveEvents(S.events.filter(e=>e.id!==g.id));return;}
   else if(a==='addP'){if(!isGest())return;const n=S.newP.nom.trim();if(n){const p={id:slug(n),nom:n,role:S.newP.role,parti:false,persos:[]};S.newP={nom:'',role:'Joueur'};S.dlg=null;savePlayer(p);return;}}
   render();
 });

@@ -82,7 +82,7 @@ function pnjShares(c,events){if(!c||c.type!=='PNJ'||!c.pj||!c.pjDate)return [];c
 function gainsOf(c,events){const by={};let t=0;for(const e of events)for(const en of e.entries)if(en.perso===c.id){by[en.nature]=(by[en.nature]||0)+en.montant;t+=en.montant;}
   for(const sh of pnjShares(c,events))if(sh.montant){by[sh.nature]=(by[sh.nature]||0)+sh.montant;t+=sh.montant;}return{by,total:t};}
 function spent(c){return (c.achats||[]).reduce((s,a)=>s+(a.cout||0),0);}
-function planItems(c){const out=[];for(const key of Object.keys(c.plan||{})){const to=c.plan[key];const r=ref(c,key);if(!r)continue;const cur=r.o.cur||0;if(to>cur)out.push({key,nom:r.nom,kind:r.kind,from:cur,to,cost:cum(r.kind,cur,to)});}return out;}
+function planItems(c){const out=[];for(const key of Object.keys(c.plan||{})){const to=c.plan[key];const r=ref(c,key);if(!r)continue;const cur=r.o.cur||0;if(to>cur)out.push({key,nom:r.nom,kind:r.kind,from:cur,to,cost:cumC(c,r.kind,cur,to)});}return out;}
 function summary(c,events){const g=gainsOf(c,events).total,d=spent(c),dispo=g-d,pl=planItems(c),prevu=pl.reduce((s,x)=>s+x.cost,0);return{gains:g,spent:d,dispo,prevu,manque:Math.max(0,prevu-dispo),plan:pl};}
 function bestOf(c,kind,keys,label,target){
   let best=0,cheap=null;
@@ -167,6 +167,15 @@ const specCost=(key,nom)=>key.startsWith('fut:')?RULES.specFut:nrm(nom)==='mauva
 /* Catalogue proposé pour une cible : compétence, profil de PNJ (union de ses compétences) ou futile (aucun) */
 function specCatalog(key,c){if(key.startsWith('comp:')){const l=CATSPEC[key.slice(5)]||[];return c&&c.race==='Fouinard'&&key==='comp:Conduite'?l.concat([['Tous véhicules à moteur','PRÉC',1]]):l;}if(key.startsWith('prof:'))return (PROFCOMPS[key.slice(5)]||[]).flatMap(c=>CATSPEC[c]||[]);return [];}
 function specsOf(c){return Array.isArray(c.specs)?c.specs:[];}
+/* 10/12 : réduction du coût de la Fortune — spécialité Argent (Classe) ou Finance (Sciences), non cumulables :
+   coût d'un rang = niveau visé × 2 − niveau de la compétence (la plus haute si les deux), 0 au minimum ; achats en XP seulement */
+const FORT_RED=[['argent','Classe'],['finance','Sciences']];
+function fortRed(c){if(!c)return null;let b=null;const sp=specsOf(c);
+  for(const [s,comp] of FORT_RED){const x=sp.find(y=>nrmS(y.nom)===s&&(!y.cible||y.cible==='comp:'+comp));if(!x)continue;
+    const r=ref(c,'comp:'+comp),n=r?(r.o.cur||0):0;if(!b||n>b.n)b={n,spec:x.nom,comp};}
+  return b&&b.n>0?b:null;}
+function lvlCostC(c,kind,l){const k=lvlCost(kind,l);if(kind!=='fortune')return k;const f=fortRed(c);return f?Math.max(0,k-f.n):k;}
+function cumC(c,kind,from,to){let s=0;for(let l=from+1;l<=to;l++)s+=lvlCostC(c,kind,l);return s;}
 const specAnon=c=>Math.max(0,(c.spec&&c.spec.cur||0)-specsOf(c).length);
 const specToAttach=c=>specAnon(c)+specsOf(c).filter(x=>!x.cible).length;
 /* Reprise : rattache les spécialités déjà nommées quand le nom correspond au livre */
@@ -259,7 +268,7 @@ const NOMRE=/^\s*(atouts?\s+f[ée]eriques?|sp[ée]cialit[ée]s?)\s*\((.+)\)\s*$/
 function nameList(c,kind){const out=[];for(const a of c.achats||[]){const m=NOMRE.exec(a.label||'');if(!m)continue;const k=/^atout/i.test(m[1])?'atout':'spec';const n=m[2].trim();if(k!==kind||/^\d+\s*(→|->)\s*\d+$/.test(n))continue;out.push(n);}return out.concat((c.noms&&c.noms[kind])||[]);}
 function normNoms(c){for(const k of ['atout','spec']){if(c[k]){const n=nameList(c,k).length;if((c[k].cur||0)<n)c[k].cur=n;}}return migrateAtouts(migrateSpecs(c));}
 function buy(c,key,to,today,nom,ens){
-  const n=clone(c),r=ref(n,key),from=r.o.cur||0;ens=+ens||0;const cost=Math.max(0,cum(r.kind,from,to)-ens);r.o.cur=to; /* lot 6 : enseignement (−1 / −2, 0 au minimum) */
+  const n=clone(c),r=ref(n,key),from=r.o.cur||0;ens=+ens||0;const cost=Math.max(0,cumC(c,r.kind,from,to)-ens);r.o.cur=to; /* lot 6 : enseignement (−1 / −2, 0 au minimum) */
   const label=nom?(r.kind==='atout'?`Atout féerique (${nom})`:`Spécialité (${nom})`):(r.kind==='atout'||r.kind==='spec')?`${r.nom} (${from}→${to})`:`${r.nom} ${to}`;
   const aid='a'+Date.now().toString(36)+Math.floor(Math.random()*1e3);n.achats=n.achats||[];n.achats.push({id:aid,date:today,label:label+(ens?' · enseignement −'+ens:''),cout:cost,key,from,to,...(ens?{ens}:{})});
   if(nom&&r.kind==='spec')n.specs=[...specsOf(n),{nom,cible:null,achat:aid}];
@@ -275,7 +284,7 @@ function lastBuy(c,key){const r=ref(c,key);if(!r)return null;const cur=r.o.cur||
  for(let i=A.length-1;i>=0;i--){const a=A[i];if(a.key===key&&a.to===cur&&a.from<cur)return a;}return null;}
 function undoLevel(c,key){const a=lastBuy(c,key);if(!a)return null;const n=clone(c),r=ref(n,key),cur=r.o.cur||0,na=n.achats.find(x=>x.id===a.id);let refund;
   if(a.to-a.from<=1){refund=na.cout||0;n.achats=n.achats.filter(x=>x.id!==a.id);}
-  else{refund=Math.min(na.cout||0,lvlCost(r.kind,cur));na.cout=(na.cout||0)-refund;na.to=cur-1;na.label=(r.kind==='atout'||r.kind==='spec')?`${r.nom} (${na.from}→${na.to})`:`${r.nom} ${na.to}`;}
+  else{refund=Math.min(na.cout||0,lvlCostC(c,r.kind,cur));na.cout=(na.cout||0)-refund;na.to=cur-1;na.label=(r.kind==='atout'||r.kind==='spec')?`${r.nom} (${na.from}→${na.to})`:`${r.nom} ${na.to}`;}
   r.o.cur=cur-1;if(r.kind==='spec'&&Array.isArray(n.specs))n.specs=n.specs.filter(x=>x.achat!==a.id);if(r.kind==='atout'&&Array.isArray(n.atouts)){const e=n.atouts.find(x=>x.achat===a.id);if(e){revokeTyp(n,e);n.atouts=n.atouts.filter(x=>x!==e);}}return{c:ppSync(c,n),refund,from:cur,to:cur-1};}
 function undo(c,id){const n=clone(c),a=(n.achats||[]).find(x=>x.id===id);if(!a||!canUndo(n,a))return n;ref(n,a.key).o.cur=a.from;n.achats=n.achats.filter(x=>x.id!==id);return ppSync(c,n);}
 
