@@ -47,15 +47,15 @@ function saveSignals(list){S.signalDoc={list};persist('meta/signalements',S.sign
 function viewDonnees(){
   const v=S.schemaV||0,sc=S.schema||{},G=isGest();
   if(G&&S.kk&&S.kk.step)return kkView(); /* lot 8 */
-  if(G&&S.tx&&S.tx.step)return txView(); /* tableur du référentiel */
+  if(isTech()&&S.tx&&S.tx.step)return txView(); /* tableur du référentiel (MJ et gestion, 12/12) */
   /* UX3 : version sur une ligne ; journal de gestion et rattachement par nom → page « À traiter » ; import Kanka replié */
   /* passe UX (Z6-5) : version des données et journal de gestion derrière « ? » */
   const H=(S.xpHelp||{}).dn;
   let h='';
   if(H)h+=`<div class="qtip2">Données v${v}${v===SCHEMA_V?' · à jour':' · attendue v'+SCHEMA_V} · dernière mise à jour ${sc.date?'le '+fmtDate(sc.date)+(sc.by&&S.players[sc.by]?' par '+esc(S.players[sc.by].nom):''):'—'}.${(sc.hist||[]).length?' Versions : '+sc.hist.slice().reverse().map(x=>'v'+x.v+' le '+fmtDate(x.date)).join(', ')+'.':''} Journal de gestion : page « À traiter » (accueil).</div>`;
   if(S.migPending||v!==SCHEMA_V)h+=`<div class="card"><b>Données v${v}${v===SCHEMA_V?'':' · attendue v'+SCHEMA_V}</b>${S.migPending?`<div class="ui-small" style="margin-top:8px">Une mise à jour des données est en attente : voir la carte en haut de l'écran.</div>`:''}</div>`;
+  h+=txCard(); /* 12/12 : aussi pour la gestion, sans le préparé */
   if(!G)return h||'<div class="muted small">Rien à afficher.</div>';
-  h+=txCard();
   /* 29/11/2026 : carte « Import Kanka » retirée (reprise de Kanka terminée) ; le code d'import (kk*) reste pour les tests */
   return h;}
 /* Ajout manuel d'un signalement sur n'importe quel élément */
@@ -384,6 +384,18 @@ async function txReadBook(buf){const Z=await txUnzip(buf),P=s=>new DOMParser().p
         L[ci]=val;ci++;}}
     out[s.getAttribute('name')]=rows;}
   return out;}
+/* ---------- Accès de la gestion (12/12/2026) : la gestion hors MJ exporte et importe sans le préparé ----------
+   TX_L = mode limité (pas MJ en action) ; TX_HID = éléments préparés (fi:, ch:, race:, pw:, cap:) relevés au début de l'export ou de l'aperçu.
+   Mode limité : éléments préparés absents ; parties cachées d'un élément visible laissées vides (colonnes hid) ; colonnes mj retirées (Révélé, Notes MJ) ;
+   cellule visant une partie cachée ignorée et signalée ; création toujours révélée (rev) ; lignes de détail cachées gardées telles quelles. */
+let TX_L=false,TX_HID=new Set();
+function txMode(){TX_L=!isGest();TX_HID=new Set();if(!TX_L)return;
+  for(const f of Object.values(S.fiches||{}))if(f&&!fiSee(f))TX_HID.add('fi:'+f.id);
+  for(const c of Object.values(S.chars||{}))if(c&&!vis(c))TX_HID.add('ch:'+c.id);
+  for(const cr of S.creatures||[]){const r=(S.races||{})[cr.id];if(r&&!r.hum&&!raceVisible(cr,r))TX_HID.add('race:'+cr.id);}
+  for(const id of Object.keys(S.pouvoirs||{}))if(!elSeen('pw',id))TX_HID.add('pw:'+id);
+  for(const id of Object.keys(S.capacites||{}))if(!elSeen('cap',id))TX_HID.add('cap:'+id);}
+const txH=(ns,id)=>TX_L&&!!id&&TX_HID.has(ns+':'+id);
 /* ---------- Valeurs et liens ---------- */
 const txNorm=v=>String(v??'').replace(/\r\n?/g,'\n').trim();
 const txL=s=>String(s||'').split(';').map(x=>x.trim()).filter(Boolean);
@@ -403,15 +415,16 @@ const TX_SIT=[['titres','Titres','org'],['familles','Familles','famille'],['orgs
 const TX_RD=[['cap','Capacité'],['av','Avantage'],['dv','Désavantage'],['at','Atout'],['choix','Choix définitif'],['typ','Spécialité typique'],['sp','Spécialité de prédilection'],['spf','Spécialité au choix']];
 const TX_SLOT=['Pouvoir masqué 1','Pouvoir masqué 2','Pouvoir masqué 3','Pouvoir masqué 4','Pouvoir démasqué 1','Pouvoir démasqué 2','Pouvoir profond','Pouvoir légendaire'];
 const TX_POR=[['acc','Accroche'],['app','Apparence'],['tai','Taille'],['sexe','Sexe'],['rep','Mode de reproduction'],['hab','Habitat'],['car','Caractère'],['cel','Figures célèbres']];
-const txFiBy=(W,g,nom)=>{const k=nrm(nom);if(!k)return null;return Object.values(W.fi).find(f=>f&&f.genre===g&&nrm(f.nom)===k)||null;};
-const txFiN=(W,id)=>(id&&W.fi[id]&&W.fi[id].nom)||'';
-const txChN=(W,id)=>{const c=id&&W.ch[id];return c?(c.type==='PNJ'?(c.nom||c.court):(c.court||c.nom))||'':'';};
-const txChBy=(W,nom)=>{const k=nrm(nom);if(!k)return null;const L=Object.values(W.ch);return L.find(c=>nrm(c.nom)===k)||L.find(c=>nrm(c.court)===k)||L.find(c=>nrm(c.surnom)===k)||null;};
-const txRefG=(W,r)=>r?(r.id?txChN(W,r.id)||r.id:(r.nom||'')):'';
+const txFiBy=(W,g,nom)=>{const k=nrm(nom);if(!k)return null;return Object.values(W.fi).find(f=>f&&f.genre===g&&nrm(f.nom)===k&&!txH('fi',f.id))||null;};
+const txFiN=(W,id)=>(id&&!txH('fi',id)&&W.fi[id]&&W.fi[id].nom)||'';
+const txChN=(W,id)=>{const c=id&&!txH('ch',id)&&W.ch[id];return c?(c.type==='PNJ'?(c.nom||c.court):(c.court||c.nom))||'':'';};
+const txChBy=(W,nom)=>{const k=nrm(nom);if(!k)return null;const L=Object.values(W.ch).filter(c=>c&&!txH('ch',c.id));return L.find(c=>nrm(c.nom)===k)||L.find(c=>nrm(c.court)===k)||L.find(c=>nrm(c.surnom)===k)||null;};
+const txRefG=(W,r)=>r?(r.id?(txH('ch',r.id)?'':txChN(W,r.id)||r.id):(r.nom||'')):'';
 const txRefS=(W,v)=>{const c=txChBy(W,v);return c?{id:c.id}:{nom:v};};
-const txElBy=(M,nom)=>{const k=nrm(nom).replace(/œ/g,'oe');if(!k)return '';return Object.keys(M).find(id=>nrm(M[id].nom).replace(/œ/g,'oe')===k)||'';};
+const txElBy=(M,nom)=>{const k=nrm(nom).replace(/œ/g,'oe');if(!k)return '';return Object.keys(M).find(id=>!txH('pw',id)&&!txH('cap',id)&&nrm(M[id].nom).replace(/œ/g,'oe')===k)||'';};
 const txRaceNames=W=>W.cre.map(cr=>W.races[cr.id]).filter(r=>r&&!r.hum).map(r=>r.sing).filter(Boolean);
-function txRaceBy(W,v){const k=nrm(v);if(k===nrm(HUMAIN))return HUMAIN;for(const cr of W.cre){const r=W.races[cr.id];if(r&&!r.hum&&(nrm(r.sing)===k||nrm(r.fem)===k))return r.sing;}return null;}
+function txRaceBy(W,v){const k=nrm(v);if(k===nrm(HUMAIN))return HUMAIN;for(const cr of W.cre){const r=W.races[cr.id];if(r&&!r.hum&&!txH('race',cr.id)&&(nrm(r.sing)===k||nrm(r.fem)===k))return r.sing;}return null;}
+const txRaceHid=(W,nom)=>!!nom&&W.cre.some(cr=>{const r=W.races[cr.id];return r&&!r.hum&&(r.sing===nom||r.fem===nom)&&txH('race',cr.id);});
 const txCanon=(L,v)=>L.find(x=>nrm(x)===nrm(v))||null;
 /* Effets : valeur visée */
 function txFxCib(e){const c=e.cible||'';if(e.t==='rap')return '';if(e.t==='perm'){if(c==='fortune')return 'Fortune';const m=c.match(/^(car|comp|der):(.+)$/);return m?({car:'Caractéristique',comp:'Compétence',der:'Dérivée'})[m[1]]+' : '+m[2]:c;}
@@ -428,22 +441,22 @@ function txFxMk(key,c,w){const t=txKey(TX_FXT,c['Sorte']);if(!t){w(`sorte d'effe
   return {id:key&&/^fx-/.test(key)?key:uid('fx'),t,cible,val,txt,quand:txKey(TX_QD,c['Quand'])||'m'};}
 /* ---------- Colonnes ---------- */
 const txTxt=(h,k,w)=>({h,w:w||24,get:o=>o[k]||'',set:(o,v)=>{o[k]=v;}});
-const txRev=h=>({h:h||'Révélé',w:10,list:TX_YN,get:o=>txB(o.vis==='rev'),set:(o,v,x)=>{const b=txBool(v);if(b===null)return x.w(`« ${v} » : oui ou non attendu`);
+const txRev=h=>({h:h||'Révélé',mj:1,w:10,list:TX_YN,get:o=>txB(o.vis==='rev'),set:(o,v,x)=>{const b=txBool(v);if(b===null)return x.w(`« ${v} » : oui ou non attendu`);
   o.vis=b?'rev':'prep';if(x.isNew)o.eye=Object.fromEntries(fiEyeKeys(o).map(k=>[k,b]));}});
 const txNomC=(g)=>({h:'Nom',w:28,nm:1,get:o=>o.nom||'',set:(o,v,x)=>{if(!v)return x.w('le nom ne peut pas être effacé');o.nom=v;}});
-function txFiPar(h,g){return {h,w:26,get:(o,x)=>txFiN(x.W,o.parent),set:(o,v,x)=>{if(!v){o.parent='';return;}const f=txFiBy(x.W,g,v);if(!f||f.id===o.id)return x.w(`« ${v} » : fiche introuvable`);o.parent=f.id;}};}
+function txFiPar(h,g){return {h,w:26,hid:o=>txH('fi',o.parent),get:(o,x)=>txFiN(x.W,o.parent),set:(o,v,x)=>{if(!v){o.parent='';return;}const f=txFiBy(x.W,g,v);if(!f||f.id===o.id)return x.w(`« ${v} » : fiche introuvable`);o.parent=f.id;}};}
 const txFiList=(h,k,mk)=>({h,w:30,get:o=>txJ((o[k]||[]).map(e=>txParenJ(e.nom,e.note))),set:(o,v,x)=>{const old=o[k]||[],L=[];
   for(const s of txL(v)){const {a,n}=txParen(s),p=old.find(e=>nrm(e.nom)===nrm(a)&&!L.includes(e));const e=mk?mk(p,a,n,x):{...(p||{}),id:p?p.id:uid('x'),nom:a};if(!e)continue;if(n)e.note=n;else delete e.note;L.push(e);}
   if(L.length)o[k]=L;else delete o[k];}});
 const txFiche=(g,lab,sh,extra)=>({g,lab,sh,fi:1,nmCol:'Nom',
   list:W=>Object.values(W.fi).filter(f=>f&&f.genre===g).sort((a,b)=>(a.nom||'').localeCompare(b.nom||'','fr',{sensitivity:'base'})).map(f=>f.id),
-  get:(W,id)=>W.fi[id]&&W.fi[id].genre===g?W.fi[id]:null,name:o=>o.nom,
+  get:(W,id)=>W.fi[id]&&W.fi[id].genre===g?W.fi[id]:null,name:o=>o.nom,see:(W,id)=>!txH('fi',id),rev:o=>{o.vis='rev';o.eye=Object.fromEntries(fiEyeKeys(o).map(k=>[k,true]));},
   mk:(W,nom)=>{const now=new Date().toISOString(),f={id:fiRid('f-'),genre:g,nom,type:'',parent:'',kanka:'',vis:'prep',eye:{},desc:'',sait:[],notes:'',par:ME||'',cree:now,modif:now};f.eye=Object.fromEntries(fiEyeKeys(f).map(k=>[k,false]));W.fi[f.id]=f;return f.id;},
-  cols:[{h:'ID',ro:1,w:18,get:(o,x)=>x.id},txNomC(g),txTxt('Type','type',16),...extra,txTxt('Notes MJ','notes',40),txTxt('Kanka','kanka',30),txRev()]});
+  cols:[{h:'ID',ro:1,w:18,get:(o,x)=>x.id},txNomC(g),txTxt('Type','type',16),...extra,{...txTxt('Notes MJ','notes',40),mj:1},txTxt('Kanka','kanka',30),txRev()]});
 const TX_DEF={
   race:{g:'race',lab:'Races',sh:'Races',nmCol:['Nom masculin','Nom féminin'],
     list:W=>W.cre.filter(cr=>W.races[cr.id]&&!W.races[cr.id].hum).sort((a,b)=>(W.races[a.id].sing||a.nom).localeCompare(W.races[b.id].sing||b.nom,'fr')).map(cr=>cr.id),
-    get:(W,id)=>{const cr=W.cre.find(c=>c.id===id),r=W.races[id];return cr&&r&&!r.hum?{id,cr,r}:null;},name:o=>o.r.sing||o.r.fem||o.cr.nom,
+    get:(W,id)=>{const cr=W.cre.find(c=>c.id===id),r=W.races[id];return cr&&r&&!r.hum?{id,cr,r}:null;},name:o=>o.r.sing||o.r.fem||o.cr.nom,see:(W,id)=>!txH('race',id),rev:o=>{o.r.eye=eyeAll(true);},
     mk:(W,nom)=>{let id=creSlug(nom)||('race-'+Date.now().toString(36));if(W.cre.some(c=>c.id===id)||W.races[id])id+='-'+Date.now().toString(36);
       W.cre.push({id,nom,fam:'trad',done:false});W.races[id]={sing:nom,car:null,acc:[],pred:[],fut:[],at:[],typ:[],sp:[],spf:[],cap:[],choix:[],av:[],dv:[],pw:{m:['','','',''],d:['',''],p:'',l:''},pwi:Array(8).fill(false),pwv:Array(8).fill(''),eye:eyeAll(false),kanka:''};return id;},
     skip:o=>isLegacyRace(o.r)?'fiche de race restée dans l\'ancien format : à ouvrir et enregistrer dans l\'appli':'',
@@ -455,7 +468,7 @@ const TX_DEF={
       {h:'Nom de la liste',w:22,get:o=>o.cr.nom||'',set:(o,v,x)=>{if(!v)return x.w('le nom de la liste ne peut pas être effacé');o.cr.nom=v;}},
       {h:'Famille',w:16,list:TX_FAM.map(x=>x[1]),get:o=>txLab(TX_FAM,o.cr.fam),set:(o,v,x)=>{const k=txKey(TX_FAM,v);if(!k)return x.w(`famille « ${v} » inconnue`);o.cr.fam=k;}},
       {h:'Découverte',ro:1,w:11,get:o=>txB(o.cr.done)},
-      {h:'Révélée',w:10,list:TX_YN,get:o=>txB(eyeOf(o.cr,o.r).fiche),set:(o,v,x)=>{const b=txBool(v);if(b===null)return x.w(`« ${v} » : oui ou non attendu`);o.r.eye={...eyeOf(o.cr,o.r),fiche:b};}},
+      {h:'Révélée',mj:1,w:10,list:TX_YN,get:o=>txB(eyeOf(o.cr,o.r).fiche),set:(o,v,x)=>{const b=txBool(v);if(b===null)return x.w(`« ${v} » : oui ou non attendu`);o.r.eye={...eyeOf(o.cr,o.r),fiche:b};}},
       {h:'Kanka',w:30,get:o=>o.r.kanka||'',set:(o,v)=>{o.r.kanka=v;}},
       ...TX_POR.map(([k,h])=>({h,w:k==='acc'||k==='app'||k==='car'?40:20,get:o=>(o.r.por||{})[k]||'',set:(o,v)=>{o.r.por={...(o.r.por||{}),[k]:v};}})),
       {h:'Traits de race',w:30,get:o=>txJ(o.r.traits),set:(o,v)=>{const L=txL(v);if(L.length)o.r.traits=L;else delete o.r.traits;}},
@@ -472,10 +485,10 @@ const TX_DEF={
           const S8=pwSlots(o.r);S8[i]=id;const I=(o.r.pwi||[]).concat(Array(8).fill(false)).slice(0,8),V=(o.r.pwv||[]).concat(Array(8).fill('')).slice(0,8);I[i]=u;V[i]=vid;
           o.r.pw={m:S8.slice(0,4),d:S8.slice(4,6),p:S8[6],l:S8[7]};o.r.pwi=I;o.r.pwv=V;}}))]},
   pw:{g:'pw',lab:'Pouvoirs',sh:'Pouvoirs',nmCol:'Nom',req:['Catégorie','Nature','Type'],
-    list:W=>Object.keys(W.pw).sort((a,b)=>(W.pw[a].nom||'').localeCompare(W.pw[b].nom||'','fr')),get:(W,id)=>W.pw[id]||null,name:o=>o.nom,
+    list:W=>Object.keys(W.pw).sort((a,b)=>(W.pw[a].nom||'').localeCompare(W.pw[b].nom||'','fr')),get:(W,id)=>W.pw[id]||null,name:o=>o.nom,see:(W,id)=>!txH('pw',id),rev:o=>{o.rev=true;},
     mk:(W,nom)=>{const id=freeId(W.pw,'pw-'+slugOf(nom));W.pw[id]=elFull({nom});return id;},cols:null},
   cap:{g:'cap',lab:'Capacités',sh:'Capacités',nmCol:'Nom',req:['Type'],
-    list:W=>Object.keys(W.cap).sort((a,b)=>(W.cap[a].nom||'').localeCompare(W.cap[b].nom||'','fr')),get:(W,id)=>W.cap[id]||null,name:o=>o.nom,
+    list:W=>Object.keys(W.cap).sort((a,b)=>(W.cap[a].nom||'').localeCompare(W.cap[b].nom||'','fr')),get:(W,id)=>W.cap[id]||null,name:o=>o.nom,see:(W,id)=>!txH('cap',id),rev:o=>{o.rev=true;},
     mk:(W,nom)=>{const id=freeId(W.cap,'cap-'+slugOf(nom));W.cap[id]=elFull({nom});return id;},cols:null},
   pp:{g:'pp',lab:'Tableaux de PP',sh:'Tableaux de PP',nmCol:'Nom',req:['Profil','Rubrique'],
     list:W=>Object.keys(W.pp).sort((a,b)=>(+a.replace(/\D/g,'')||0)-(+b.replace(/\D/g,'')||0)),get:(W,id)=>W.pp[id]||null,name:o=>o.nom,
@@ -497,12 +510,12 @@ const TX_DEF={
       txTxt('Précision','prec',40)]},
   pnj:{g:'pnj',lab:'PNJ',sh:'PNJ',nmCol:'Nom',
     list:W=>Object.values(W.ch).filter(c=>c&&c.type==='PNJ').sort((a,b)=>(a.nom||a.court||'').localeCompare(b.nom||b.court||'','fr',{sensitivity:'base'})).map(c=>c.id),
-    get:(W,id)=>W.ch[id]&&W.ch[id].type==='PNJ'?W.ch[id]:null,name:o=>o.nom||o.court,
+    get:(W,id)=>W.ch[id]&&W.ch[id].type==='PNJ'?W.ch[id]:null,name:o=>o.nom||o.court,see:(W,id)=>!txH('ch',id),rev:o=>{o.vis='rev';o.eye={...PN_EYE0,autres:true};},
     mk:(W,nom)=>{const c=pnMake({nom,vis:'prep'});while(W.ch[c.id])c.id+='-'+Math.random().toString(36).slice(2,4);W.ch[c.id]=c;return c.id;},
     cols:[{h:'ID',ro:1,w:16,get:(o,x)=>x.id},
       {h:'Nom',w:30,nm:1,get:o=>o.nom||'',set:(o,v,x)=>{if(!v)return x.w('le nom ne peut pas être effacé');o.nom=v;if(x.isNew)o.court=v;}},
       txTxt('Nom court','court',18),txTxt('Surnom','surnom',16),
-      {h:'Race',w:18,get:o=>o.race||'',set:(o,v,x)=>{if(!v){o.race='';return;}const r=txRaceBy(x.W,v);if(!r)return x.w(`race « ${v} » introuvable`);o.race=r;}},
+      {h:'Race',w:18,hid:(o,x)=>txRaceHid(x.W,o.race),get:o=>o.race||'',set:(o,v,x)=>{if(!v){o.race='';return;}const r=txRaceBy(x.W,v);if(!r)return x.w(`race « ${v} » introuvable`);o.race=r;}},
       {h:'Genre',w:11,list:TX_GEN.map(x=>x[1]),get:o=>o.genre?txLab(TX_GEN,o.genre):'',set:(o,v,x)=>{if(!v){o.genre='';return;}const k=txKey(TX_GEN,v);if(!k)return x.w(`« ${v} » : Masculin ou Féminin attendu`);o.genre=k;}},
       txTxt('Âge','ageLib',10),
       {h:'Statut',w:10,list:Object.values(STATUTS),get:o=>STATUTS[o.statut||'actif']||'',set:(o,v,x)=>{const k=txKey(Object.entries(STATUTS),v);if(!k)return x.w(`statut « ${v} » inconnu`);o.statut=k;}},
@@ -511,17 +524,17 @@ const TX_DEF={
       {h:'Rattaché à',ro:1,w:14,get:(o,x)=>o.pj?txChN(x.W,o.pj):''},
       ...PN_POR.map(([k,h])=>({h,w:40,get:o=>(o.por||{})[k]||'',set:(o,v)=>{o.por={...(o.por||{}),[k]:v};}})),
       txTxt('Kanka','kanka',30),
-      {h:'Révélé',w:10,list:TX_YN,get:o=>txB(!!o.pj||!o.vis||o.vis==='rev'),set:(o,v,x)=>{if(o.pj)return;const b=txBool(v);if(b===null)return x.w(`« ${v} » : oui ou non attendu`);
+      {h:'Révélé',mj:1,w:10,list:TX_YN,get:o=>txB(!!o.pj||!o.vis||o.vis==='rev'),set:(o,v,x)=>{if(o.pj)return;const b=txBool(v);if(b===null)return x.w(`« ${v} » : oui ou non attendu`);
         o.vis=b?'rev':'prep';if(b&&(!o.eye||!Object.keys(o.eye).length))o.eye={...PN_EYE0,autres:true};}}]},
   lieu:txFiche('lieu','Lieux','Lieux',[txFiPar('Lieu parent','lieu'),txTxt('Description','desc',60),
     {h:'Situation féerique',w:40,get:o=>(o.fief||{}).feerie||'',set:(o,v)=>{o.fief={...(o.fief||{}),feerie:v};}},
-    txFiList('Organisations liées','orgs',(p,a,n,x)=>{const f=txFiBy(x.W,'org',a)||txFiBy(x.W,'famille',a),e={...(p||{}),id:p?p.id:uid('lo'),nom:f?f.nom:a};if(f)e.f=f.id;else{delete e.f;x.w(`« ${a} » : organisation ou famille introuvable, gardée en texte`);}return e;})]),
+    {hid:o=>(o.orgs||[]).some(e=>txH('fi',e.f)),...txFiList('Organisations liées','orgs',(p,a,n,x)=>{const f=txFiBy(x.W,'org',a)||txFiBy(x.W,'famille',a),e={...(p||{}),id:p?p.id:uid('lo'),nom:f?f.nom:a};if(f)e.f=f.id;else{delete e.f;x.w(`« ${a} » : organisation ou famille introuvable, gardée en texte`);}return e;})}]),
   objet:txFiche('objet','Objets','Objets',[
     {h:'Unique',w:9,list:TX_YN,get:o=>txB(o.uniq),set:(o,v,x)=>{const b=txBool(v);if(b===null)return x.w(`« ${v} » : oui ou non attendu`);o.uniq=b;}},
-    {h:'Créateur',w:22,get:(o,x)=>txRefG(x.W,o.crea),set:(o,v,x)=>{if(!v){delete o.crea;return;}o.crea=txRefS(x.W,v);}},
+    {h:'Créateur',w:22,hid:o=>!!o.crea&&txH('ch',o.crea.id),get:(o,x)=>txRefG(x.W,o.crea),set:(o,v,x)=>{if(!v){delete o.crea;return;}o.crea=txRefS(x.W,v);}},
     txFiPar('Collection','objet'),
-    {h:'Emplacement',w:22,get:(o,x)=>o.lieu?(o.lieu.f?txFiN(x.W,o.lieu.f)||o.lieu.nom:o.lieu.nom)||'':'',set:(o,v,x)=>{if(!v){delete o.lieu;return;}const l=txFiBy(x.W,'lieu',v);o.lieu=l?{f:l.id,nom:l.nom}:{nom:v};}},
-    {h:'Détenteurs',w:24,get:(o,x)=>txJ((o.det||[]).map(d=>txRefG(x.W,d))),set:(o,v,x)=>{const L=txL(v).map(s=>txRefS(x.W,s));if(o.uniq&&L.length>1)x.w('objet unique : un seul détenteur');if(L.length)o.det=L;else delete o.det;}},
+    {h:'Emplacement',w:22,hid:o=>!!o.lieu&&txH('fi',o.lieu.f),get:(o,x)=>o.lieu?(o.lieu.f?txFiN(x.W,o.lieu.f)||o.lieu.nom:o.lieu.nom)||'':'',set:(o,v,x)=>{if(!v){delete o.lieu;return;}const l=txFiBy(x.W,'lieu',v);o.lieu=l?{f:l.id,nom:l.nom}:{nom:v};}},
+    {h:'Détenteurs',w:24,hid:o=>(o.det||[]).some(d=>txH('ch',d.id)),get:(o,x)=>txJ((o.det||[]).map(d=>txRefG(x.W,d))),set:(o,v,x)=>{const L=txL(v).map(s=>txRefS(x.W,s));if(o.uniq&&L.length>1)x.w('objet unique : un seul détenteur');if(L.length)o.det=L;else delete o.det;}},
     ...[['prix','Prix'],['taille','Taille'],['poids','Poids']].map(([k,h])=>({h,w:16,get:o=>(o.carac||{})[k]||'',set:(o,v)=>{o.carac={...(o.carac||{}),[k]:v};}})),
     txTxt('Description','desc',60),txTxt('Effet','effet',40)]),
   famille:txFiche('famille','Familles','Familles',[txFiPar('Suzerain ou famille mère','famille'),txTxt('Suzerain en texte','suzT',20),txTxt('Devise','devise',24),txTxt('Race dominante','race',16),
@@ -534,6 +547,34 @@ const TX_DEF={
       set:(o,v)=>{const old=o.rangs||[],L=[];for(const s of txL(v)){const {a,n}=txParen(s),[m,f]=a.split(/\s+\/\s+/).map(y=>(y||'').trim()),p=old.find(r=>nrm(r.m)===nrm(m)&&!L.includes(r));
         const r={...(p||{}),id:p?p.id:uid('rg'),m};if(f)r.f=f;else delete r.f;if(n)r.note=n;else delete r.note;L.push(r);}o.rangs=L;}},
     txFiList('Membres en texte','mbx'),txTxt('Description','desc',60),txTxt('Pratiques','prat',40)])};
+/* Races : parties cachées par bloc (mode limité) — portrait et traits : por ; caractéristiques : car ; accrues (choix) : cap ; compétences : pred, fut ; pouvoirs : emplacement */
+{const RB={'Caractéristiques accrues':'cap','Compétences de prédilection':'pred','Compétences futiles':'fut'};
+  for(const c of TX_DEF.race.cols){const i=TX_SLOT.indexOf(c.h);
+    if(TX_POR.some(x=>x[1]===c.h)||c.h==='Traits de race')c.hid=o=>!porVisible(o.cr,o.r);
+    else if(CARCOL.some(k=>c.h===k+' min'||c.h===k+' max'))c.hid=o=>!blockVisible(o.cr,o.r,'car');
+    else if(RB[c.h]){const k=RB[c.h];c.hid=o=>!blockVisible(o.cr,o.r,k);}
+    else if(i>=0){c.hid=o=>!pwVisible(o.cr,o.r,i)||!!(o.r.pwi||[])[i];const s0=c.set;c.set=(o,v,x)=>{if(TX_L&&/\[inconnu\]\s*$/i.test(v))return x.w('« [inconnu] » : MJ seulement');return s0(o,v,x);};}}}
+/* ---------- Secrets (12/12/2026) : une ligne par emplacement ; seul le Texte se modifie ----------
+   Révélé : texte corrigé (MJ et gestion) · Préparé : texte corrigé (MJ) · Scellé : texte écrit = élément préparé (MJ) ; rien n'est révélé, retiré ni créé par l'import.
+   Mode limité : les éléments préparés apparaissent « Scellé », sans texte. */
+const TX_SK=['vm','vmin','h'],txSecSt=o=>!o.x?'sc':o.x.hid?'pr':'rv';
+TX_DEF.sec={g:'sec',lab:'Secrets',sh:'Secrets',nmCol:'Texte',noNew:"les emplacements des secrets se règlent dans l'appli : ligne ignorée",
+  list:W=>[...(W.sec||[])].sort((a,b)=>a.n-b.n).flatMap(s=>[s.n+':titre',...TX_SK.flatMap(k=>((s.slots||{})[k]||[]).map((_,i)=>s.n+':'+k+':'+i))]),
+  get:(W,id)=>{const m=/^(\d+):(titre|vm|vmin|h)(?::(\d+))?$/.exec(id||'');if(!m)return null;const s=(W.sec||[]).find(x=>x.n===+m[1]),k=m[2];if(!s)return null;
+    if(k==='titre')return m[3]!==undefined?null:{s,k,i:0,x:s.titre?{txt:s.titre,pts:s.titrePts||1,hid:!!s.titreHid}:null};
+    const L=(s.slots||{})[k]||[],i=+m[3];if(m[3]===undefined||i>=L.length)return null;return {s,k,i,x:L[i]||null};},
+  name:o=>'Secret '+(ROMAN[o.s.n-1]||o.s.n)+' · '+SKIND[o.k].nom+(o.k==='titre'?'':' '+(o.i+1)),
+  cols:[{h:'ID',ro:1,w:12,get:(o,x)=>x.id},
+    {h:'Secret',ro:1,w:34,get:o=>secLabel(o.s,!TX_L)},
+    {h:'Élément',ro:1,w:16,get:o=>SKIND[o.k].nom},
+    {h:'N°',ro:1,w:5,get:o=>o.k==='titre'?'':String(o.i+1)},
+    {h:'État',ro:1,w:10,get:o=>{const t=txSecSt(o);return t==='rv'?'Révélé':t==='pr'&&!TX_L?'Préparé':'Scellé';}},
+    {h:'XP',ro:1,w:6,get:o=>String(o.x&&(!TX_L||txSecSt(o)==='rv')?o.x.pts:SKIND[o.k].pts)},
+    {h:'Texte',w:70,nm:1,hid:o=>txSecSt(o)!=='rv',hidMsg:"seuls les éléments révélés se corrigent ; la révélation se fait dans l'appli",get:o=>o.x?o.x.txt||'':'',
+      set:(o,v,x)=>{if(!v)return x.w("un élément de secret ne s'efface pas par l'import : à retirer dans l'appli");const s=o.s,was=txSecSt(o);
+        if(o.k==='titre'){if(!s.titre){s.titrePts=SKIND.titre.pts;s.titreHid=true;}s.titre=v;}
+        else{const L=s.slots[o.k];if(L[o.i])L[o.i].txt=v;else L[o.i]={txt:v,pts:SKIND[o.k].pts,hid:true};}
+        o.x={...(o.x||{pts:SKIND[o.k].pts,hid:true}),txt:v};if(was==='sc')x.w('emplacement scellé : élément préparé (à révéler dans l\'appli)');}}]};
 /* Pouvoirs et capacités : mêmes colonnes (catégorie et nature : pouvoirs seulement) */
 for(const g of ['pw','cap']){const pw=g==='pw',M=W=>pw?W.pw:W.cap,un=pw?'un autre pouvoir':'une autre capacité';
   TX_DEF[g].cols=[{h:'ID',ro:1,w:22,get:(o,x)=>x.id},
@@ -548,14 +589,16 @@ for(const g of ['pw','cap']){const pw=g==='pw',M=W=>pw?W.pw:W.cap,un=pw?'un autr
 const txDC=(D,c)=>Object.fromEntries(D.vals.map(h=>[h,txNorm(c[h])]));
 const txFxL=(L,att,out)=>{for(const e of L||[])out.push({key:e.id||'',c:{'Rattachement':att,...txFxRow(e)}});};
 const TX_DET=[
-  {sh:'Races – détail',gs:['race'],own:['ID race','Race'],kh:'ID ligne',vals:['Sorte','Nom','Compétence ou sous-type','Description ou note'],lists:{'Sorte':TX_RD.map(x=>x[1])},w:{'Nom':26,'Compétence ou sous-type':24,'Description ou note':50},
-    rows:(W,g,o)=>{const r=o.r,C=W.cap,out=[],vn=(k,v)=>{const x=k&&varOf(elFull(k),v);return x?x.nom:'';};
+  {sh:'Races – détail',gs:['race'],own:['ID race','Race'],kh:'ID ligne',
+    cHid:(W,g,o,c)=>{const t=txKey(TX_RD,c['Sorte']);return !!t&&!blockVisible(o.cr,o.r,{choix:'cap',spf:'sp'}[t]||t);},vals:['Sorte','Nom','Compétence ou sous-type','Description ou note'],lists:{'Sorte':TX_RD.map(x=>x[1])},w:{'Nom':26,'Compétence ou sous-type':24,'Description ou note':50},
+    rows:(W,g,o)=>{const r=o.r,C=W.cap,out0=[],vn=(k,v)=>{const x=k&&varOf(elFull(k),v);return x?x.nom:'';},BK={'Capacité':'cap','Choix définitif':'cap','Spécialité au choix':'sp'},
+        out={push:x=>{const t=txKey(TX_RD,x.c['Sorte']);x.hx=!blockVisible(o.cr,o.r,BK[x.c['Sorte']]||t);out0.push(x);}};
       (r.cap||[]).forEach(e=>{const k=C[e.id];out.push({key:'cap:'+e.id,c:{'Sorte':'Capacité','Nom':k?k.nom:e.id,'Compétence ou sous-type':vn(k,e.v),'Description ou note':e.d??''}});});
       for(const t of ['av','dv','at'])(r[t]||[]).forEach(e=>out.push({key:e.id,c:{'Sorte':txLab(TX_RD,t),'Nom':e.nom||'','Description ou note':e.desc||''}}));
       (r.choix||[]).forEach((c,i)=>{const k=c[0]==='cap'&&C[c[1]];out.push({key:'choix'+i,c:{'Sorte':'Choix définitif','Nom':c[0]==='cap'?(k?k.nom:c[1]):c[1]||'','Compétence ou sous-type':c[0]==='cap'?vn(k,c[2]):''}});});
       (r.typ||[]).forEach((x,i)=>out.push({key:'typ'+i,c:{'Sorte':'Spécialité typique','Nom':Array.isArray(x)?x[0]:x,'Compétence ou sous-type':Array.isArray(x)?x[1]||'':''}}));
       for(const t of ['sp','spf'])(r[t]||[]).forEach((x,i)=>out.push({key:t+i,c:{'Sorte':txLab(TX_RD,t),'Nom':x[0]||'','Compétence ou sous-type':x[1]||'','Description ou note':x[2]||''}}));
-      return out;},
+      return out0;},
     build:(W,g,o,M,w)=>{const r=o.r,C=W.cap,old={cap:r.cap||[],av:r.av||[],dv:r.dv||[],at:r.at||[]},N={cap:[],av:[],dv:[],at:[],choix:[],typ:[],sp:[],spf:[]};
       const capV=(id,q)=>{const K=C[id]=elFull(C[id]);if(!q)return '';const had=K.var.some(y=>nrm(y.nom)===nrm(q)),v=varIdByName(K,q,true);if(!had)w(`sous-type « ${q} » ajouté à la capacité ${K.nom}`);return v;};
       for(const m of M){const c=m.c,t=txKey(TX_RD,c['Sorte']),nom=c['Nom'],q=c['Compétence ou sous-type'],d=c['Description ou note'];
@@ -576,12 +619,14 @@ const TX_DET=[
       for(const v of old)if(!L.some(x=>x.id===v.id)){const used=Object.values(W.races).some(r=>g==='pw'?pwSlots(r).some((p,i)=>p===id&&(r.pwv||[])[i]===v.id):(r.cap||[]).some(e=>e&&e.id===id&&e.v===v.id)||(r.choix||[]).some(c=>c[0]==='cap'&&c[1]===id&&c[2]===v.id));
         if(used){w(`sous-type « ${v.nom} » utilisé par une race : gardé`);L.push(v);}}
       o.var=L;}},
-  {sh:'Effets',gs:['pw','cap','race','pp'],glab:{pw:'Pouvoir',cap:'Capacité',race:'Race',pp:'PP'},own:['ID élément','Élément'],kh:'ID effet',vals:['Rattachement','Sorte','Valeur visée','Valeur','Condition ou texte','Quand'],
+  {sh:'Effets',gs:['pw','cap','race','pp'],
+    cHid:(W,g,o,c)=>{if(g!=='race')return false;const a=nrm(c['Rattachement']),R=[['av','av'],['dv','dv'],['at','at'],['cap','cap']].find(([t])=>a.startsWith(nrm(t==='cap'?'Capacité :':txLab(TX_RD,t)+' :')));return !!R&&!blockVisible(o.cr,o.r,R[1]);},glab:{pw:'Pouvoir',cap:'Capacité',race:'Race',pp:'PP'},own:['ID élément','Élément'],kh:'ID effet',vals:['Rattachement','Sorte','Valeur visée','Valeur','Condition ou texte','Quand'],
     lists:{'Sorte':TX_FXT.map(x=>x[1]),'Quand':TX_QD.map(x=>x[1])},w:{'Rattachement':26,'Valeur visée':26,'Valeur':8,'Condition ou texte':40,'Quand':11},
     rows:(W,g,o)=>{const out=[];if(g==='pw'||g==='cap'){const e=elFull(o);txFxL(e.fx,'',out);for(const v of e.var)txFxL(v.fx,'Sous-type : '+v.nom,out);}
       else if(g==='pp')txFxL(o.fx,'',out);
-      else{const r=o.r;for(const t of ['av','dv','at'])for(const e of r[t]||[])txFxL(e.fx,txLab(TX_RD,t)+' : '+e.nom,out);
-        for(const e of r.cap||[])if(Array.isArray(e.fx))txFxL(e.fx,'Capacité : '+((W.cap[e.id]||{}).nom||e.id),out);}
+      else{const r=o.r,hx=(k,n0)=>{for(let j=n0;j<out.length;j++)out[j].hx=!blockVisible(o.cr,r,k);};
+        for(const t of ['av','dv','at'])for(const e of r[t]||[]){const n0=out.length;txFxL(e.fx,txLab(TX_RD,t)+' : '+e.nom,out);hx(t,n0);}
+        for(const e of r.cap||[])if(Array.isArray(e.fx)){const n0=out.length;txFxL(e.fx,'Capacité : '+((W.cap[e.id]||{}).nom||e.id),out);hx('cap',n0);}}
       return out;},
     build:(W,g,o,M,w)=>{const G={};for(const m of M){const k=nrm(m.c['Rattachement']),e=txFxMk(m.key,m.c,w);if(e)(G[k]=G[k]||[]).push(e);}const used=new Set(),take=k=>{k=nrm(k);used.add(k);return G[k];};
       if(g==='pw'||g==='cap'){Object.assign(o,elFull(o));o.fx=take('')||[];for(const v of o.var)v.fx=take('Sous-type : '+v.nom)||[];}
@@ -592,7 +637,7 @@ const TX_DET=[
   {sh:'PNJ – Situation',gs:['pnj'],own:['ID PNJ','PNJ'],kh:'ID ligne',vals:['Rubrique','Nom','Fiche liée','Rang','Rôle','Nature','Domaine','Suzerain ou supérieur','Note'],
     lists:{'Rubrique':TX_SIT.map(x=>x[1])},w:{'Nom':30,'Fiche liée':22,'Note':30},
     rows:(W,g,c)=>{const out=[],s=c.situ||{};for(const [k,lab] of TX_SIT)for(const e of s[k]||[]){const org=(k==='titres'||k==='orgs')&&W.fi[e.f],rg=org&&(org.rangs||[]).find(x=>x.id===e.rang);
-        out.push({key:e.id,c:{'Rubrique':lab,'Nom':e.nom||'','Fiche liée':txFiN(W,e.f),'Rang':rg?(c.genre==='f'&&rg.f?rg.f:rg.m):(e.rang||''),'Rôle':k==='orgs'?e.role||'':'','Nature':k==='lieux'?situNatTxt(e):'',
+        out.push({key:e.id,hx:txH('fi',e.f)||txH('fi',e.dom&&e.dom.f)||txH('ch',e.suz&&e.suz.id)||txH('ch',e.sup&&e.sup.id),c:{'Rubrique':lab,'Nom':e.nom||'','Fiche liée':txFiN(W,e.f),'Rang':rg?(c.genre==='f'&&rg.f?rg.f:rg.m):(e.rang||''),'Rôle':k==='orgs'?e.role||'':'','Nature':k==='lieux'?situNatTxt(e):'',
           'Domaine':k==='titres'&&e.dom?(e.dom.f?txFiN(W,e.dom.f)||e.dom.nom:e.dom.nom)||'':'','Suzerain ou supérieur':k==='titres'?txRefG(W,e.suz):k==='orgs'?txRefG(W,e.sup):'','Note':e.note||''}});}
       return out;},
     build:(W,g,c,M,w)=>{const s0=c.situ||{},old=[].concat(...TX_SIT.map(([k])=>s0[k]||[])),N={};
@@ -606,24 +651,32 @@ const TX_DET=[
         if(k==='lieux'){if(x['Nature']){const T=String(x['Nature']).split(',').map(t=>t.trim()).filter(Boolean),L=[],X=[];for(const t of T){const n=SITU_N3.find(y=>nrm(y[2])===nrm(t)||y[0]===t);if(n)L.push(n[0]);else if(!['autre lieu','autre'].includes(nrm(t)))X.push(t);}Object.assign(e,situNatV(L,X.join(', ')));}else Object.assign(e,situNatV(situNats(e),situNatX(e)));}
         if(x['Note'])e.note=x['Note'];else delete e.note;(N[k]=N[k]||[]).push(e);}
       const s={...s0};for(const [k] of TX_SIT){if(N[k])s[k]=N[k];else delete s[k];}c.situ=s;}},
-  {sh:'Ce que l\'on sait',gs:['lieu','objet','famille','org'],glab:{lieu:'Lieu',objet:'Objet',famille:'Famille',org:'Organisation'},own:['ID fiche','Fiche'],kh:'ID entrée',vals:['Texte','Révélé'],lists:{'Révélé':TX_YN},w:{'Texte':70,'Révélé':10},
-    rows:(W,g,f)=>(f.sait||[]).map(it=>({key:it.id,c:{'Texte':it.txt||'','Révélé':txB(it.rev)}})),
+  {sh:'Ce que l\'on sait',gs:['lieu','objet','famille','org'],glab:{lieu:'Lieu',objet:'Objet',famille:'Famille',org:'Organisation'},own:['ID fiche','Fiche'],kh:'ID entrée',vals:['Texte','Révélé'],mjV:['Révélé'],lists:{'Révélé':TX_YN},w:{'Texte':70,'Révélé':10},
+    rows:(W,g,f)=>(f.sait||[]).map(it=>({key:it.id,hx:!it.rev,c:{'Texte':it.txt||'','Révélé':txB(it.rev)}})),
     build:(W,g,f,M,w)=>{const old=f.sait||[],now=new Date().toISOString();f.sait=M.filter(m=>m.c['Texte']).map(m=>{const pe=m.key&&old.find(x=>x.id===m.key),b=txBool(m.c['Révélé']);if(m.c['Révélé']&&b===null)w(`« ${m.c['Révélé']} » : oui ou non attendu`);
-      return {...(pe||{id:uid('i'),par:ME||'',cree:now}),txt:m.c['Texte'],rev:b===null?!!(pe&&pe.rev):b};});}},
+      return {...(pe||{id:uid('i'),par:ME||'',cree:now}),txt:m.c['Texte'],rev:b===null?(pe?!!pe.rev:TX_L):b};});}}, /* mode limité : entrée ajoutée = révélée */
   {sh:'Org. – relations',gs:['org'],own:['ID organisation','Organisation'],kh:'ID relation',vals:['Organisation liée','Étiquette','Note'],w:{'Organisation liée':26,'Étiquette':18,'Note':40},
-    rows:(W,g,f)=>(f.rel||[]).map(r=>({key:r.id,c:{'Organisation liée':r.f?txFiN(W,r.f)||r.nom:r.nom||'','Étiquette':r.lab||'','Note':r.note||''}})),
+    rows:(W,g,f)=>(f.rel||[]).map(r=>({key:r.id,hx:txH('fi',r.f),c:{'Organisation liée':r.f?txFiN(W,r.f)||r.nom:r.nom||'','Étiquette':r.lab||'','Note':r.note||''}})),
     build:(W,g,f,M,w)=>{const old=f.rel||[],L=[];for(const m of M){const n=m.c['Organisation liée'];if(!n){w('relation sans organisation : ignorée');continue;}const pe=m.key&&old.find(x=>x.id===m.key),o=txFiBy(W,'org',n),r={...(pe||{}),id:pe?pe.id:uid('r'),nom:o?o.nom:n,lab:m.c['Étiquette']};
       if(o)r.f=o.id;else{delete r.f;w(`« ${n} » : organisation introuvable, gardée en texte`);}if(m.c['Note'])r.note=m.c['Note'];else delete r.note;L.push(r);}
       if(L.length)f.rel=L;else delete f.rel;}}];
 for(const D of TX_DET)D.lab=c=>D.vals.map(h=>c[h]).filter(Boolean).join(' · ');
-const TX_ORD=['race','pw','cap','pp','pnj','lieu','objet','famille','org'],TX_PLAN=['pw','cap','race','pp','lieu','objet','famille','org','pnj'];
+const TX_ORD=['race','pw','cap','pp','pnj','lieu','objet','famille','org','sec'],TX_PLAN=['pw','cap','race','pp','lieu','objet','famille','org','pnj','sec'];
+/* Mode limité : listes sans le préparé, colonnes sans « mj », cellules cachées vides */
+const txList=(D,W)=>D.list(W).filter(id=>!(TX_L&&D.see&&!D.see(W,id)));
+const txGet=(D,W,id)=>TX_L&&D.see&&!D.see(W,id)?null:D.get(W,id);
+const txCols=D=>TX_L?D.cols.filter(c=>!c.mj):D.cols;
+const txGetC=(c,o,x)=>TX_L&&c.hid&&c.hid(o,x)?'':c.get(o,x);
+const txVals=D=>TX_L?D.vals.filter(h=>!(D.mjV||[]).includes(h)):D.vals;
 /* ---------- Export ---------- */
-const txLive=()=>({pw:S.pouvoirs||{},cap:S.capacites||{},races:S.races||{},cre:S.creatures||[],pp:ppEls(),fi:S.fiches||{},ch:S.chars||{}});
-function txSheets(sel){const W=txLive(),out=[];
+const txLive=()=>({pw:S.pouvoirs||{},cap:S.capacites||{},races:S.races||{},cre:S.creatures||[],pp:ppEls(),fi:S.fiches||{},ch:S.chars||{},sec:S.secrets||[]});
+function txSheets(sel){txMode();const W=txLive(),out=[];
   out.push({name:'Lisez-moi',cols:[{h:'Tableur du référentiel — La belle appli',w:140}],rows:[
     ['Exporté le '+fmtDate(today())+' · '+sel.map(g=>TX_DEF[g].lab).join(', ')],[''],
     ['Modifier : changer la cellule. Cellule vide = valeur gardée. « - » = champ effacé.'],
-    ['Créer : ajouter une ligne sans ID (le nom suffit ; pouvoirs : catégorie, nature et type ; capacités : type ; PP : profil et rubrique). Révélé vide = préparé.'],
+    ['Créer : ajouter une ligne sans ID (le nom suffit ; pouvoirs : catégorie, nature et type ; capacités : type ; PP : profil et rubrique). '+(TX_L?'Ce que tu crées est révélé à toute la table.':'Révélé vide = préparé.')],
+    ...(TX_L?[['Export de la gestion : sans les éléments préparés ni les Notes MJ ; une partie cachée reste vide et ne se modifie pas par l\'import.']]:[]),
+    ['Secrets : une ligne par emplacement ; seul le Texte se modifie (corriger un élément révélé'+(TX_L?'':' ou préparé ; texte dans un emplacement scellé = élément préparé')+'). Révéler ou retirer : dans l\'appli.'],
     ['Aucun élément n\'est supprimé par l\'import. Ne pas modifier les colonnes ID (fond gris).'],
     ['Listes : valeurs séparées par « ; ». Liens vers une autre fiche, un personnage, une race, un pouvoir : nom exact. Liens dans les textes : @[sorte:id|nom].'],
     ['Onglets de détail (Races – détail, Sous-types, Effets, PNJ – Situation, Ce que l\'on sait, Org. – relations) : une ligne par entrée, rattachée par l\'ID de l\'élément (ou son nom pour un élément créé dans le même fichier).'],
@@ -633,17 +686,17 @@ function txSheets(sel){const W=txLive(),out=[];
     ['PP › Prérequis : « Culture 3 ; spécialité Avion ; Fortune 2 ». Relations entre organisations : chaque organisation garde sa propre ligne.'],
     ['Hors tableur : images, yeux par bloc, membres calculés, Mentions, scores des PNJ rattachés.'],[''],
     ['Importer : Paramètres › Données › Tableur du référentiel (ordinateur, MJ ou gestion). Un aperçu s\'affiche avant toute modification.']]});
-  for(const g of sel){const D=TX_DEF[g];out.push({name:D.sh,cols:D.cols,rows:D.list(W).map(id=>{const o=D.get(W,id),x={W,id};return D.cols.map(c=>c.get(o,x));})});}
+  for(const g of sel){const D=TX_DEF[g],C=txCols(D);out.push({name:D.sh,cols:C,rows:txList(D,W).map(id=>{const o=D.get(W,id),x={W,id};return C.map(c=>txGetC(c,o,x));})});}
   for(const D of TX_DET){const gs=D.gs.filter(g=>sel.includes(g));if(!gs.length)continue;const multi=D.gs.length>1;
-    const cols=[...(multi?[{h:'Genre',w:13,list:gs.map(g=>D.glab[g])}]:[]),{h:D.own[0],ro:1,w:18},{h:D.own[1],w:24},{h:D.kh,ro:1,w:16},...D.vals.map(h=>({h,w:(D.w||{})[h]||18,list:(D.lists||{})[h]}))];
-    const rows=[];for(const g of gs){const D0=TX_DEF[g];for(const id of D0.list(W)){const o=D0.get(W,id);D.rows(W,g,o,id).forEach((x,i)=>rows.push([...(multi?[D.glab[g]]:[]),id,D0.name(o),x.key||('n'+i),...D.vals.map(h=>x.c[h]??'')]));}}
+    const V=txVals(D),cols=[...(multi?[{h:'Genre',w:13,list:gs.map(g=>D.glab[g])}]:[]),{h:D.own[0],ro:1,w:18},{h:D.own[1],w:24},{h:D.kh,ro:1,w:16},...V.map(h=>({h,w:(D.w||{})[h]||18,list:(D.lists||{})[h]}))];
+    const rows=[];for(const g of gs){const D0=TX_DEF[g];for(const id of txList(D0,W)){const o=D0.get(W,id);D.rows(W,g,o,id).forEach((x,i)=>{if(!(TX_L&&x.hx))rows.push([...(multi?[D.glab[g]]:[]),id,D0.name(o),x.key||('n'+i),...V.map(h=>x.c[h]??'')]);});}}
     out.push({name:D.sh,cols,rows});}
   return out;}
 function txExport(){const sel=TX_ORD.filter(g=>(S.txSel||{})[g]);if(!sel.length)return;
   const blob=new Blob([txBook(txSheets(sel))],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download='referentiel-'+today()+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);toast('Tableur exporté');}
 /* ---------- Import : calcul de l'aperçu (rien n'est enregistré) ---------- */
-function txPlan(B){const W={pw:clone(S.pouvoirs||{}),cap:clone(S.capacites||{}),races:clone(S.races||{}),cre:clone(S.creatures||[]),pp:clone(ppEls()),fi:clone(S.fiches||{}),ch:clone(S.chars||{})};
+function txPlan(B){txMode();const W={pw:clone(S.pouvoirs||{}),cap:clone(S.capacites||{}),races:clone(S.races||{}),cre:clone(S.creatures||[]),pp:clone(ppEls()),fi:clone(S.fiches||{}),ch:clone(S.chars||{}),sec:clone(S.secrets||[])};
   const P={W,warn:[],info:[],rec:{},own:{},sheets:[]},rec=(g,id,r,act)=>{const k=g+'|'+id;return P.rec[k]=P.rec[k]||{g,id,nom:'',r,act,ch:[]};};
   for(const g of TX_PLAN){const D=TX_DEF[g],rows=B[D.sh];if(!rows)continue;P.sheets.push(D.sh);txMainRun(P,D,rows,rec);}
   let nRen=0;for(const id of Object.keys(W.races)){const a=S.races&&S.races[id],b=W.races[id];if(a&&b&&a.sing&&b.sing&&a.sing!==b.sing)for(const c of Object.values(W.ch))if(c.race===a.sing){c.race=b.sing;nRen++;}}
@@ -652,37 +705,38 @@ function txPlan(B){const W={pw:clone(S.pouvoirs||{}),cap:clone(S.capacites||{}),
   for(const x of Object.values(P.rec)){const D=TX_DEF[x.g],o=D.get(W,x.id);x.nom=o?D.name(o)||x.id:x.id;}
   P.list=TX_PLAN.flatMap(g=>Object.values(P.rec).filter(x=>x.g===g&&(x.act==='new'||x.ch.length)));
   return P;}
-function txMainRun(P,D,rows,rec){const H=(rows[0]||[]).map(txNorm),ix=h=>H.indexOf(h),W=P.W,iId=ix('ID'),nmH=[].concat(D.nmCol),cols=D.cols.filter(c=>!c.ro&&ix(c.h)>=0);
+function txMainRun(P,D,rows,rec){const H=(rows[0]||[]).map(txNorm),ix=h=>H.indexOf(h),W=P.W,iId=ix('ID'),nmH=[].concat(D.nmCol),cols=txCols(D).filter(c=>!c.ro&&ix(c.h)>=0);
   if(iId<0){P.warn.push({sh:D.sh,r:1,m:'colonne ID absente : onglet ignoré'});return;}
   const own=P.own[D.g]=P.own[D.g]||new Set(),T=[];
   for(let r=1;r<rows.length;r++){const R=rows[r]||[],cell=h=>ix(h)>=0?txNorm(R[ix(h)]):'',id=txNorm(R[iId]),nom=nmH.map(cell).find(v=>v&&v!=='-')||'',w=m=>P.warn.push({sh:D.sh,r:r+1,m});
     if(!id&&!nom){if(R.some(v=>txNorm(v)))w('ligne sans ID ni nom : ignorée');continue;}
-    if(id){const o=D.get(W,id);if(!o){w(`ID « ${id} » inconnu : ligne ignorée (vide l'ID pour créer un élément)`);continue;}
+    if(id){const o=txGet(D,W,id);if(!o){w(`ID « ${id} » inconnu : ligne ignorée (vide l'ID pour créer un élément)`);continue;}
       const sk=D.skip&&D.skip(o);if(sk){w(sk);continue;}if(own.has(id)){w(`ID « ${id} » en double : ligne ignorée`);continue;}T.push({r,R,id,isNew:false});own.add(id);}
-    else{const miss=(D.req||[]).filter(h=>!cell(h)||cell(h)==='-');if(miss.length){w(`« ${nom} » : création impossible, à compléter : ${miss.join(', ')}`);continue;}
-      const nid=D.mk(W,nom);T.push({r,R,id:nid,isNew:true});own.add(nid);}}
+    else{if(D.noNew){w(D.noNew);continue;}const miss=(D.req||[]).filter(h=>!cell(h)||cell(h)==='-');if(miss.length){w(`« ${nom} » : création impossible, à compléter : ${miss.join(', ')}`);continue;}
+      const nid=D.mk(W,nom);if(TX_L&&D.rev)D.rev(D.get(W,nid));T.push({r,R,id:nid,isNew:true});own.add(nid);}}
   for(const t of T){const o=D.get(W,t.id),rc=rec(D.g,t.id,t.r+1,t.isNew?'new':'maj'),x={W,id:t.id,isNew:t.isNew,cell:h=>ix(h)>=0?txNorm(t.R[ix(h)]):'',w:m=>P.warn.push({sh:D.sh,r:t.r+1,m:`${D.name(o)||t.id} : ${m}`})};
-    for(const c of cols){let v=txNorm(t.R[ix(c.h)]);if(!v)continue;if(v==='-')v='';const before=txNorm(c.get(o,x));if(v===before)continue;
+    for(const c of cols){let v=txNorm(t.R[ix(c.h)]);if(!v)continue;if(TX_L&&c.hid&&c.hid(o,x)){x.w(`${c.h} : ${c.hidMsg||'partie non visible, cellule ignorée'}`);continue;}if(v==='-')v='';const before=txNorm(c.get(o,x));if(v===before)continue;
       c.set(o,v,x);const after=txNorm(c.get(o,x));if(after!==before)rc.ch.push({c:c.h,av:before,ap:after,clr:!after});}}}
 function txDetRun(P,D,rows,rec){const H=(rows[0]||[]).map(txNorm),ix=h=>H.indexOf(h),W=P.W,cell=(R,h)=>ix(h)>=0?txNorm(R[ix(h)]):'',[hId,hNm]=D.own,by={};
   if(ix(D.kh)<0||(ix(hId)<0&&ix(hNm)<0)){P.warn.push({sh:D.sh,r:1,m:'colonnes de rattachement absentes : onglet ignoré'});return;}
   for(let r=1;r<rows.length;r++){const R=rows[r]||[];if(!R.some(v=>txNorm(v)))continue;const w=m=>P.warn.push({sh:D.sh,r:r+1,m});
     const g=D.gs.length===1?D.gs[0]:txKey(Object.entries(D.glab),cell(R,'Genre'));if(!g){w('genre manquant ou inconnu : ligne ignorée');continue;}
     if(!P.own[g])continue;const D0=TX_DEF[g];let id=cell(R,hId);
-    if(id&&!P.own[g].has(id)){w(D0.get(W,id)?`« ${id} » absent de l'onglet ${D0.sh} : ligne ignorée`:`élément « ${id} » inconnu : ligne ignorée`);continue;}
+    if(id&&!P.own[g].has(id)){w(txGet(D0,W,id)?`« ${id} » absent de l'onglet ${D0.sh} : ligne ignorée`:`élément « ${id} » inconnu : ligne ignorée`);continue;}
     if(!id){const nm=cell(R,hNm);id=[...P.own[g]].find(k=>{const o=D0.get(W,k);return o&&nrm(D0.name(o))===nrm(nm);})||'';if(!id){w(`élément « ${nm} » introuvable : ligne ignorée`);continue;}}
     (by[g+'|'+id]=by[g+'|'+id]||[]).push({r:r+1,R});}
   for(const g of D.gs){if(!P.own[g])continue;const D0=TX_DEF[g];
     for(const id of P.own[g]){const o=D0.get(W,id);if(!o)continue;
-      const old=D.rows(W,g,o,id).map((x,i)=>({key:x.key||('n'+i),c:txDC(D,x.c)})),om=new Map(old.map(x=>[x.key,x])),M=[],usedK=new Set();
+      const old=D.rows(W,g,o,id).map((x,i)=>({key:x.key||('n'+i),c:txDC(D,x.c),h:TX_L&&!!x.hx})),oa=new Map(old.map(x=>[x.key,x])),om=new Map(old.filter(x=>!x.h).map(x=>[x.key,x])),M=[],usedK=new Set();
       for(const f of by[g+'|'+id]||[]){const key=cell(f.R,D.kh);let c,k=null;
         if(key&&om.has(key)&&!usedK.has(key)){k=key;usedK.add(key);c={...om.get(key).c};for(const h of D.vals){const v=cell(f.R,h);if(v==='-')c[h]='';else if(v)c[h]=v;}}
         else{c={};for(const h of D.vals){const v=cell(f.R,h);c[h]=v==='-'?'':v;}}
-        if(D.vals.every(h=>!c[h]))continue;M.push({key:k,c,r:f.r});}
+        if(D.vals.every(h=>!c[h]))continue;if(TX_L&&D.cHid&&D.cHid(W,g,o,c)){P.warn.push({sh:D.sh,r:f.r,m:`${D0.name(o)||id} : partie non visible, ligne ignorée`});continue;}M.push({key:k,c,r:f.r});}
+      old.forEach((x,j)=>{if(x.h)M.splice(Math.min(j,M.length),0,{key:x.key,c:x.c,r:''});}); /* mode limité : lignes cachées gardées à leur place */
       if(M.length===old.length&&M.every((m,i)=>m.key===old[i].key&&stableJ(m.c)===stableJ(old[i].c)))continue;
       const nm=D0.name(o)||id;D.build(W,g,o,M,m=>P.warn.push({sh:D.sh,r:'',m:`${nm} : ${m}`}),id);
       const rc=rec(g,id,'','maj'),n0=rc.ch.length;
-      for(const m of M){if(!m.key)rc.ch.push({c:D.sh,av:'',ap:D.lab(m.c),r:m.r,add:1});else{const a=om.get(m.key).c;if(stableJ(a)!==stableJ(m.c))rc.ch.push({c:D.sh,av:D.lab(a),ap:D.lab(m.c),r:m.r});}}
+      for(const m of M){if(!m.key)rc.ch.push({c:D.sh,av:'',ap:D.lab(m.c),r:m.r,add:1});else{const a=oa.get(m.key).c;if(stableJ(a)!==stableJ(m.c))rc.ch.push({c:D.sh,av:D.lab(a),ap:D.lab(m.c),r:m.r});}}
       for(const x of old)if(!M.some(m=>m.key===x.key))rc.ch.push({c:D.sh,av:D.lab(x.c),ap:'',del:1});
       if(rc.ch.length===n0)rc.ch.push({c:D.sh,av:'',ap:'ordre modifié'});}}}
 /* ---------- Import : enregistrement ---------- */
@@ -693,15 +747,16 @@ function txCommit(P){const W=P.W,now=new Date().toISOString(),rep={date:today(),
   const rc=stableJ(W.races)!==stableJ(S.races||{}),cc=stableJ(W.cre)!==stableJ(S.creatures||[]);if(rc)saveRaces(W.races);if(cc)saveCreatures(W.cre);if(rc||cc)rebuildRaces();
   if(stableJ(W.pp)!==stableJ(ppEls()))prSaveDoc(d=>{d.el=W.pp;});
   for(const id of Object.keys(W.fi))if(stableJ(W.fi[id])!==stableJ((S.fiches||{})[id]||null))fiSave(W.fi[id],true);
+  if(stableJ(W.sec)!==stableJ(S.secrets||[]))saveSecrets(W.sec);
   for(const id of Object.keys(W.ch))if(stableJ(W.ch[id])!==stableJ(S.chars[id]||null)){let c=W.ch[id];c.modif=now;if(typeof fxSync==='function')c=fxSync(c);S.chars[c.id]=c;persist('chars/'+c.id,c);}
   const R={...(S.kkImp||{}),xlsx:rep};S.kkImp=R;persist('meta/imports',R);return rep;}
 const txRepTxt=R=>TX_ORD.filter(g=>R.n&&R.n[g]).map(g=>{const x=R.n[g];return TX_DEF[g].lab+' : '+[x.c?x.c+' créé'+(x.c>1?'s':''):'',x.m?x.m+' modifié'+(x.m>1?'s':''):''].filter(Boolean).join(', ');}).join(' · ')||'aucun changement';
 /* ---------- Écrans ---------- */
-function txCard(){if(!isGest())return '';const R=(S.kkImp||{}).xlsx,sel=S.txSel=S.txSel||{},n=TX_ORD.filter(g=>sel[g]).length,W=txLive();let body;
+function txCard(){if(!isTech())return '';txMode();const R=(S.kkImp||{}).xlsx,sel=S.txSel=S.txSel||{},n=TX_ORD.filter(g=>sel[g]).length,W=txLive();let body;
   if(!TX_WIDE())body=`<div class="txmsg"><b>Disponible sur ordinateur.</b> Ouvre l'appli sur un écran d'au moins ${TX_W} px de large.</div>`;
   else if(S.visit||writesLocked())body=`<div class="muted small" style="margin-top:8px">Export et import impossibles en lecture seule.</div>`;
   else if(!canEdit())body=`<div class="muted small" style="margin-top:8px">Export et import : MJ et gestion.</div>`;
-  else body=`<div class="txgrid"><div><div class="lab2">1. Exporter</div><div class="txsel">${TX_ORD.map(g=>`<label class="chk"><input type="checkbox" data-txg="${g}"${sel[g]?' checked':''}> ${TX_DEF[g].lab} <span class="muted small">${TX_DEF[g].list(W).length}</span></label>`).join('')}</div>
+  else body=`<div class="txgrid"><div><div class="lab2">1. Exporter</div><div class="txsel">${TX_ORD.map(g=>`<label class="chk"><input type="checkbox" data-txg="${g}"${sel[g]?' checked':''}> ${TX_DEF[g].lab} <span class="muted small">${txList(TX_DEF[g],W).length}</span></label>`).join('')}</div>${TX_L?`<div class="small muted" style="margin-top:6px">Accès gestion : sans les éléments préparés ni les Notes MJ ; ce que tu importes est révélé.</div>`:''}
       <div class="actions" style="justify-content:flex-start"><button class="btn" data-act="txAll">${n===TX_ORD.length?'Tout décocher':'Tout cocher'}</button><button class="btn pri" data-act="txExp"${n?'':' disabled'}>Exporter ${n} genre${n>1?'s':''} (.xlsx)</button></div></div>
     <div class="txcol2"><div class="lab2">2. Importer</div><label class="btn kkpick">Choisir un fichier .xlsx<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-txfile hidden></label>
       <div class="small muted" style="margin-top:8px">ID connu : mise à jour · sans ID : création · cellule vide : valeur gardée · « - » : champ effacé. Un aperçu s'affiche avant toute modification.</div>
@@ -724,10 +779,10 @@ function txView(){const K=S.tx;
   if(P.warn.length)h+=`<div class="card txwarn"><h3 class="rs" style="margin-top:0">Points à voir</h3>${P.warn.map(x=>`<div class="kkinf"><b>·</b><span>${esc(x.sh)}${x.r?', ligne '+x.r:''} : ${esc(x.m)}</span></div>`).join('')}</div>`;
   h+=`<div class="actions kkact"><button class="btn" data-act="txClose">Annuler</button><button class="btn pri" data-act="txGo"${L.length?'':' disabled'}>${L.length?`Importer ${L.length} changement${L.length>1?'s':''}`:'Rien à importer'}</button></div>`;
   return h;}
-function txFile(t){const f=t.files&&t.files[0];t.value='';if(!f||!isGest()||!canEdit())return;S.tx={step:'lecture',nomF:f.name};render();
+function txFile(t){const f=t.files&&t.files[0];t.value='';if(!f||!canEdit())return;S.tx={step:'lecture',nomF:f.name};render();
   f.arrayBuffer().then(txReadBook).then(B=>{if(!TX_ORD.some(g=>B[TX_DEF[g].sh])&&!TX_DET.some(D=>B[D.sh]))throw new Error('vide');S.tx={step:'apercu',B,nomF:f.name,P:txPlan(B)};render();window.scrollTo(0,0);})
     .catch(e=>{console.error(e);S.tx={step:'err',err:"Ce fichier n'est pas un tableur du référentiel lisible (.xlsx exporté depuis l'appli)."};render();});}
-function txAct(a,d){if(!isGest())return true;
+function txAct(a,d){if(!isTech())return true;
   if(a==='txClose'){S.tx=null;window.scrollTo(0,0);return true;}
   if(a==='txAll'){const all=TX_ORD.every(g=>(S.txSel||{})[g]);S.txSel=Object.fromEntries(TX_ORD.map(g=>[g,!all]));return true;}
   if(a==='txExp'){if(canEdit()&&TX_WIDE())txExport();return true;}

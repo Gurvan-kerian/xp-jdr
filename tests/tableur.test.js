@@ -80,10 +80,10 @@ const HELP=`window.__T={
       ok(!(await page.$('[data-act="txExp"]')),'téléphone : pas de bouton Exporter');ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs[0]:''));await ctx.close();}
     const {page,errs,ctx}=await open(browser,base,db,'lorenzo');await page.evaluate(HELP);
     await page.evaluate(()=>{S.edit=true;});let t=await donnees(page);
-    ok(await page.evaluate(()=>document.querySelectorAll('.txcard input[data-txg]').length)===9,'9 cases à cocher');
+    ok(await page.evaluate(()=>document.querySelectorAll('.txcard input[data-txg]').length)===10,'10 cases à cocher (secrets compris)');
     ok(await page.evaluate(()=>document.querySelector('[data-act="txExp"]').disabled),'Exporter désactivé sans case cochée');
     await page.click('.txcard input[data-txg="pw"]');await wait(page);ok(/Exporter 1 genre/.test(await page.evaluate(()=>document.querySelector('[data-act="txExp"]').innerText)),'1 genre coché');
-    await page.click('[data-act="txAll"]');await wait(page);if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'carte.png'),fullPage:true});ok(/Exporter 9 genres/.test(await page.evaluate(()=>document.querySelector('[data-act="txExp"]').innerText)),'Tout cocher');
+    await page.click('[data-act="txAll"]');await wait(page);if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'carte.png'),fullPage:true});ok(/Exporter 10 genres/.test(await page.evaluate(()=>document.querySelector('[data-act="txExp"]').innerText)),'Tout cocher');
     const [dl]=await Promise.all([page.waitForEvent('download'),page.click('[data-act="txExp"]')]);ok(/^referentiel-\d{4}-\d\d-\d\d\.xlsx$/.test(dl.suggestedFilename()),'téléchargement '+dl.suggestedFilename());
     const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'tx-'));const fx=path.join(tmp,'export.xlsx');await dl.saveAs(fx);
 
@@ -96,7 +96,7 @@ wb=openpyxl.load_workbook(sys.argv[1])
 print(len(wb.sheetnames),wb['Pouvoirs'].max_row-1,wb['Pouvoirs']['B1'].value,wb['Pouvoirs'].freeze_panes)
 wb.save(sys.argv[2])`,fx,path.join(tmp,'resave.xlsx')]).toString().trim();}catch(e){py='erreur '+e.message;}
     const nPw=await page.evaluate(()=>Object.keys(S.pouvoirs).length);
-    ok(py.startsWith('16 '+nPw+' Nom A2'),'ouvert par un tableur (openpyxl) : '+py);
+    ok(py.startsWith('17 '+nPw+' Nom A2'),'ouvert par un tableur (openpyxl) : '+py);
 
     console.log('3. Aller-retour sans modification');
     let P=await page.evaluate(B=>__T.plan(B),B);ok(P.list.length===0,'aucun changement'+(P.list.length?' : '+JSON.stringify(P.list.slice(0,3)):''));ok(P.warn.length===0,'aucun point à voir'+(P.warn.length?' : '+P.warn.slice(0,3).join(' | '):''));
