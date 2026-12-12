@@ -8,7 +8,7 @@ jrHashRead();if(typeof window.addEventListener==='function')window.addEventListe
 let ME=null;try{ME=localStorage.getItem('xp.me')||null;}catch(e){}
 const S={chars:{},players:{},events:[],ready:false,view:window.__openDates?'planning':'home',sel:null,sheet:null,asheet:null,dlg:null,nameForm:{kind:null,nom:''},confirm:null,heritage:{score:'',delta:0},
   futForm:{open:false,nom:'',max:'6'},pnjForm:{titre:'',montant:''},newP:{nom:'',role:'Joueur'},newC:{court:'',nom:'',type:'PJ',owner:''},
-  secrets:[],secretsReady:false,dates:[],datesReady:false,plan:{view:'com',y:new Date().getFullYear(),m:new Date().getMonth(),open:null},curSess:null,creatures:[],creaturesReady:false,uni:'home',sec:null,secFilter:'all',
+  secrets:[],secretsReady:false,trame:{},trameReady:false,trFocus:null,dates:[],datesReady:false,plan:{view:'com',y:new Date().getFullYear(),m:new Date().getMonth(),open:null},curSess:null,creatures:[],creaturesReady:false,uni:'home',sec:null,secFilter:'all',
   form:{titre:'',type:'Scénario',date:'',lines:[{nature:'Scénario',montant:'',persos:null}]},hist:{},dirty:false,sync:'loading'};
 /* Lot 2 : au rechargement, l'appli rouvre la même page et le même onglet (mémoire de l'onglet du navigateur) */
 const KANKA_URL='https://app.kanka.io/w/350361';
@@ -183,6 +183,7 @@ function lnkOk(o){if(!o)return false;
   if(o.t==='jour'){const j=S.jour&&S.jour[o.id];return typeof jrCanRead==='function'&&jrCanRead(j)&&!!jrHost(j);} /* lot 2 : journal ou quête */
   if(o.t==='pw')return !!(S.pouvoirs&&S.pouvoirs[o.id])&&elSeen('pw',o.id);
   if(o.t==='cap')return !!(S.capacites&&S.capacites[o.id])&&elSeen('cap',o.id);
+  if(o.t==='trame')return !!(S.trame&&S.trame[o.id]); /* La Trame : hypothèse ou lien */
   if(o.t==='secret'){const s=secById(+o.n);if(!s)return false;if(o.k==='titre')return titreVis(s)||(isGest()&&!!s.titre);
     if(o.k&&o.k!=='bonus'){const x=((s.slots||{})[o.k]||[])[+o.i];return !!x&&(isGest()||!x.hid);}return true;}
   return false;}
@@ -207,6 +208,7 @@ function navLabel(){const g=S.dlg;
   if(S.view==='univers'&&typeof FI_G!=='undefined'&&FI_G[S.uni])return FI_G[S.uni].pl;
   if(S.view==='univers'&&S.sec)return 'Secret '+(ROMAN[S.sec-1]||S.sec);
   if(S.view==='univers'&&S.uni==='secrets')return 'Secrets';
+  if(S.view==='univers'&&S.uni==='trame')return 'La Trame';
   if(S.view==='univers'&&S.uni==='pouvoirs')return 'Pouvoirs et capacités';
   if(S.view==='univers'&&S.uni==='chron')return S.chPage==='fetes'?'Fêtes':'Chronique'; /* lot 3 */
   if(S.view==='univers')return 'Univers';
@@ -223,6 +225,7 @@ function navGo(o){if(!lnkOk(o))return false;S.compMenu=false;
   else if(o.t==='fiche'){S.dlg=null;S.view='univers';S.uni=S.fiches[o.id].genre;S.fi=o.id;S.sec=null;S.rf=null;}
   else if(o.t==='jour'){const j=S.jour[o.id];S.dlg=null;S.view='sheet';S.sel=jrHost(j).id;S.shTab='jour';S.jrSel=j.genre==='quete'?'q':'j';S.jrOpen=j.id;S.jrHl=o.i||null;S.futForm.open=false;}
   else if(o.t==='race'){S.dlg=null;S.view='univers';S.uni='creatures';S.fi=null;S.rf=rfDraft(o.id);S.rfTab='por';S.rfEd=false;}
+  else if(o.t==='trame'){S.dlg=null;S.view='univers';S.uni='trame';S.fi=null;S.sec=null;S.rf=null;S.trFocus={id:o.id};}
   else if(o.t==='secret'){S.dlg=null;S.view='univers';S.uni='secrets';S.fi=null;S.sec=+o.n;S.secHl=o.k?{k:o.k,i:+o.i||0}:null;}
   else if(o.t==='joueur'){S.dlg={kind:'pl',id:o.id,nav:true};return true;}
   else if(o.t==='pw'||o.t==='cap'){S.dlg=null;S.view='univers';S.uni='pouvoirs';S.fi=o.t+':'+o.id;S.sec=null;S.rf=null;} /* UX2 : page */

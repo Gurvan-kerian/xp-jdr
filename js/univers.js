@@ -49,6 +49,7 @@ function viewUnivers(){
   if(S.uni==='chron'||S.uni==='evenement'||S.uni==='agenda')return chUniView(); /* lot 3 */
   if(S.uni==='pouvoirs'){const m=/^(pw|cap):(.+)$/.exec(S.fi||'');return m?pwPageView(m[1],m[2]):fiUniBack()+viewUniPw();} /* lot 2 bis ; UX2 : page */
   if(S.uni==='creatures')return (S.rf?'':fiUniBack()+`<div class="pghead"><h2>Races</h2>${typeof canRaceEd==='function'&&canRaceEd(null)?`<button type="button" class="pbtn big" data-act="rfNew" aria-label="Nouvelle race">+</button>`:''}</div>`)+viewRaces(); /* passe UX (C3) : « + » d'en-tête */
+  if(S.uni==='trame'&&typeof trView==='function')return trView(); /* 12/12 : La Trame */
   if(S.uni==='ronce'&&typeof ronView==='function')return ronView(); /* 05/12 : galerie commune (La galerie d'Albert Villefort depuis le 12/12) */
   if(!S.secretsReady)return fiUniBack()+`<div class="card empty">Chargement des secrets…</div>`;
   const s=S.sec!=null&&secById(S.sec);
@@ -111,6 +112,7 @@ function viewSecret(s){
   let h=crumb(CR_UNI,['Secrets','data-act="secBack"'],['Secret '+ROMAN[s.n-1]])+lotBanner();
   const revB=(k,i)=>inLot(s.n,k,i)?'<span class="lotn small">en attente</span>':`<button type="button" class="btn sm ux2rvb" data-act="secRevAsk" data-n="${s.n}" data-k="${k}" data-i="${i}">Révéler</button>`;
   h+=`<div class="sechead" id="seck-titre"><div><div class="rn">SECRET ${ROMAN[s.n-1]}</div><h2>${titreVis(s)?esc(s.titre):'<span class="muted">Titre à découvrir</span>'}</h2></div><span class="pts num">${secPts(s)} XP</span></div>`;
+  if(typeof trView==='function')h+=`<div class="trgo"><button type="button" class="btn sm" data-act="tmGo" data-n="${s.n}">Voir sur la Trame</button></div>`; /* La Trame */
   if(G&&s.titre&&s.titreHid)h+=`<div class="secarev"><div><span class="muted small">Titre à révéler</span><div>${esc(s.titre)}</div></div>${revB('titre',0)}</div>`;
   else if(titreVis(s)){const ev=secFoundEv(s.n,'titre',0);if(ev||(E&&G))h+=`<div class="fwrap secfnd">${ev}${E?`<button type="button" class="ibtn sm" data-act="secEntry" data-k="titre" data-i="0" aria-label="Modifier le titre">${ICON.crayon}</button>`:''}${G&&E?eyeBtn('eye',`data-t="sec" data-n="${s.n}" data-k="titre" data-i="0"`,true,'Titre du secret'):''}</div>`;}
   h+=propBlocks(s);

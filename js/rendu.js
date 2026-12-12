@@ -358,7 +358,8 @@ function appWide(app){let on=false;
 function render(){
   if(S.gate)return;
   if(window.__openJr&&typeof jrHashGo==='function')jrHashGo(); /* lot « Notifications des Carnets » */
-  if(typeof CA_BUSY!=='undefined'&&CA_BUSY&&Date.now()-CA_G.t0<4000){CA_PEND=true;return;} /* lot Cartes : pas de redessin pendant un geste sur la carte */
+  if(typeof CA_BUSY!=='undefined'&&CA_BUSY&&Date.now()-CA_G.t0<4000){CA_PEND=true;return;}
+  if(typeof trHold==='function'&&trHold()){TR_PEND=true;return;} /* La Trame : pas de redessin pendant un geste ou une saisie */ /* lot Cartes : pas de redessin pendant un geste sur la carte */
   if(S.caFull&&!(S.view==='univers'&&S.fi&&S.fiches[S.fi]&&S.fiches[S.fi].genre==='carte')){S.caFull=false;document.body.classList.remove('cafull');} /* écran du code : rien ne doit le remplacer */
   /* Passe UX (B1) : page d'un PNJ (hors féal) → « Univers » allumé ; PJ et féal → « Personnages » */
   const pnjPg=S.view==='sheet'&&S.sel&&S.chars[S.sel]&&S.chars[S.sel].type==='PNJ'&&!isFeal(S.chars[S.sel]);
@@ -387,6 +388,7 @@ function render(){
   if(typeof lkDot==='function')lkDot(app); /* passe UX (Z4-4) : « Paris · Ville » sans « › » */
   if(typeof shStuck==="function")shStuck(); /* 01/12 : barre collée de la fiche */
   renderSheet();
+  if(typeof trAfter==='function')trAfter(); /* La Trame : bloc persistant replacé dans #trHost */
   hxTrack(); /* historique : une étape par écran (core.js) */
   {let q=document.getElementById('edqRoot');if(!q){q=document.createElement('div');q.id='edqRoot';document.body.appendChild(q);}const qh=S.edQuit?edQuitSheet():'';if(q.innerHTML!==qh)q.innerHTML=qh;}
   if(S.secHl){const k=S.secHl.k,el=document.getElementById(k==='titre'||k==='bonus'?'seck-titre':'secel-'+k+'-'+S.secHl.i)||document.getElementById('seck-'+k);if(el){el.classList.add('hlx');requestAnimationFrame(()=>el.scrollIntoView({block:'center'}));}}
