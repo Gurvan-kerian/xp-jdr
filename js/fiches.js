@@ -163,7 +163,7 @@ function fiUniHome(){const G=isGest(),pl=(n,s,p)=>n+' '+(n>1?p:s);
   const fg=g=>nv(g,fiAll().filter(f=>f.genre===g&&fiSee(f)));
   const grp=(t,rows)=>`<div class="ux2grp"><div class="pgrp">${t}</div><div class="plst">${rows.join('')}</div></div>`;
   return `<div class="pghead"><h2>Univers</h2></div><div class="ux2home">`
-    +grp('Récit',[row('chron','chron','Chronique',chUniSum(),nv('evenement',chEvs())),row('chrono','chrono','Histoire',cnt('chrono'),fg('chrono')),row('secrets','secrets','Secrets',sec,0,np)].concat(typeof ronSum==='function'?[row('ronce','ronce','La Ronce illustrée',ronSum(),nv('ronce',ronL()))]:[]))
+    +grp('Récit',[row('chron','chron','Chronique',chUniSum(),nv('evenement',chEvs())),row('chrono','chrono','Histoire',cnt('chrono'),fg('chrono')),row('secrets','secrets','Secrets',sec,0,np)].concat(typeof ronSum==='function'?[row('ronce','ronce',"La galerie d'Albert Villefort",ronSum(),nv('ronce',ronL()))]:[]))
     +grp('Société',[row('pnj','pnj','PNJ',pnjL.length+' PNJ',nv('pnj',pnjL)),row('famille','famille','Familles',cnt('famille'),fg('famille')),row('org','org','Organisations',cnt('org'),fg('org'))])
     +grp('Monde',[row('lieu','lieu','Lieux',cnt('lieu'),fg('lieu')),row('carte','carte','Cartes',cnt('carte'),fg('carte')),row('objet','objet','Objets',cnt('objet'),fg('objet'))])
     +grp('Féerie',[row('creatures','races','Races',rac,0),row('pouvoirs','pouvoirs','Pouvoirs et capacités',uniPwSum(),0),row('art','art','Arts obscurs',cnt('art'),fg('art')),row('bete','bete','Bestiaire',cnt('bete'),fg('bete'))])+`</div>`;}

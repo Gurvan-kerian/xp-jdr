@@ -1,4 +1,4 @@
-/* La Ronce illustrée (05/12/2026). Usage : node tests/ronce.test.js — données inventées.
+/* La galerie d'Albert Villefort (05/12/2026). Usage : node tests/ronce.test.js — données inventées.
    Galerie commune (meta/ronce) : Univers › Récit, ajout (joueur, gestion, MJ), plus récentes en tête, agrandir avec navigation,
    suppression avec confirmation, bloc sous les PJ (4 dernières + « Tout voir »), absent si vide, Visiteur en lecture ; « La cour de la Ronce ». */
 function demoDocs(){const ch=(id,court,o)=>({...GEN.run(`newChar(${JSON.stringify(id)},${JSON.stringify(court)},${JSON.stringify(court)},"PJ")`),...o});
@@ -55,12 +55,12 @@ async function addImg(page){await page.setInputFiles('.pghead input[data-ptrthen
     {const {page,errs,ctx}=await open(browser,base,db,'anne');
       let t=await go(page,"S.view='team'");
       ok(/La cour de la Ronce/i.test(t)&&!/troupe/i.test(t),'Personnages : « La cour de la Ronce », plus de « troupe »');
-      ok(!/Ronce illustrée/i.test(t),'galerie vide : pas de bloc sous les PJ');
+      ok(!/galerie d'Albert Villefort/i.test(t),'galerie vide : pas de bloc sous les PJ');
       t=await go(page,"S.view='univers';S.uni='home'");
-      ok(await E(page,()=>{const g=[...document.querySelectorAll('.ux2grp')].find(x=>/Récit/.test(x.querySelector('.pgrp').textContent));return !!g&&/La Ronce illustrée/.test(g.textContent)&&/aucune image/.test(g.textContent);}),'Univers › Récit : entrée « La Ronce illustrée » (aucune image)');
+      ok(await E(page,()=>{const g=[...document.querySelectorAll('.ux2grp')].find(x=>/Récit/.test(x.querySelector('.pgrp').textContent));return !!g&&/La galerie d'Albert Villefort/.test(g.textContent)&&/aucune image/.test(g.textContent);}),'Univers › Récit : entrée « La galerie d\'Albert Villefort » (aucune image)');
       await page.evaluate(()=>document.querySelector('[data-act=uni][data-v=ronce]').click());await page.waitForTimeout(200);
       t=await E(page,()=>document.getElementById('app').innerText);
-      ok(/La Ronce illustrée/.test(t)&&/Pas encore d'image/.test(t)&&await E(page,()=>!!document.querySelector('.pghead label.pbtn input[data-ptrthen=ronce]')),'page : vide, « + » d\'en-tête');
+      ok(/La galerie d'Albert Villefort/.test(t)&&/Pas encore d'image/.test(t)&&await E(page,()=>!!document.querySelector('.pghead label.pbtn input[data-ptrthen=ronce]')),'page : vide, « + » d\'en-tête');
       await addImg(page);
       ok(await E(page,()=>S.ronce&&S.ronce.gal.length===1&&S.ronce.gal[0].par==='anne'&&!!S.ptr[S.ronce.gal[0].k]),'ajout : meta/ronce + vignette');
       ok(!!db.get('meta/ronce')&&db.get('meta/ronce').gal.length===1,'enregistré en base');
@@ -79,7 +79,7 @@ async function addImg(page){await page.setInputFiles('.pghead input[data-ptrthen
       await go(page,"S.view='univers';S.uni='ronce'");
       const k1=await E(page,()=>ronL()[1].k);
       await page.evaluate(k=>document.querySelector(`.gat.ron [data-act=gaRView][data-k="${k}"]`).click(),k1);await page.waitForTimeout(200);
-      ok(await E(page,()=>!!document.getElementById('fiVw')&&/Ronce illustrée/.test(document.querySelector('.fivwt').textContent)&&!!document.querySelector('#fiVw [data-vw=prev]')&&!!document.querySelector('#fiVw [data-vw=next]')),'agrandir : visionneuse avec précédente / suivante');
+      ok(await E(page,()=>!!document.getElementById('fiVw')&&/galerie d'Albert Villefort/.test(document.querySelector('.fivwt').textContent)&&!!document.querySelector('#fiVw [data-vw=prev]')&&!!document.querySelector('#fiVw [data-vw=next]')),'agrandir : visionneuse avec précédente / suivante');
       await E(page,()=>fiViewerClose());
       await page.evaluate(k=>document.querySelector(`.gat.ron [data-act=gaRImg][data-k="${k}"]`).click(),k1);await page.waitForTimeout(200);
       ok(await E(page,()=>S.dlg&&S.dlg.kind==='gaRImg'&&/Supprimer/.test(document.querySelector('.sheet').textContent)),'fenêtre Image : Supprimer');
@@ -93,7 +93,7 @@ async function addImg(page){await page.setInputFiles('.pghead input[data-ptrthen
       ok(!db.rows.some(r=>r.coll==='portraits'&&r.id===k1),'vignette retirée de la base');
       await addImg(page);
       t=await go(page,"S.view='team'");
-      ok(await E(page,()=>{const b=document.querySelector('.ronhd');return !!b&&/La Ronce illustrée/i.test(b.textContent)&&/Tout voir \(5\)/.test(b.textContent)&&document.querySelectorAll('.ronb .gat.ron').length===4&&!document.querySelector('.ronb .gadots');}),'bloc sous les PJ : 4 dernières, « Tout voir (5) », sans menu ⋮');
+      ok(await E(page,()=>{const b=document.querySelector('.ronhd');return !!b&&/La galerie d'Albert Villefort/i.test(b.textContent)&&/Tout voir \(5\)/.test(b.textContent)&&document.querySelectorAll('.ronb .gat.ron').length===4&&!document.querySelector('.ronb .gadots');}),'bloc sous les PJ : 4 dernières, « Tout voir (5) », sans menu ⋮');
       await page.evaluate(()=>document.querySelector('[data-act=gaRGo]').click());await page.waitForTimeout(200);
       ok(await E(page,()=>S.view==='univers'&&S.uni==='ronce'&&document.querySelectorAll('.gat.ron').length===5),'« Tout voir » : page de la galerie');
       ok(errs.length===0,'aucune erreur'+(errs.length?' : '+errs.slice(0,3).join(' | '):''));await ctx.close();}
