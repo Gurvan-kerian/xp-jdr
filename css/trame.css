@@ -93,6 +93,40 @@ body.trfull footer,body.trfull .ftr{display:none}
 .trnote b{display:block;font:italic 13px "IM Fell English",serif;color:#8a7430}
 .trnote .trnt{display:block;outline:none;min-height:1.2em}
 .trnote .trnt[contenteditable=true]{cursor:text;background:rgba(255,255,255,.5);border-radius:3px;user-select:text;-webkit-user-select:text}
+/* hypothèses par joueur (13/12) : billet selon le nom de l'auteur (TR_NST) ; bord en border-image (9 parts, ornements fixes), texte en flux, ornements contournés par des flottants .trs1 / .trs2 */
+.trnote[class*=" st-"]{width:270px;padding:0;background:none;border-radius:0;box-shadow:none;border-style:solid;filter:drop-shadow(0 6px 8px rgba(70,45,15,.22))}
+.trnote[class*=" st-"]::before{display:none}
+.trnote[class*=" st-"].is-msel{box-shadow:none;outline:3px solid #1a73e8;outline-offset:2px}
+.trnote .trnb{display:block}.trnote .trnb>i{display:block}.trnote .trnb>b{width:max-content;max-width:100%}
+.trnote.st-gu{border-width:96.1px 15.6px 20.8px 36.3px;border-image:url(../img/trame/gu.webp) 185 30 40 70 fill / 96.1px 15.6px 20.8px 36.3px stretch round}
+.trnote.st-gu .trnb{margin:-84.6px 0.0px 0.0px 4.2px;min-height:146.4px}
+.trnote.st-gu .trs1{float:right;clear:right;width:84.1px;height:33.2px}
+.trnote.st-gu .trs2{float:right;clear:right;width:27.0px;height:50.9px}
+.trnote.st-jo{border-width:36.3px 18.2px 18.2px 15.6px;border-image:url(../img/trame/jo.webp) 70 35 35 30 fill / 36.3px 18.2px 18.2px 15.6px stretch}
+.trnote.st-jo .trnb{margin:-19.7px 0.5px -0.5px 4.2px;min-height:146.4px}
+.trnote.st-jo .trs1{float:right;clear:right;width:24.9px;height:20.8px}
+.trnote.st-em{border-width:57.1px 36.3px 59.7px 36.3px;border-image:url(../img/trame/em.webp) 110 70 115 70 fill / 57.1px 36.3px 59.7px 36.3px stretch}
+.trnote.st-em .trnb{margin:-36.3px 2.1px -3.6px 3.1px;min-height:94.5px}
+.trnote.st-em .trs1{float:left;clear:left;width:33.2px;height:32.2px}
+.trnote.st-em .trs2{float:right;clear:right;width:33.2px;height:32.2px}
+.trnote.st-al{border-width:26.0px 15.6px 46.7px 15.6px;border-image:url(../img/trame/al.webp) 50 30 90 30 fill / 26.0px 15.6px 46.7px 15.6px stretch}
+.trnote.st-al .trnb{margin:-9.3px 6.2px -2.6px 7.3px;min-height:114.2px}
+.trnote.st-fl{border-width:15.6px 15.6px 15.6px 15.6px;border-image:url(../img/trame/fl_base.webp) 30 30 30 30 fill / 15.6px 15.6px 15.6px 15.6px stretch round}
+.trnote.st-fl .trnb{margin:-2.1px 0.0px -1.6px 3.1px;min-height:143.3px}
+.trnote.st-fl .trs1{float:right;clear:right;width:69.6px;height:155.8px}
+.trnote.st-fl::after{content:'';position:absolute;left:171.3px;top:-14.5px;width:77.9px;height:168.2px;background:url(../img/trame/fl_aile.webp) 0 0/100% 100%;mix-blend-mode:multiply;pointer-events:none}
+.trnote.st-gu{transform:rotate(-1deg);font:400 15px/1.75 "Petit Formal Script",cursive;color:#36195c}
+.trnote.st-gu b{font:400 22px/1.3 "Petit Formal Script",cursive;color:#3b1666;margin-bottom:2px;border-bottom:1.5px solid #4b2a7a;padding-right:4px}
+.trnote.st-jo{transform:rotate(1.5deg);font:400 16px/1.3 "Permanent Marker",cursive;color:#23271f;text-transform:uppercase}
+.trnote.st-jo .trnb{transform:rotate(-2.5deg)}
+.trnote.st-jo b{font:400 20px/1.3 "Permanent Marker",cursive;color:#23271f;border-bottom:3px solid #2b2f27;border-radius:0 0 40% 0;margin-bottom:8px;padding-right:6px}
+.trnote.st-em{transform:none;font:400 22px/1.12 "Pinyon Script",cursive;color:#1b285c}
+.trnote.st-em b{font:400 27px/1.1 "Pinyon Script",cursive;text-align:center;margin:0 auto 6px;border-bottom:1px solid #1b285c;padding:0 8px;color:#16245a}
+.trnote.st-al{transform:rotate(-.8deg);font:300 17px/1.35 "Kalam",cursive;color:#f1e7c6}
+.trnote.st-al b{font:italic 400 21px/1.2 "Kalam",cursive;color:#f4e4b0;border-bottom:1.5px solid #c9a447;margin-bottom:6px;padding-right:4px}
+.trnote.st-al .trnt[contenteditable=true]{background:rgba(0,0,0,.25)}
+.trnote.st-fl{transform:rotate(.8deg);font:500 20px/1.25 "Caveat",cursive;color:#2b2823}
+.trnote.st-fl b{font:600 25px/1.2 "Caveat",cursive;color:#2b2823;border-bottom:2px solid #b3261e;margin-bottom:4px;padding-right:4px}
 #trTip{position:absolute;z-index:18;width:340px;max-width:calc(100% - 20px);pointer-events:none;display:none}
 /* barre d'un lien, saisie du texte */
 #trLtb{position:absolute;z-index:22;display:none;align-items:center;flex-wrap:wrap;max-width:calc(100% - 16px);background:#fffdf7;border:1px solid #d6c7a4;border-radius:12px;box-shadow:0 8px 24px rgba(90,60,20,.25);padding:4px}

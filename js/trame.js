@@ -108,7 +108,7 @@ function trPaint(){const T=TR;if(!T.root)return;const qi=trQ('#trQ'),q=(qi?qi.va
   const card=(o,id,x,y,echo)=>{const op=echo?echo.open:o.open,cls=(o.title.t?'':' is-seal')+(op?' is-open':'')+(echo?' is-echo':'')+(T.msel.has(id)?' is-msel':'')+(q?(trMatch(o,q)?' is-match':' is-dim'):'');
     return `<div class="trcard${cls}" data-id="${esc(id)}" style="left:${x}px;top:${y}px">${trCardHTML(o,id,echo)}</div>`;};
   trQ('#trCards').innerHTML=T.secrets.map(o=>card(o,o.id,o.x,o.y)+o.echo.map(e=>card(o,e.id,e.x,e.y,e)).join('')).join('')+
-    T.notes.map(n=>`<div class="trnote${T.msel.has(n.id)?' is-msel':''}${q&&!String(n.txt||'').toLowerCase().includes(q)?' is-dim':''}" data-id="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px"><b>Hypothèse</b><span class="trnt">${esc(n.txt||'')}</span></div>`).join('');
+    T.notes.map(n=>{const st=trNoteSt(n.id);return `<div class="trnote${st?' st-'+st:''}${T.msel.has(n.id)?' is-msel':''}${q&&!String(n.txt||'').toLowerCase().includes(q)?' is-dim':''}" data-id="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px">${st?'<span class="trnb"><i class="trs1"></i><i class="trs2"></i><b>Hypothèse</b><span class="trnt">'+esc(n.txt||'')+'</span></span>':`<b>Hypothèse</b><span class="trnt">${esc(n.txt||'')}</span>`}</div>`;}).join('');
   trLinks();trFrise();}
 
 /* ---------- géométrie des liens ---------- */
@@ -146,6 +146,9 @@ function trLinks(){const T=TR,L=trQ('#trLinks'),focus=T.hl||(T.sel&&!trLink(T.se
     if(x)g.insertAdjacentHTML('beforeend',x);}
   for(const g of L.querySelectorAll('g.trlb')){try{const t=g.querySelector('text'),b=t.getBBox(),q=g.querySelector('rect');q.setAttribute('x',b.x-8);q.setAttribute('y',b.y-3);q.setAttribute('width',b.width+16);q.setAttribute('height',b.height+6);}catch(e){}}
   trHandles();}
+/* Hypothèses par joueur (13/12) : billet selon le nom du joueur qui a créé l'hypothèse (par ; ME pour une hypothèse pas encore enregistrée) ; autres comptes : post-it */
+const TR_NST={gurvan:'gu',joe:'jo',emilie:'em',alice:'al',florent:'fl'};
+function trNoteSt(id){const m=TR.meta[id],p=(m&&m.par)||ME,pl=p&&S.players&&S.players[p];if(!pl||!pl.nom)return '';return TR_NST[String(pl.nom).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')]||'';}
 function trWho(id){const m=TR.meta[id];if(!m)return '';const nm=p=>(S.players[p]&&S.players[p].nom)||'';const a=nm(m.par),b=nm(m.mpar);return a?('Par '+a+(b&&b!==a?' · modifié par '+b:'')):'';}
 function trHandles(){const T=TR;let h='';const l=T.sel&&trLink(T.sel),r=l&&T.routes[l.id];
   if(l&&r&&!T.ghost&&trE()){const R=8/T.view.k,r2=6/T.view.k;
@@ -340,7 +343,7 @@ function trKey(e){const T=TR;if(!T||!T.attached||S.dlg||S.gate)return;const t=e.
   if(!m&&!e.altKey){const To={v:'sel',h:'hand',l:'link',n:'note',z:'zone'}[k];if(To){trSetTool(To);T.linkFrom=null;}}}
 
 /* ---------- construction du bloc persistant ---------- */
-function trFonts(){if(document.getElementById('trFonts'))return;const l=document.createElement('link');l.id='trFonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=Alegreya+Sans:wght@400;500;700&family=Caveat:wght@500&display=swap';document.head.appendChild(l);}
+function trFonts(){if(document.getElementById('trFonts'))return;const l=document.createElement('link');l.id='trFonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=Alegreya+Sans:wght@400;500;700&family=Caveat:wght@500;600&family=Petit+Formal+Script&family=Permanent+Marker&family=Pinyon+Script&family=Kalam:wght@300;400&display=swap';document.head.appendChild(l);}
 const trHat=(k,c)=>`<pattern id="trH${k}" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)"><rect width="4" height="4" fill="${c}" fill-opacity=".18"/><rect width="2" height="4" fill="${c}"/></pattern>`;
 function trEnsure(){const T=trInit();if(T.root)return T.root;trFonts();const r=document.createElement('div');r.id='trRoot';r.setAttribute('role','region');r.setAttribute('aria-label',TR_T);
   r.innerHTML=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.entries(TR_KC).map(([k,c])=>trHat(k,c)).join('')}</defs></svg>
