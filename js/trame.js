@@ -108,7 +108,8 @@ function trPaint(){const T=TR;if(!T.root)return;const qi=trQ('#trQ'),q=(qi?qi.va
   const card=(o,id,x,y,echo)=>{const op=echo?echo.open:o.open,cls=(o.title.t?'':' is-seal')+(op?' is-open':'')+(echo?' is-echo':'')+(T.msel.has(id)?' is-msel':'')+(q?(trMatch(o,q)?' is-match':' is-dim'):'');
     return `<div class="trcard${cls}" data-id="${esc(id)}" style="left:${x}px;top:${y}px">${trCardHTML(o,id,echo)}</div>`;};
   trQ('#trCards').innerHTML=T.secrets.map(o=>card(o,o.id,o.x,o.y)+o.echo.map(e=>card(o,e.id,e.x,e.y,e)).join('')).join('')+
-    T.notes.map(n=>{const st=trNoteSt(n.id);return `<div class="trnote${st?' st-'+st:''}${T.msel.has(n.id)?' is-msel':''}${q&&!String(n.txt||'').toLowerCase().includes(q)?' is-dim':''}" data-id="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px">${st?'<span class="trnb"><i class="trs1"></i><i class="trs2"></i><b>Hypothèse</b><span class="trnt">'+esc(n.txt||'')+'</span></span>':`<b>Hypothèse</b><span class="trnt">${esc(n.txt||'')}</span>`}</div>`;}).join('');
+    T.notes.map(n=>{const st=trNoteSt(n.id);return `<div class="trnote${st?' st-'+st:''}${T.msel.has(n.id)?' is-msel':''}${st&&(T.nOpen||T.msel.has(n.id))?' is-open':''}${q&&!String(n.txt||'').toLowerCase().includes(q)?' is-dim':''}" data-id="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px">${st?'<span class="trnb" aria-label="Hypothèse"><i class="trs1"></i><i class="trs2"></i><span class="trnt">'+esc(n.txt||'')+'</span></span>':`<b>Hypothèse</b><span class="trnt">${esc(n.txt||'')}</span>`}</div>`;}).join('');
+  trQ('#trCards').querySelectorAll('.trnb').forEach(b=>b.classList.toggle('is-cut',b.scrollHeight>b.clientHeight+2));
   trLinks();trFrise();}
 
 /* ---------- géométrie des liens ---------- */
@@ -377,7 +378,7 @@ function trEnsure(){const T=trInit();if(T.root)return T.root;trFonts();const r=d
   r.querySelector('#trBar').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=T.view,c=[(trW()/2-v.x)/v.k,(trH()/2-v.y)/v.k];
     if(a==='era'&&trE())trNewEra(Math.round(c[0]));else if(a==='undo')trUndo();else if(a==='redo')trRedo();else if(a==='fit')trFit();
     else if(a==='zin')trZoomAt(trW()/2,trH()/2,1.2);else if(a==='zout')trZoomAt(trW()/2,trH()/2,1/1.2);
-    else if(a==='open'){const every=T.secrets.every(s=>s.open);T.secrets.forEach(s=>s.open=!every);b.textContent=every?'Tout replier':'Tout déplier';trPaint();}});
+    else if(a==='open'){const every=T.secrets.every(s=>s.open)&&!!T.nOpen;T.secrets.forEach(s=>s.open=!every);T.nOpen=!every; /* hypothèses comprises (13/12) */b.textContent=every?'Tout déplier':'Tout replier';trPaint();}});
   const evs=r.querySelector('#trEvs');let fd=null;
   evs.addEventListener('pointerdown',e=>{const ev=e.target.closest('[data-ev]');if(!ev||e.button!==0||!trE())return;const o=trEra(ev.dataset.ev);if(!o)return;fd={o,sx:e.clientX,ox:o.x,moved:0};T.drag={era:1};ev.setPointerCapture(e.pointerId);});
   evs.addEventListener('pointermove',e=>{if(!fd)return;const dx=e.clientX-fd.sx;if(!fd.moved&&Math.abs(dx)<5)return;if(!fd.moved){fd.moved=1;trSnap();}fd.o.x=Math.round(fd.ox+dx/T.view.k);trQ('#trGuides').innerHTML=T.eras.map(x=>`<div class="trguide" style="left:${x.x}px"></div>`).join('');trPlace();});

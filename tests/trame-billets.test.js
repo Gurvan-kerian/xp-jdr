@@ -78,7 +78,19 @@ const cls=(page,id)=>E(page,id=>{const e=document.querySelector(`#trRoot .trnote
       ok(/st-em/.test(C.em),'Émilie (accent, espaces) : billet d\'Emilie, même modifié par Joe');
       ok(/st-fl/.test(C.fl),'florent (minuscule) : billet de Florent');
       ok(!/st-/.test(C.mj)&&!/st-/.test(C.h1),'MJ et autre joueur : post-it actuel');
-      ok(await E(page,()=>{const e=document.querySelector('.trnote[data-id="hyp-gu"]');return !!e.querySelector('.trnb .trnt')&&/Hypothèse/.test(e.querySelector('.trnb b').textContent)&&/gu\.webp/.test(getComputedStyle(e).borderImageSource);}),'billet : titre et texte, image de bord');
+      ok(await E(page,()=>{const e=document.querySelector('.trnote[data-id="hyp-gu"]');return !!e.querySelector('.trnb .trnt')&&!e.querySelector('.trnb b')&&e.querySelector('.trnb').getAttribute('aria-label')==='Hypothèse'&&/gu\.webp/.test(getComputedStyle(e).borderImageSource)&&Math.round(e.getBoundingClientRect().width/TR.view.k)<=200;}),'billet compact : 190 px, sans titre, image de bord');
+      /* texte long : replié (fin estompée), déplié par la sélection et par « Tout déplier » */
+      await E(page,()=>{S.trame={...S.trame,'hyp-long':{txt:'Une très longue hypothèse '.repeat(12),x:1200,y:700,par:'gurvan',mpar:'gurvan',cree:'2026-12-01T10:00:00.000Z',modif:'2026-12-01T10:00:00.000Z'}};S._force=true;render();});await page.waitForTimeout(300);
+      const hgt=()=>E(page,()=>document.querySelector('.trnote[data-id="hyp-long"]').getBoundingClientRect().height);
+      const h0=await hgt(),hs=await E(page,()=>document.querySelector('.trnote[data-id="hyp-gu"]').getBoundingClientRect().height);
+      ok(await E(page,()=>document.querySelector('.trnote[data-id="hyp-long"] .trnb').classList.contains('is-cut')&&!document.querySelector('.trnote[data-id="hyp-gu"] .trnb').classList.contains('is-cut'))&&Math.abs(h0-hs)<2,'texte long replié : même taille qu\'un billet court, fin estompée');
+      await page.click('#trBar [data-a=open]');await page.waitForTimeout(250);
+      const h1=await hgt();ok(h1>h0+20&&await E(page,()=>document.querySelector('.trnote[data-id="hyp-long"]').classList.contains('is-open')&&TR.secrets.every(s=>s.open)&&document.querySelector('#trBar [data-a=open]').textContent==='Tout replier'),'« Tout déplier » : hypothèses et secrets dépliés, bouton « Tout replier »');
+      await page.click('#trBar [data-a=open]');await page.waitForTimeout(250);
+      ok(Math.abs(await hgt()-h0)<2&&await E(page,()=>document.querySelector('#trBar [data-a=open]').textContent==='Tout déplier'),'« Tout replier » : billet replié, bouton « Tout déplier »');
+      await E(page,()=>{trSelect('hyp-long');});await page.waitForTimeout(200);
+      ok(await hgt()>h0+20,'billet sélectionné : déplié');
+      await E(page,()=>{trSelect(null);delete S.trame['hyp-long'];S._force=true;render();});await page.waitForTimeout(250);
       ok(await E(page,()=>/fl_aile\.webp/.test(getComputedStyle(document.querySelector('.trnote[data-id="hyp-fl"]'),'::after').backgroundImage)),'Florent : aile posée à part');
       const imgs=await E(page,async()=>{const r=[];for(const k of ['gu','jo','em','al','fl_base','fl_aile']){const x=await fetch('img/trame/'+k+'.webp');r.push(x.status);}return r;});
       ok(imgs.every(s=>s===200),'six images servies');
