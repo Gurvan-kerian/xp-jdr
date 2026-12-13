@@ -113,7 +113,8 @@ function viewSecret(s){
   const revB=(k,i)=>inLot(s.n,k,i)?'<span class="lotn small">en attente</span>':`<button type="button" class="btn sm ux2rvb" data-act="secRevAsk" data-n="${s.n}" data-k="${k}" data-i="${i}">Révéler</button>`;
   h+=`<div class="sechead" id="seck-titre"><div><div class="rn">SECRET ${ROMAN[s.n-1]}</div><h2>${titreVis(s)?esc(s.titre):'<span class="muted">Titre à découvrir</span>'}</h2></div><span class="pts num">${secPts(s)} XP</span></div>`;
   if(typeof trView==='function')h+=`<div class="trgo"><button type="button" class="btn sm" data-act="tmGo" data-n="${s.n}">Voir sur la Trame</button></div>`; /* La Trame */
-  if(G&&s.titre&&s.titreHid)h+=`<div class="secarev"><div><span class="muted small">Titre à révéler</span><div>${esc(s.titre)}</div></div>${revB('titre',0)}</div>`;
+  const prepEd=(k,i,l)=>E?`<button type="button" class="ibtn sm" data-act="secEntry" data-k="${k}" data-i="${i}" aria-label="${l}">${ICON.crayon}</button>`:''; /* crayon des éléments préparés (MJ, 13/12) */
+  if(G&&s.titre&&s.titreHid)h+=`<div class="secarev"><div><span class="muted small">Titre à révéler</span><div>${esc(s.titre)}</div></div>${prepEd('titre',0,'Modifier le titre préparé')}${revB('titre',0)}</div>`;
   else if(titreVis(s)){const ev=secFoundEv(s.n,'titre',0);if(ev||(E&&G))h+=`<div class="fwrap secfnd">${ev}${E?`<button type="button" class="ibtn sm" data-act="secEntry" data-k="titre" data-i="0" aria-label="Modifier le titre">${ICON.crayon}</button>`:''}${G&&E?eyeBtn('eye',`data-t="sec" data-n="${s.n}" data-k="titre" data-i="0"`,true,'Titre du secret'):''}</div>`;}
   h+=propBlocks(s);
   if(vt)h+=`<div class="secbg"><span class="muted small">${s.bonus?`Bonus remporté (+${SEC_BONUS})`:`Bonus +${SEC_BONUS} · ${vf}/${vt}`}</span><div class="bgauge" style="grid-template-columns:repeat(${vt},minmax(0,1fr))">${Array.from({length:vt},(_,i)=>`<i class="${i<vf?'on':''}"></i>`).join('')}</div></div>`;
@@ -121,7 +122,7 @@ function viewSecret(s){
     const a=s.slots[k]||[];if(!a.length)continue;const [f,t]=secCount(s,k),K=SKIND[k];
     h+=`<div class="sk" id="seck-${k}"><h3><span class="g-${k}">${K.g}</span> ${K.pl}</h3><span class="muted small">${f}/${t}</span></div>`;
     const rows=a.map((x,i)=>{if(!x)return '';
-      if(x.hid)return G?`<div class="secarev" id="secel-${k}-${i}"><div>${esc(x.txt)}</div>${revB(k,i)}</div>`:'';
+      if(x.hid)return G?`<div class="secarev" id="secel-${k}-${i}"><div>${esc(x.txt)}</div>${prepEd(k,i,'Modifier l\'élément préparé')}${revB(k,i)}</div>`:'';
       return `<div class="fwrap" id="secel-${k}-${i}"><div class="found">${esc(x.txt)}${secFoundEv(s.n,k,i)}</div>${E?`<button type="button" class="ibtn sm" data-act="secEntry" data-k="${k}" data-i="${i}" aria-label="Modifier">${ICON.crayon}</button>`:''}${G&&E?eyeBtn('eye',`data-t="sec" data-n="${s.n}" data-k="${k}" data-i="${i}"`,true,K.nom):''}</div>`;}).join('');
     if(rows)h+=`<div class="card" style="padding:2px 12px">${rows}</div>`;
     const sl=a.filter(x=>!x).length+(G?0:a.filter(x=>x&&x.hid).length);
@@ -190,7 +191,7 @@ function secSheet(g){
   const xh=g.k==='titre'?s.titreHid:x.hid,lost=xh?0:x.pts+(g.k==='vm'&&s.bonus?SEC_BONUS:0);
   return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Modifier la découverte"><div class="in"><div><h2>${SKIND[g.k].nom}</h2><div class="muted small">${esc(secLabel(s))} · +${x.pts} XP</div></div>
     <div class="field"><label for="sxt">Texte</label>${g.k==='titre'?`<input id="sxt" type="text" data-sx="1" autocomplete="off" value="${esc(g.txt)}">`:`<textarea id="sxt" data-sx="1">${esc(g.txt)}</textarea>`}</div>
-    ${secEv(g.n,g.k,g.i)?`<div class="field"><label for="sxs">Session de rattachement</label><select id="sxs" data-sxs="1">${sessOptions(g.sess)}</select></div>`:'<div class="muted small">Reprise du tableur : pas de ligne d\'XP, donc pas de session.</div>'}
+    ${secEv(g.n,g.k,g.i)?`<div class="field"><label for="sxs">Session de rattachement</label><select id="sxs" data-sxs="1">${sessOptions(g.sess)}</select></div>`:xh?'<div class="muted small">Élément préparé : il reste caché, sans XP ni session jusqu\'à sa révélation.</div>':'<div class="muted small">Reprise du tableur : pas de ligne d\'XP, donc pas de session.</div>'}
     <div class="muted small">${g.confirm?(xh?'Cet élément est caché : le retirer ne change pas l\'XP.':`Retirer cette découverte enlève ${lost} XP de groupe${g.k==='vm'&&s.bonus?' (bonus du secret compris)':''} et les lignes correspondantes du journal d'XP. Les découvertes reprises du tableur n'ont pas de ligne dans le journal.`):'Modifier le texte ne change pas l\'XP.'}</div>
     <div class="actions"><button class="btn pri" data-act="seSave"${g.txt.trim()?'':' disabled'}>Enregistrer</button>${g.confirm?`<button class="btn" style="color:var(--bad)" data-act="seDelOk">Confirmer le retrait</button>`:`<button class="btn" data-act="seDel">Retirer la découverte</button>`}<button class="btn ghost" data-act="closeSheet">Fermer</button></div></div></div>`;
 }
