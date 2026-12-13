@@ -1064,7 +1064,7 @@ function pnAct(a,d){
   if(a==='pnNew'){if(!pnCanNew())return true;const R=pnjRangs();fiOpenDlg({kind:'pnNew',nom:'',race:'',rang:R[0]||'Larbin',pj:'',vis:canEdit()?'prep':'rev'});render();return true;}
   if(a==='pnCreate'){if(!g||g.kind!=='pnNew'||!pnCanNew())return true;const nom=(g.nom||'').trim();if(!nom){g.err='Le nom est obligatoire.';S._fiRedraw=true;render();return true;}
     const nc=pnMake({nom,race:g.race,rang:g.rang,pj:'',vis:canEdit()?(g.vis==='rev'?'rev':'prep'):'rev'});
-    S.dlg=null;S.chars[nc.id]=nc;persist('chars/'+nc.id,nc);S.view='sheet';S.sel=nc.id;S.shTab='por';window.scrollTo(0,0);render();setTimeout(()=>toast('PNJ créé'),0);return true;}
+    S.dlg=null;S.chars[nc.id]=nc;persist('chars/'+nc.id,nc);S.view='sheet';S.sel=nc.id;S.shTab='por';window.scrollTo(0,0);prtRattOpen(nc);render();setTimeout(()=>toast('PNJ créé'),0);return true;}
   if(a==='pnLien'){if(!c||!canEditC(c))return true;const cur=d.i&&(c.liens||[]).find(l=>l.id===d.i);fiOpenDlg({kind:'pnLien',cid:c.id,i:cur?cur.id:'',pnj:cur?cur.pnj:'',lab:cur?cur.lab||'':'',rec:cur&&!cur.rec?'0':'1'});render();return true;}
   if(a==='pnLienSave'||a==='pnLienDel'||a==='pnLienDelOk'){const x=g&&S.chars[g.cid];if(!x||!canEditC(x))return true;
     if(a==='pnLienDel'){g.confirm=true;S._fiRedraw=true;render();return true;}
@@ -1289,21 +1289,24 @@ function situSaveF(cc,g){const fx=g.f.f&&S.fiches[g.f.f];if(!fx||!['poss','possN
    Lignes de Situation en texte (fiefs, lieux, possessions) et éléments de PP dont le nom est celui d'une fiche Lieu ou Objet. */
 const fi6NoArt=n=>nrm(n).replace(/^(le|la|les|l')\s*/,''); /* 30/11 : « Le Fracas de Sucellos » = « Fracas de Sucellos » */
 function fi6RattCands(){const out=[],F=fiAll().filter(x=>['lieu','objet','org','famille'].includes(x.genre)),by={};for(const x of F){const k=nrm(x.nom);if(k)(by[k]=by[k]||[]).push(x);const k2=fi6NoArt(x.nom);if(k2&&k2!==k)(by[k2]=by[k2]||[]).push(x);}
+  const PN={};for(const x of Object.values(S.chars||{}))if(x.type==='PNJ')for(const k of prtNmK(x))(PN[k]=PN[k]||[]).push(x);
   const ign=new Set(S.rtIgn||[]),pick=(nom,G)=>{const L=(by[nrm(nom)]||by[fi6NoArt(nom)]||[]).filter(x=>G.includes(x.genre));return L.length===1?L[0]:null;};
   for(const c of Object.values(S.chars||{})){const s=c.situ||{};
     for(const [k,G] of Object.entries(situFk))for(const e of s[k]||[]){if(e.f||!(e.nom||'').trim())continue;const x=pick(e.nom,G);if(x){const key=c.id+'|'+k+'|'+e.id;if(!ign.has(key))out.push({key,c,k,e,x,lab:e.nom});}}
+    for(const e of c.parente||[]){if(e.c&&S.chars[e.c])continue;const x=PN[nrm(e.nom||'')];if(x&&x.length===1&&x[0].id!==c.id){const key=c.id+'|prt|'+e.id;if(!ign.has(key))out.push({key,c,k:'prt',e,x:x[0],lab:e.nom,pr:true});}} /* 13/12 : parenté en texte → PNJ */
     for(const a of (c.achats||[]).filter(a=>a.ppel)){if((c.ppLk||{})[a.id])continue;const x=pick(a.ppel.nom,['lieu','objet'])||(a.ppel.prec?pick(a.ppel.prec,['lieu','objet']):null); /* 30/11 : précision de l'achat aussi */if(x){const key=c.id+'|pp|'+a.id;if(!ign.has(key))out.push({key,c,k:'pp',e:{id:a.id},x,lab:a.ppel.nom});}}}
   return out;}
 /* 30/11 : achat de PP relié à un objet = personnage inscrit comme détenteur (un seul si unique) */
 function fi6DetAdd(oid,cid){const o=S.fiches[oid];if(!o||o.genre!=='objet'||(o.det||[]).some(y=>y.id===cid))return;const n=clone(o);n.det=n.uniq?[{id:cid}]:(n.det||[]).concat([{id:cid}]);fiSave(n,true);}
 function fi6Ratt(r){const c=S.chars[r.c.id];if(!c)return;
+  if(r.k==='prt'){prtLink(S.chars[r.x.id],[r.e.id]);return;}
   if(r.k==='pp'){const n=clone(c);n.ppLk={...(n.ppLk||{}),[r.e.id]:r.x.id};S.chars[n.id]=n;persist('chars/'+n.id,n);fi6DetAdd(r.x.id,c.id);return;}
   if(['poss','possN'].includes(r.k)){situSaveF(c,{k:r.k,i:r.e.id,f:{f:r.x.id}});return;}
   const n=clone(c),s=n.situ={...(n.situ||{})};s[r.k]=(s[r.k]||[]).map(e=>e.id===r.e.id?{...e,f:r.x.id}:e);S.chars[n.id]=n;persist('chars/'+n.id,n);}
 function fi6RattView(){if(!isGest())return '';const L=fi6RattCands();
   return `<div class="card"><h3 class="rs" style="margin-top:0">Rattachement par nom <span class="muted small" style="text-transform:none;letter-spacing:0">${L.length} proposition${L.length>1?'s':''}</span></h3>
-    <div class="ui-small muted" style="margin-bottom:6px">Lignes de Situation saisies en texte (fiefs, lieux, possessions, éléments de PP) qui portent le nom d'une fiche Lieu, Objet, Organisation ou Famille. Rien n'est modifié sans validation.</div>
-    ${L.map(r=>`<div class="srow"><span><b>${esc(fiCN(r.c))}</b> · ${esc(r.lab)} → ${lk({t:'fiche',id:r.x.id},r.x.nom)} <span class="muted small">(${r.x.genre==='lieu'?'lieu':r.x.genre==='org'?'organisation':r.x.genre==='famille'?'famille':'objet'})</span></span><span style="display:flex;gap:4px"><button class="btn ghost ui-xs" data-act="fi6RtNo" data-k="${esc(r.key)}">Ignorer</button><button class="btn ui-xs" data-act="fi6RtOk" data-k="${esc(r.key)}">Rattacher</button></span></div>`).join('')||'<div class="muted small">Aucune proposition.</div>'}
+    <div class="ui-small muted" style="margin-bottom:6px">Lignes de Situation saisies en texte (fiefs, lieux, possessions, éléments de PP, liens de parenté) qui portent le nom d'une fiche Lieu, Objet, Organisation, Famille ou PNJ. Rien n'est modifié sans validation.</div>
+    ${L.map(r=>`<div class="srow"><span><b>${esc(fiCN(r.c))}</b> · ${r.pr?esc(prtW(prtT(r.e.l),r.e.s,r.c))+' '+prtDe(r.lab):''}${esc(r.lab)} → ${r.pr?lk({t:'perso',id:r.x.id},fiCN(r.x)):lk({t:'fiche',id:r.x.id},r.x.nom)} <span class="muted small">(${r.pr?'PNJ':r.x.genre==='lieu'?'lieu':r.x.genre==='org'?'organisation':r.x.genre==='famille'?'famille':'objet'})</span></span><span style="display:flex;gap:4px"><button class="btn ghost ui-xs" data-act="fi6RtNo" data-k="${esc(r.key)}">Ignorer</button><button class="btn ui-xs" data-act="fi6RtOk" data-k="${esc(r.key)}">Rattacher</button></span></div>`).join('')||'<div class="muted small">Aucune proposition.</div>'}
     ${L.length>1?`<div class="actions"><button class="btn pri" data-act="fi6RtAll">Tout rattacher</button></div>`:''}</div>`;}
 function fi6RattAct(a,d){if(!/^fi6Rt/.test(a))return false;if(!isGest()||S.visit)return true;const L=fi6RattCands();
   if(a==='fi6RtNo'){S.rtIgn=[...(S.rtIgn||[]),d.k];}
@@ -2710,8 +2713,8 @@ const prtAdd=c=>canEditC(c)?`<button type="button" class="addl" data-act="prtEd"
 function prtParents(c){const P=prtOf(c).filter(it=>it.e.l==='parent'&&it.s==='b');if(!P.length)return '';
   return (prtW(prtT('parent'),'b',c).toLowerCase()+' '+P.map(it=>prtDe(it.nom)+it.nom).join(' et ')).replace(/' /g,"'");}
 /* Fenêtre « Lien de parenté » */
-FI_DLG.add('prtEd');
-function prtSheet(g){const c=S.chars[g.c];if(!c||!canEditC(c))return null;const ed=!!g.i,h=g.h&&S.chars[g.h];
+FI_DLG.add('prtEd');FI_DLG.add('prtRatt');
+function prtSheet(g){if(g.kind==='prtRatt')return prtRattSheet(g);const c=S.chars[g.c];if(!c||!canEditC(c))return null;const ed=!!g.i,h=g.h&&S.chars[g.h];
   const opts=[];for(const t of lsPrt()){for(const s of t.sym?['a']:['b','a'])opts.push([t.id+'|'+s,prtW(t,s,c)+' de…']);}
   const C=Object.values(S.chars).filter(x=>x.id!==c.id&&vis(x)&&(x.type==='PJ'||x.type==='PNJ')).sort((a,b)=>fiCN(a).localeCompare(fiCN(b),'fr',{sensitivity:'base'}));
   const o=g.o&&S.chars[g.o],[l,s]=(g.v||'').split('|'),t=l&&prtT(l),inv=t&&o?`Sur la fiche ${prtDe(fiCN(o))}${esc(fiCN(o))} : « ${esc(prtW(t,prtOpp(t,s),o))} ${prtDe(fiCN(c))}${esc(fiCN(c))} ».`.replace("d' ","d'"):'';
@@ -2719,13 +2722,16 @@ function prtSheet(g){const c=S.chars[g.c];if(!c||!canEditC(c))return null;const 
   return fiShell(g,'Lien de parenté',`<h2>${ed?'Lien de parenté':'Nouveau lien de parenté'}</h2><div class="muted small">${esc(fiCN(c))}</div>
     <div class="field"><label for="prtV">${esc(fiCN(c))} est…</label><select id="prtV" data-prt="v"><option value="">— choisir —</option>${opts.map(([v,lab])=>`<option value="${esc(v)}"${v===g.v?' selected':''}>${esc(lab)}</option>`).join('')}</select>${c.genre?'':'<div class="muted small">Genre non renseigné : forme neutre (à préciser dans la fenêtre d\'identité).</div>'}</div>
     <div class="field"><label for="prtO">Personnage</label><select id="prtO" data-prt="o"><option value="">— texte libre —</option>${C.map(x=>`<option value="${esc(x.id)}"${x.id===g.o?' selected':''}>${esc(fiCN(x))}${x.type==='PJ'?' (PJ)':''}</option>`).join('')}</select>
-      ${g.o?'':`<input type="text" data-prt="nom" value="${esc(g.nom||'')}" placeholder="Nom (sans fiche)" aria-label="Nom (sans fiche)" autocomplete="off" style="margin-top:6px">`}</div>
+      ${g.o?'':`<input type="text" data-prt="nom" value="${esc(g.nom||'')}" placeholder="Nom (sans fiche)" aria-label="Nom (sans fiche)" autocomplete="off" style="margin-top:6px">${pnCanNew()?`<button type="button" class="addl" data-act="prtNew" style="margin-top:6px"${ok?'':' disabled'}>+ Créer la fiche PNJ</button>`:''}`}</div>
     <div class="field"><label for="prtN">Note</label><input id="prtN" type="text" data-prt="note" value="${esc(g.note||'')}" autocomplete="off"></div>
     ${inv?`<div class="muted small" id="prtInv">${inv}</div>`:''}
     ${g.del?`<div class="delconf"><div><b>Retirer ce lien ?</b> Il disparaît aussi de l'autre fiche.</div><div class="acts"><button type="button" class="btn" data-act="prtDelNo">Annuler</button><button type="button" class="btn danger" data-act="prtDelOk">Confirmer</button></div></div>`:''}
     <div class="actions">${ed&&!g.del?`<button type="button" class="btn ghost" style="margin-right:auto;color:var(--bad)" data-act="prtDel">Retirer</button>`:''}<button type="button" class="btn" data-act="closeSheet">Annuler</button><button type="button" class="btn pri" data-act="prtOk"${ok?'':' disabled'}>Enregistrer</button></div>`);}
 function prtPut(x,L){const n=clone(x);if(L.length)n.parente=L;else delete n.parente;saveChar(n);}
 function prtAct(a,d){if(!isUser())return true;
+  if(a==='prtRattNo'||a==='prtRattOk'){const g=S.dlg;if(!g||g.kind!=='prtRatt')return true;const pn=S.chars[g.pn];
+    if(a==='prtRattOk'&&pn){const ids=prtLibOf(pn).map(r=>r.e.id).filter(id=>g.sel[id]!==false),n=ids.length?prtLink(pn,ids):0;if(n)setTimeout(()=>toast(n>1?n+' liens reliés':'Lien relié'),0);}
+    S.dlg=g.back||null;S._force=true;render();return true;}
   if(a==='prtEd'){const c=S.chars[d.c];if(!canEditC(c))return true;const h=d.h&&S.chars[d.h],e=h&&(h.parente||[]).find(y=>y.id===d.i);
     if(d.i&&(!e||!prtCan(c,h)))return true;
     let g={kind:'prtEd',c:c.id,h:'',i:'',v:'',o:'',nom:'',note:'',del:false};
@@ -2736,6 +2742,8 @@ function prtAct(a,d){if(!isUser())return true;
   if(a==='prtDelNo'){g.del=false;S._fiRedraw=true;render();return true;}
   const h=g.h&&S.chars[g.h];
   if(a==='prtDelOk'){if(h&&canEditC(h))prtPut(h,(h.parente||[]).filter(y=>y.id!==g.i));S.dlg=null;render();toast('Lien retiré');return true;}
+  let npn=null;
+  if(a==='prtNew'){const nm=(g.nom||'').trim();if(!g.v||g.o||!nm||!pnCanNew())return true;npn=ctcNewPnj(nm);g.o=npn.id;g.nom='';a='prtOk';} /* 13/12 : fiche PNJ créée depuis le lien */
   if(a==='prtOk'){const [l,s]=(g.v||'').split('|'),o=g.o&&S.chars[g.o],nom=o?fiCN(o):(g.nom||'').trim(),note=(g.note||'').trim();if(!l||!s||!nom)return true;if(o&&!canEditC(o))return true;
     const t=prtT(l);
     if(h&&h.id!==c.id&&o&&o.id===h.id){ /* lien saisi depuis l'autre fiche : modifié là où il est enregistré */
@@ -2743,8 +2751,23 @@ function prtAct(a,d){if(!isUser())return true;
     else{const e={id:g.i&&h&&h.id===c.id?g.i:fiRid('pr-'),l,s,nom};if(o)e.c=o.id;if(note)e.note=note;
       if(h&&h.id!==c.id&&canEditC(h))prtPut(h,(h.parente||[]).filter(y=>y.id!==g.i)); /* changement de personnage : le lien passe sur la fiche ouverte */
       const cur=S.chars[c.id],L=(cur.parente||[]).slice(),i=L.findIndex(y=>y.id===e.id);if(i>=0)L[i]=e;else L.push(e);prtPut(cur,L);}
-    S.dlg=null;render();toast('Lien enregistré');return true;}
+    S.dlg=null;if(npn)prtRattOpen(S.chars[npn.id]);render();toast(npn?'Fiche PNJ créée et lien enregistré':'Lien enregistré');return true;}
   return true;}
+/* 13/12 : liens de parenté en texte libre au nom d'un PNJ (création, renommage, « À traiter ») — nom court et nom complet, sans accents ni majuscules ; pas les « Aussi connu sous » */
+const prtNmK=c=>[...new Set([c.court,c.nom].map(x=>nrm(x||'')).filter(Boolean))];
+function prtLibOf(pn){const K=prtNmK(pn),out=[];if(!K.length)return out;
+  for(const x of Object.values(S.chars||{})){if(x.id===pn.id||!(x.parente||[]).length||!vis(x)||!prtCan(x,pn))continue;
+    for(const e of x.parente){if(e.c&&S.chars[e.c])continue;if(K.includes(nrm(e.nom||'')))out.push({h:x,e});}}
+  return out;}
+function prtRattOpen(pn,back){if(!pn||pn.type!=='PNJ'||!prtLibOf(pn).length)return false;fiOpenDlg({kind:'prtRatt',pn:pn.id,back:back||null,sel:{}});return true;}
+function prtLink(pn,ids){const by={};for(const r of prtLibOf(pn))if(ids.includes(r.e.id))(by[r.h.id]=by[r.h.id]||[]).push(r.e.id);
+  for(const [hid,L] of Object.entries(by)){const h=S.chars[hid];prtPut(h,(h.parente||[]).map(y=>L.includes(y.id)?{...y,c:pn.id,nom:fiCN(pn)}:y));}
+  return Object.values(by).reduce((n,L)=>n+L.length,0);}
+function prtRattSheet(g){const pn=S.chars[g.pn],L=pn?prtLibOf(pn):[];if(!L.length)return null;
+  return fiShell(g,'Liens de parenté à relier',`<h2>Liens de parenté à relier</h2><div class="muted small">Saisis en texte au nom de <b>${esc(fiCN(pn))}</b> :</div>
+    <div class="field">${L.map(r=>`<label class="chk"><input type="checkbox" data-prtr="${esc(r.e.id)}"${g.sel[r.e.id]===false?'':' checked'}> ${esc(fiCN(r.h))} — ${esc(prtW(prtT(r.e.l),r.e.s,r.h))} ${prtDe(r.e.nom)}${esc(r.e.nom)}</label>`).join('')}</div>
+    <div class="actions"><button type="button" class="btn" data-act="prtRattNo">Plus tard</button><button type="button" class="btn pri" data-act="prtRattOk">Relier</button></div>`);}
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.prt===undefined||!S.dlg||S.dlg.kind!=='prtEd')return;S.dlg[t.dataset.prt]=t.value;
-  const b=document.querySelector('#sheetRoot [data-act="prtOk"]');if(b)b.disabled=!(S.dlg.v&&(S.dlg.o||(S.dlg.nom||'').trim()));});
+  const ok=!!(S.dlg.v&&(S.dlg.o||(S.dlg.nom||'').trim()));for(const b of document.querySelectorAll('#sheetRoot [data-act="prtOk"],#sheetRoot [data-act="prtNew"]'))b.disabled=!ok;});
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.prtr===undefined||!S.dlg||S.dlg.kind!=='prtRatt')return;S.dlg.sel[t.dataset.prtr]=t.checked;});
 document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.prt===undefined||!S.dlg||S.dlg.kind!=='prtEd')return;S.dlg[t.dataset.prt]=t.value;if(t.tagName==='SELECT'){S._fiRedraw=true;render();}});
