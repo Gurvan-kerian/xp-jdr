@@ -93,7 +93,7 @@ function lotRecapSheet(g){const L=secLot();if(!L.length)return null;const xp=lot
     <div class="actions"><button class="btn" data-act="closeSheet">Fermer</button><button class="btn pri" data-act="lotOk">Valider et notifier</button></div></div></div>`;}
 /* Événement de découverte : celui de la session de rattachement */
 function secFoundEv(n,k,i){const e=secEv(n,k,i),ss=e&&e.sessionId&&sessById(e.sessionId),f=ss&&ss.evt&&S.fiches[ss.evt];if(!f||!fiSee(f))return '';
-  return `<span class="secev"><span class="chpil ${chCl(f)}">${esc(chNumOf(f)||'')}</span><span class="secevt">${lk({t:'fiche',id:f.id},f.nom)}</span><span class="secevd">· ${esc(chOk(f.debut)?chRangeShort(f.debut,f.duree):'')}</span></span>`;}
+  return `<span class="secev"><span class="chpil ${chCl(f)}">${esc(chNumOf(f)||'')}</span><span class="secevt">${lk({t:'fiche',id:f.id},f.nom)}</span><span class="secevd">· ${esc(chOk(f.debut)?chRangeShort(f.debut,f.duree)+chPerMore(f):'')}</span></span>`;}
 function viewSecretList(){
   const L=S.secrets,tot=L.reduce((a,s)=>a+secPts(s),0),nt=L.filter(titreVis).length,nb=L.filter(s=>s.bonus).length,f=S.secFilter||'all',hp=(S.xpHelp||{}).sec;
   let h=lotBanner()+`<div class="secsum2"><span><b class="num">${tot} XP</b> · ${nt}/${L.length} titres · ${nb} bonus</span><button type="button" class="qbtn" data-act="xpHelp" data-k="sec" aria-label="Barème" aria-expanded="${!!hp}">?</button></div>`;

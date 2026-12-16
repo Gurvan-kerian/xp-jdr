@@ -40,3 +40,5 @@ Installation : `npm install` puis `npx playwright install chromium`, puis `npm t
   `node tests/uxp-d.test.js`
 - `cartes-sync.test.js` (01/12/2026) : Paramètres › Cartes suit les données (catégories, types, moyens créés ailleurs visibles tant que rien n'est modifié ; à l'enregistrement, créations faites ailleurs gardées, fusions appliquées ; « Annuler » reprend les données) ; fenêtres catégorie et type : « Enregistrer » applique tout de suite, « Annuler » ou ✕ abandonne. Sans navigateur.
   `node tests/cartes-sync.test.js`
+- `periodes.test.js` (16/12/2026) : Chronique, événement joué en plusieurs périodes, données inventées (MJ, gestion, joueur, Visiteur ; téléphone et ordinateur) : une ligne et une barre par période, étendue, résumé par période, mentions, recherche, fin du dernier événement, saisie (ajout, date refusée, tri, retrait avec avertissement), retour à une seule période, création.
+  `node tests/periodes.test.js` (`SHOTS=dossier` pour des captures)

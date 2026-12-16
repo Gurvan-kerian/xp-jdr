@@ -1523,3 +1523,10 @@ nav.tabs{border-top:2px solid var(--brass)}
 .ronhd{display:flex;align-items:baseline;gap:8px;margin-top:16px}
 .ronhd .tgh{margin:0 0 6px}
 .ronhd .lk{font-size:13px}
+
+/* Périodes d'un événement de la Chronique (16/12) */
+.chper{flex:none;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);border:1px solid var(--line);border-radius:9px;padding:1px 7px;white-space:nowrap}
+.chpe{padding:8px 0;border-top:1px solid var(--surface2)}.chpe:first-child{border-top:0;padding-top:0}
+.chpeh{display:flex;align-items:center;gap:8px;margin-bottom:2px}.chpeh b{flex:1;min-width:0;font-size:14px}
+.chpbox{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:10px}
+.chpbh{display:flex;align-items:center;justify-content:space-between}

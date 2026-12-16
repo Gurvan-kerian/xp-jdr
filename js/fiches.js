@@ -123,6 +123,7 @@ function fiMentions(t,id){const out=[];
     if(ev&&t==='perso'&&(F.pj||[]).includes(id))hits.push('PJ impliqué'); /* lot 3 : événements et agenda */
     if(ev&&fiHas(F.lieux,t,id))hits.push('Lieux');
     if(fiHas(F.desc,t,id)&&fiBlkSee(F,'desc'))hits.push(F.genre==='evenement'?'Résumé':F.genre==='agenda'?'Note':'Description');
+    if(chMulti(F)&&F.per.some(p=>fiHas(p.desc,t,id))&&!hits.includes('Résumé'))hits.push('Résumé'); /* 16/12 : résumés des périodes */
     if((F.sait||[]).some(it=>fiHas(it.txt,t,id)&&fiItSee(F,it)))hits.push("Ce que l'on sait");
     if((F.spec||[]).some(x=>fiHas(x.txt,t,id)&&fiSpecSee(x)))hits.push('Spécimens connus'); /* lot 8 b */
     if((F.els||[]).some(x=>fiHas(x.txt,t,id)&&ctElSee(x)))hits.push('Histoire'); /* chronologies */
@@ -2222,6 +2223,7 @@ function srRun(q0){const q=srQ(q0),N=[],T=[],G=isGest();if(q.length<2)return {N,
     const sub=(f.type||cap1((FI_G[f.genre]||{}).un||(ev?'événement':f.genre==='carte'?'carte':'fiche')))+(f.parent&&S.fiches[f.parent]&&fiSee(S.fiches[f.parent])?' · '+S.fiches[f.parent].nom:'');
     nm(f.genre,o,[nom],sub,illOf('fiche',f.id),G&&f.vis!=='rev');
     const L=[[ev?'Résumé':'Description',fiBlkSee(f,'desc')&&f.desc]];
+    if(chMulti(f))chPers(f).forEach((p,i)=>L.push(['Résumé de la période '+(i+1),p.desc])); /* 16/12 */
     for(const it of f.sait||[])if(fiItSee(f,it))L.push(["Ce que l'on sait",it.txt]);
     for(const x of f.spec||[])if(fiSpecSee(x))L.push(['Spécimens connus',(x.nom||'')+' : '+(x.txt||'')]);
     for(const x of f.els||[])if(ctElSee(x))L.push(['Histoire',(x.nom||'')+' : '+(x.txt||'')]); /* chronologies */
@@ -2604,7 +2606,7 @@ function ctBlocks(f,ed,G){const E=canEdit(),R=ctEras(f),op=S.ctOpen||{};let h=''
     /* passe UX (Z4-12) : ligne = date · nom · › ; œil et crayon sur la page de l'élément */
     const rows=V.map(x=>{const has=!!(x.txt||'').trim(),o=has&&op[x.id];
       return `<div class="ctel${x.rev?'':' fihid'}"><span class="ctdot" aria-hidden="true"></span><div class="ctbd"><div class="ctrw">${has?`<button type="button" class="ctt" data-act="ctTog" data-i="${esc(x.id)}" aria-expanded="${!!o}">`:'<div class="ctt">'}<span class="ctx">${(x.date||'').trim()?`<span class="ctd2">${esc(x.date)}</span> · `:''}<b>${esc(x.nom)}</b>${x.rev?'':` <span class="ux2prep">${EYE_C}préparé</span>`}</span>${has?`<span class="chev" aria-hidden="true">${o?'⌃':'⌄'}</span></button>`:'</div>'}<button type="button" class="ctgo" data-act="ctGo" data-i="${esc(x.id)}" aria-label="Ouvrir ${esc(x.nom)}">›</button></div>${o?fiRich(x.txt):''}</div></div>`;}).join('');
-    const ses=SE.length?`<details class="ctsd"><summary>Séances de la Chronique · ${SE.length}</summary>`+SE.map(s=>{const n=chNumOf(s),d=s.debut;return `<div class="ctses"><span class="chpil ${chCl(s)}">${esc(n||'')}</span><span class="ctsn">${lk({t:'fiche',id:s.id},s.nom)}</span><span class="muted small">${esc(chRangeShort(d,s.duree))}</span></div>`;}).join('')+'</details>':''; /* UX2 : repliées, Scénarios seulement */
+    const ses=SE.length?`<details class="ctsd"><summary>Séances de la Chronique · ${SE.length}</summary>`+SE.map(s=>{const n=chNumOf(s),d=s.debut;return `<div class="ctses"><span class="chpil ${chCl(s)}">${esc(n||'')}</span><span class="ctsn">${lk({t:'fiche',id:s.id},s.nom)}</span><span class="muted small">${esc(chRangeShort(d,s.duree)+chPerMore(s))}</span></div>`;}).join('')+'</details>':''; /* UX2 : repliées, Scénarios seulement */
     const body=(rows||(ses?'':'<div class="muted small">Aucun élément.</div>'))+ses+(ed?`<div class="radd"><button class="btn" data-act="ctEl" data-i="" data-e="${esc(e.id)}">+ Un élément</button></div>`:'');
     h+=`<section class="rblk ctera ctc-${esc(col)}"><div class="rbh"><button type="button" class="rbt" data-act="fiFold" data-k="${esc(k)}" aria-expanded="${!fold}" aria-controls="fb-${esc(k)}"><span class="tt"><span class="t">${esc(e.nom)}</span>${sum?`<span class="n">${esc(sum)}</span>`:''}</span><span class="chev" aria-hidden="true">${fold?'⌄':'⌃'}</span></button>${E?`<button type="button" class="edl" data-act="ctEra" data-i="${esc(e.id)}">${ICON.crayon} Ère</button>`:''}</div>${fold?'':`<div class="rbb" id="fb-${esc(k)}">${body}</div>`}</section>`;}
   if(!R.length)h+=`<div class="card empty">Aucune ère pour l'instant.</div>`;
