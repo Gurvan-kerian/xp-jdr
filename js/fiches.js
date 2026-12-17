@@ -51,7 +51,8 @@ const fiKidsOf=(id,L)=>(L||fiAll()).filter(x=>x.parent===id);
 function fiPath(f){const p=[];let x=f,n=0;while(x&&x.parent&&n++<30){x=S.fiches[x.parent];if(x)p.unshift(x);}return p;}
 function fiDesc(id,L){let n=0;for(const k of fiKidsOf(id,L))n+=1+fiDesc(k.id,L);return n;}
 function fiSave(f,quiet){f=clone(f);f.modif=new Date().toISOString();S.fiches={...S.fiches,[f.id]:f};persist('fiches/'+f.id,f);if(!quiet)render();}
-function fiRemove(id){const f=S.fiches[id];if(!f)return;if(typeof caUnlink==='function')caUnlink('fiche',id); /* lot Cartes */
+function fiRemove(id){const f=S.fiches[id];if(!f)return;if(f.genre==='evenement')for(const s of fiAll())if(s.genre==='scene'&&s.ev===id)fiRemove(s.id); /* 17/12 : scènes de l'événement */
+  if(typeof caUnlink==='function')caUnlink('fiche',id); /* lot Cartes */
   for(const k of fiKidsOf(id)){const n=clone(k);n.parent=f.parent||'';fiSave(n,true);}
   const m={...S.fiches};delete m[id];S.fiches=m;persistDel('fiches/'+id);
   const ill=illId('fiche',id);if(S.ptr&&S.ptr[ill]){const p={...S.ptr};delete p[ill];S.ptr=p;persistDel('portraits/'+ill);S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});}
@@ -86,11 +87,11 @@ function fiInline(s){let out='',last=0;s=String(s||'');
 const FI_PIX='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 function fiImgTok(k,lab){const l=lab&&lab!=='Image'?lab:'';
   return `<button type="button" class="fibig fitimg" data-act="fiBig" data-id="${esc(k)}" data-src="${FI_PIX}" data-lab="${esc(l)}" aria-label="Agrandir l'image${l?' : '+esc(l):''}"><img src="${bigSrc(k,FI_PIX)}" data-big="${esc(k)}" alt="${esc(l)}"></button>`;}
-/* Mise en forme conservée : paragraphes et listes (« - » en début de ligne) */
-function fiRich(txt){const L=String(txt||'').split('\n');let h='',ul=false;
+/* Mise en forme conservée : paragraphes et listes (« - » en début de ligne) ; mep (Chronique, 17/12) : « ## » sous-titre, « *** » séparateur */
+function fiRich(txt,mep){const L=String(txt||'').split('\n');let h='',ul=false;
   for(const raw of L){const l=raw.trim(),li=/^[-•]\s+/.test(l);
     if(li){if(!ul){h+='<ul>';ul=true;}h+=`<li>${fiInline(l.replace(/^[-•]\s+/,''))}</li>`;continue;}
-    if(ul){h+='</ul>';ul=false;}if(l)h+=`<p>${fiInline(l)}</p>`;}
+    if(ul){h+='</ul>';ul=false;}if(mep&&/^##\s+\S/.test(l)){h+=`<h4 class="fih">${fiInline(l.replace(/^##\s+/,''))}</h4>`;continue;}if(mep&&/^(\*\s*){3,}$/.test(l)){h+='<div class="fisep" role="separator">✦</div>';continue;}if(l)h+=`<p>${fiInline(l)}</p>`;}
   if(ul)h+='</ul>';return `<div class="firich">${h}</div>`;}
 const fiHas=(txt,t,id)=>!!txt&&String(txt).includes('@['+t+':'+id+'|');
 /* Étiquette d'un lien dans l'éditeur : nom seul, insécable, effacée d'un bloc */
@@ -113,16 +114,16 @@ function fiSugList(q){const n=nrm(q),out=[],G=isGest();
   for(const c of Object.values(S.chars))if(vis(c))add('perso',c.id,c.court||c.nom,c.type==='PJ'?'PJ':'PNJ');
   for(const cr of raceCres()){const x=raceRec(cr);if(raceVisible(cr,x))add('race',cr.id,raceNm(x),'Race');}
   for(const s of S.secrets||[]){const r=ROMAN[s.n-1]||s.n,tt=titreVis(s)||(G&&s.titre);add('secret',String(s.n),'Secret '+r+(tt?' - '+s.titre:''),'Secret',G&&!!s.titre&&!titreVis(s));}
-  for(const f of fiAll())if(fiSee(f)&&!['agenda','rep','traj','regle'].includes(f.genre))add('fiche',f.id,f.genre==='evenement'?((f.num||'').trim()?f.num.trim()+' ':'')+f.nom:f.nom,f.genre==='evenement'?(f.type||'Événement'):(f.type||(FI_G[f.genre]||{}).un||'fiche'),f.vis!=='rev'); /* lot 3 : événements proposés, agenda exclu */
+  for(const f of fiAll())if(fiSee(f)&&!['agenda','rep','traj','regle'].includes(f.genre))add('fiche',f.id,f.genre==='evenement'?((f.num||'').trim()?f.num.trim()+' ':'')+f.nom:f.nom,f.genre==='evenement'?(f.type||'Événement'):f.genre==='scene'?'Scène':(f.type||(FI_G[f.genre]||{}).un||'fiche'),f.vis!=='rev'); /* lot 3 : événements proposés, agenda exclu */
   return out.sort((a,b)=>a.st-b.st||a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'})).slice(0,8);}
 
 /* ---------- Mentions : liens « @ » et rattachements, filtrés selon ce que la personne peut lire ---------- */
 const FI_MGRP=['Événements','Journaux et quêtes','Fiches','Personnages'];
 function fiMentions(t,id){const out=[];
-  for(const F of fiAll()){if(t==='fiche'&&F.id===id)continue;if(!fiSee(F)||F.genre==='rep'||F.genre==='traj')continue;const hits=[],ev=F.genre==='evenement'||F.genre==='agenda';
+  for(const F of fiAll()){if(t==='fiche'&&F.id===id)continue;if(!fiSee(F)||F.genre==='rep'||F.genre==='traj')continue;const hits=[],sc=F.genre==='scene',ev=F.genre==='evenement'||F.genre==='agenda';
     if(ev&&t==='perso'&&(F.pj||[]).includes(id))hits.push('PJ impliqué'); /* lot 3 : événements et agenda */
     if(ev&&fiHas(F.lieux,t,id))hits.push('Lieux');
-    if(fiHas(F.desc,t,id)&&fiBlkSee(F,'desc'))hits.push(F.genre==='evenement'?'Résumé':F.genre==='agenda'?'Note':'Description');
+    if(fiHas(F.desc,t,id)&&fiBlkSee(F,'desc'))hits.push(F.genre==='evenement'?'Résumé':F.genre==='agenda'?'Note':sc?'Texte':'Description');
     if(chMulti(F)&&F.per.some(p=>fiHas(p.desc,t,id))&&!hits.includes('Résumé'))hits.push('Résumé'); /* 16/12 : résumés des périodes */
     if((F.sait||[]).some(it=>fiHas(it.txt,t,id)&&fiItSee(F,it)))hits.push("Ce que l'on sait");
     if((F.spec||[]).some(x=>fiHas(x.txt,t,id)&&fiSpecSee(x)))hits.push('Spécimens connus'); /* lot 8 b */
@@ -130,7 +131,7 @@ function fiMentions(t,id){const out=[];
     if(isGest()&&fiHas(F.notes,t,id))hits.push('Notes MJ');
     if(t==='fiche'&&F.parent===id)hits.push((FI_G[F.genre]||{}).sub||'fiche contenue');
     if(F.genre==='objet'&&fiBlkSee(F,'det')){if(t==='fiche'&&F.lieu&&F.lieu.f===id)hits.push('emplacement');if(t==='perso'&&(F.det||[]).some(x=>x.id===id))hits.push('détenteur');} /* lot 6 */
-    if(hits.length)out.push({grp:ev?'Événements':'Fiches',o:{t:'fiche',id:F.id},nom:F.genre==='evenement'&&typeof chNumOf!=='function'&&(F.num||'').trim()?F.num.trim()+' '+F.nom:F.nom,prec:hits.join(', '),d:ev&&F.debut&&F.debut.a?jrDjIso(F.debut):(F.dj||F.modif||F.cree||'')});}
+    if(hits.length)out.push({grp:ev||sc?'Événements':'Fiches',o:{t:'fiche',id:F.id},nom:sc?((S.fiches[F.ev]||{}).nom?S.fiches[F.ev].nom+' › ':'')+F.nom:F.genre==='evenement'&&typeof chNumOf!=='function'&&(F.num||'').trim()?F.num.trim()+' '+F.nom:F.nom,prec:hits.join(', '),d:(ev||sc)&&F.debut&&F.debut.a?jrDjIso(F.debut):(F.dj||F.modif||F.cree||'')});}
   for(const c of Object.values(S.chars||{})){if(c.type!=='PNJ'||(t==='perso'&&c.id===id)||!vis(c))continue; /* lot 8 : textes du Portrait des PNJ */
     const hits=PN_POR.filter(([k])=>fiHas((c.por||{})[k],t,id)&&pnBlkSee(c,k)).map(([,l])=>'Portrait › '+l);
     if(hits.length)out.push({grp:'Personnages',o:{t:'perso',id:c.id},nom:fiCN(c),prec:hits.join(', '),d:c.modif||c.cree||''});}
@@ -165,7 +166,7 @@ function fiUniHome(){const G=isGest(),pl=(n,s,p)=>n+' '+(n>1?p:s);
   const fg=g=>nv(g,fiAll().filter(f=>f.genre===g&&fiSee(f)));
   const grp=(t,rows)=>`<div class="ux2grp"><div class="pgrp">${t}</div><div class="plst">${rows.join('')}</div></div>`;
   return `<div class="pghead"><h2>Univers</h2></div><div class="ux2home">`
-    +grp('Récit',[row('chron','chron','Chronique',chUniSum(),nv('evenement',chEvs())),row('chrono','chrono','Histoire',cnt('chrono'),fg('chrono')),row('secrets','secrets','Secrets',sec,0,np)].concat(typeof trSum==='function'?[row('trame','trame','La Trame',trSum(),trNew())]:[]).concat(typeof ronSum==='function'?[row('ronce','ronce',"La galerie d'Albert Villefort",ronSum(),nv('ronce',ronL()))]:[]))
+    +grp('Récit',[row('chron','chron','Chronique',chUniSum(),nv('evenement',chEvs().concat(fiAll().filter(x=>x.genre==='scene'&&fiSee(x))))),row('chrono','chrono','Histoire',cnt('chrono'),fg('chrono')),row('secrets','secrets','Secrets',sec,0,np)].concat(typeof trSum==='function'?[row('trame','trame','La Trame',trSum(),trNew())]:[]).concat(typeof ronSum==='function'?[row('ronce','ronce',"La galerie d'Albert Villefort",ronSum(),nv('ronce',ronL()))]:[]))
     +grp('Société',[row('pnj','pnj','PNJ',pnjL.length+' PNJ',nv('pnj',pnjL)),row('famille','famille','Familles',cnt('famille'),fg('famille')),row('org','org','Organisations',cnt('org'),fg('org'))])
     +grp('Monde',[row('lieu','lieu','Lieux',cnt('lieu'),fg('lieu')),row('carte','carte','Cartes',cnt('carte'),fg('carte')),row('objet','objet','Objets',cnt('objet'),fg('objet'))])
     +grp('Féerie',[row('creatures','races','Races',rac,0),row('pouvoirs','pouvoirs','Pouvoirs et capacités',uniPwSum(),0),row('art','art','Arts obscurs',cnt('art'),fg('art')),row('bete','bete','Bestiaire',cnt('bete'),fg('bete'))])+`</div>`;}
@@ -2202,7 +2203,7 @@ const srState=()=>S.srch||(S.srch={q:'',g:'all',more:false});
 function srMem(){try{return JSON.parse(localStorage.getItem('xp.srch')||'null')||{q:[],o:[]};}catch(e){return {q:[],o:[]};}}
 function srMemSet(m){try{localStorage.setItem('xp.srch',JSON.stringify(m));}catch(e){}}
 /* Texte lisible : jetons « @ » remplacés par le nom, images retirées */
-const srPlain=s=>String(s||'').replace(FI_TOK,(m,t,id,nom)=>t==='img'?'':(fiTokName(t,id)||nom));
+const srPlain=s=>String(s||'').replace(/^##\s+/gm,'').replace(FI_TOK,(m,t,id,nom)=>t==='img'?'':(fiTokName(t,id)||nom));
 /* Recherche sans accents, avec correspondance des positions pour surligner le texte d'origine */
 function srIdx(txt,q){let n='',map=[];for(let i=0;i<txt.length;i++){const c=txt[i].normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[’]/g,"'").replace(/\s/g,' ');for(const x of c){n+=x;map.push(i);}}
   const k=n.indexOf(q);return k<0?null:{a:map[k],b:map[k+q.length-1]+1};}
@@ -2219,10 +2220,10 @@ function srRun(q0){const q=srQ(q0),N=[],T=[],G=isGest();if(q.length<2)return {N,
     nm('perso',o,[c.court||c.nom,c.nom!==c.court?c.nom:'',c.surnom,...(c.type==='PNJ'?pnAkaTxt(c):[])],sub,portrait(c));
     if(c.type==='PNJ')for(const [k,l] of PN_POR)if(pnBlkSee(c,k)&&tx('perso',o,fiCN(c),sub,'Portrait › '+l,(c.por||{})[k]))break;
     for(const x of c.fam||[])if(tx('perso',o,fiCN(c),sub,'Familiers',(x.nom||'')+(x.esp?' ('+x.esp+')':'')))break;} /* lot 7 */
-  for(const f of fiAll()){if(!fiSee(f)||!SR_LAB[f.genre])continue;const o={t:'fiche',id:f.id},ev=f.genre==='evenement',nom=ev&&(f.num||'').trim()?f.num.trim()+' · '+f.nom:f.nom;
-    const sub=(f.type||cap1((FI_G[f.genre]||{}).un||(ev?'événement':f.genre==='carte'?'carte':'fiche')))+(f.parent&&S.fiches[f.parent]&&fiSee(S.fiches[f.parent])?' · '+S.fiches[f.parent].nom:'');
-    nm(f.genre,o,[nom],sub,illOf('fiche',f.id),G&&f.vis!=='rev');
-    const L=[[ev?'Résumé':'Description',fiBlkSee(f,'desc')&&f.desc]];
+  for(const f of fiAll()){const sc=f.genre==='scene',g0=sc?'evenement':f.genre;if(!fiSee(f)||!SR_LAB[g0])continue;const o={t:'fiche',id:f.id},ev=f.genre==='evenement',nom=ev&&(f.num||'').trim()?f.num.trim()+' · '+f.nom:f.nom;
+    const sub=sc?'Scène'+(S.fiches[f.ev]?' · '+S.fiches[f.ev].nom:''):(f.type||cap1((FI_G[f.genre]||{}).un||(ev?'événement':f.genre==='carte'?'carte':'fiche')))+(f.parent&&S.fiches[f.parent]&&fiSee(S.fiches[f.parent])?' · '+S.fiches[f.parent].nom:'');
+    nm(g0,o,[nom],sub,illOf('fiche',f.id),G&&f.vis!=='rev');
+    const L=[[ev?'Résumé':sc?'Texte':'Description',fiBlkSee(f,'desc')&&f.desc]];
     if(chMulti(f))chPers(f).forEach((p,i)=>L.push(['Résumé de la période '+(i+1),p.desc])); /* 16/12 */
     for(const it of f.sait||[])if(fiItSee(f,it))L.push(["Ce que l'on sait",it.txt]);
     for(const x of f.spec||[])if(fiSpecSee(x))L.push(['Spécimens connus',(x.nom||'')+' : '+(x.txt||'')]);
@@ -2230,7 +2231,7 @@ function srRun(q0){const q=srQ(q0),N=[],T=[],G=isGest();if(q.length<2)return {N,
     if(f.effet&&fiBlkSee(f,'effet'))L.push(['Effet',f.effet]);
     for(const x of f.fam||[])L.push(['Familiers',(x.nom||'')+(x.esp?' ('+x.esp+')':'')]); /* lot 7 */
     if(G&&f.notes)L.push(['Notes MJ',f.notes]);
-    for(const [w,t] of L)if(t&&tx(f.genre,o,nom,sub,w,t))break;}
+    for(const [w,t] of L)if(t&&tx(g0,o,nom,sub,w,t))break;}
   for(const cr of raceCres()){const x=raceRec(cr);if(!raceVisible(cr,x))continue;const o={t:'race',id:cr.id},p=raceNm(x),oth=(x.fem||'').trim()&&x.fem!==p?x.fem:x.sing!==p?x.sing:'';
     nm('race',o,[p,oth],'Race',illOf('race',cr.id));}
   for(const [k,M] of [['pw',S.pouvoirs],['cap',S.capacites]])for(const id in M||{}){if(!elSeen(k,id))continue;const e=M[id],o={t:k,id},sub=k==='pw'?'Pouvoir':'Capacité naturelle';

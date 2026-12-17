@@ -1,5 +1,5 @@
 // La Belle Appli — envoi des notifications (Supabase Edge Function « notify »)
-// v13 (03/12/2026) : type « jrEnt » (nouvelle entrée de journal ou de quête) ; v14 : type « refus » (date écartée par le MJ)
+// v13 (03/12/2026) : type « jrEnt » (nouvelle entrée de journal ou de quête) ; v14 : type « refus » (date écartée par le MJ) ; v15 (17/12/2026) : type « scene » (nouvelle scène de la Chronique)
 // Secrets à définir dans Supabase : VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
 import webpush from "npm:web-push@3.6.7";
 
@@ -54,6 +54,21 @@ function jrNotifTo(rows: any[], jId: string, eId: string, from: any): any {
     tag: "jr-" + (eId || jId), hash: "#jr-" + encodeURIComponent(jId) + (eId ? "~" + encodeURIComponent(eId) : "") };
 }
 // [jrNotifTo:fin]
+// Scènes de la Chronique (17/12/2026) : joueurs des PJ présents, jamais l'auteur.
+// [scNotifTo:début] (repris, sans ses types, par tests/scenes.test.js)
+function scNotifTo(rows: any[], sId: string, from: any): any {
+  const s = (rows.find((r) => r.coll === "fiches" && r.id === sId) || {}).data;
+  if (!s || s.genre !== "scene") return null;
+  const f = (rows.find((r) => r.coll === "fiches" && r.id === s.ev) || {}).data;
+  const pj = Array.isArray(s.pj) ? s.pj : [];
+  const by = from || s.par || null;
+  const players = rows.filter((r) => r.coll === "players");
+  const au = players.find((r) => r.id === by);
+  const qui = !au ? "Quelqu'un" : au.data?.role === "MJ" ? "Le Docte" : (au.data?.nom || "Quelqu'un");
+  const to = players.filter((r) => r.id !== by && !r.data?.parti && Array.isArray(r.data?.persos) && r.data.persos.some((c) => pj.includes(c))).map((r) => r.id);
+  return { to, title: "Nouvelle scène", body: `${qui} a ajouté « ${s.nom || ""} »${f && f.nom ? ` à ${f.nom}` : ""}`, tag: "sc-" + sId, hash: "#sc-" + encodeURIComponent(sId) };
+}
+// [scNotifTo:fin]
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
@@ -151,6 +166,12 @@ Deno.serve(async (req) => {
   } else if (p.kind === "jrEnt") {
     const R = jrNotifTo(rows, String(p.jId || ""), String(p.eId || ""), p.from || null);
     if (!R) return json({ error: "carnet introuvable" }, 404);
+    const set = new Set(R.to);
+    only = (r) => set.has(r.id);
+    msg = { title: R.title, body: R.body, tag: R.tag, url: APP_URL + R.hash };
+  } else if (p.kind === "scene") {
+    const R = scNotifTo(rows, String(p.sId || ""), p.from || null);
+    if (!R) return json({ error: "scène introuvable" }, 404);
     const set = new Set(R.to);
     only = (r) => set.has(r.id);
     msg = { title: R.title, body: R.body, tag: R.tag, url: APP_URL + R.hash };

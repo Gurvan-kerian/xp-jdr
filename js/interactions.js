@@ -46,7 +46,7 @@ document.addEventListener('click',ev=>{
   else if(a==='xpFo'){S.xpFo=!S.xpFo;}
   else if(a==='xpFt'){const F=S.xpF||(S.xpF={t:[],p:''});F.t=F.t.includes(d.v)?F.t.filter(x=>x!==d.v):[...F.t,d.v];}
   else if(a==='xpFp'){const F=S.xpF||(S.xpF={t:[],p:''});F.p=d.v||'';}
-  else if(a==='xpDelAsk'){S.xpDel=d.id;S.xpDelEv=true;}
+  else if(a==='xpDelAsk'){S.xpDel=d.id;const e0=sessById(d.id);S.xpDelEv=!(e0&&e0.evt&&typeof chScAll==='function'&&chScAll(e0.evt).length);} /* 17/12 : événement avec scènes gardé par défaut */
   else if(a==='xpDelNo'){S.xpDel=null;}
   else if(a==='xpDelOk'){const e=sessById(d.id);if(!e||!isUser())return;if(sessChildren(e.id).filter(k=>!(k.secret&&k.secret.k==='bonus')).length)return;
     const f=e.evt&&S.fiches[e.evt],alone=f&&!sessList().some(x=>x.evt===f.id&&x.id!==e.id);S.xpDel=null;S.xpSess=null;if(S.curSess===e.id)S.curSess=null;

@@ -42,3 +42,5 @@ Installation : `npm install` puis `npx playwright install chromium`, puis `npm t
   `node tests/cartes-sync.test.js`
 - `periodes.test.js` (16/12/2026) : Chronique, événement joué en plusieurs périodes, données inventées (MJ, gestion, joueur, Visiteur ; téléphone et ordinateur) : une ligne et une barre par période, étendue, résumé par période, mentions, recherche, fin du dernier événement, saisie (ajout, date refusée, tri, retrait avec avertissement), retour à une seule période, création.
   `node tests/periodes.test.js` (`SHOTS=dossier` pour des captures)
+- `scenes.test.js` (17/12/2026) : Chronique, scènes d'un événement, données inventées (MJ, gestion, joueur, Visiteur ; téléphone et ordinateur) : destinataires de la notification (`scNotifTo`, repris de `notify-index.ts`), rangement par période et par date, filtre par PJ, page de lecture (précédente / suivante), sous-titres et séparateurs, recherche, mentions, Feuilleton, ajout, modification, suppression (scène, événement), adresse `#sc-…`.
+  `node tests/scenes.test.js` (`SHOTS=dossier` pour des captures)

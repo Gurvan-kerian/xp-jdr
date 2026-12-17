@@ -66,8 +66,10 @@ const fill=async(page,sel,v)=>{await page.fill(sel,String(v));await page.dispatc
       ok(await page.evaluate(()=>document.querySelectorAll('.chb.sc').length)===5,'mois : rien entre les périodes');
       await shot(page,me+'-mois');
       const T=await go(page,EV('f-ev1'));
-      ok(/3 périodes, du jeudi 12 avril au mardi 8 mai 1900/i.test(T),'page : étendue');ok(/Résumé général/.test(T)&&/dénouement/.test(T),'page : résumé général et résumés des périodes');
+      ok(/3 périodes, 12 avril – 8 mai 1900/.test(T),'page : étendue');ok(/Résumé général/.test(T)&&/dénouement/.test(T),'page : résumé général et résumés des périodes');
       ok(await page.evaluate(()=>document.querySelectorAll('.chpe').length===3&&!!document.querySelector('.chpe .lk, .chpe a, .chpe [data-act="lnk"]')),'page : trois périodes, lien « @ » actif');
+      ok(/12 – 14 avril 1900/.test(T)&&/27 – 28 avril 1900/.test(T),'page : dates courtes');
+      await go(page,LIST);await page.click('.chrow.ux2ch:has-text("2/3")');await wait(page,400);ok(await page.evaluate(()=>{const r=document.getElementById('chpe-p2');return S.fi==='f-ev1'&&!!r&&r.getBoundingClientRect().top<innerHeight;}),'ligne « 2/3 » : ouvre sur la période');
       ok(await page.evaluate(()=>document.querySelectorAll('.chpe [data-act="chTxt"]').length)===(V?0:3),V?'Visiteur : aucun bouton':'page : crayon ou « + Résumé » par période');
       ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'page : pas de débordement');
       await shot(page,me+'-page');
@@ -87,6 +89,15 @@ const fill=async(page,sel,v)=>{await page.fill(sel,String(v));await page.dispatc
       await shot(page,me+'-fenetre');
       await page.click('[data-act="chEvSave"]');await wait(page);f=db.get('fiches/f-ev2');
       ok(f.per.length===2&&f.debut.j===2&&f.duree===2&&f.per[1].debut.j===20&&f.n===1&&f.desc==='Ancien texte.','périodes rangées par date, début = la plus ancienne, reste intact');
+      /* résumés saisis dans la fenêtre : plusieurs éditeurs */
+      await page.click('[data-act="chEvEd"]');await wait(page);
+      await page.click('.fied[data-ek="d"]');await page.keyboard.type('Veille.');await page.click('.fied[data-ek="q1_"]');await page.keyboard.type('Le jour dit.');
+      ok(await page.evaluate(()=>document.querySelectorAll('#fiEd').length===1&&document.querySelectorAll('#fiSug').length===1&&document.getElementById('fiEd').dataset.ek==='q1_'),'un seul éditeur actif');
+      await page.keyboard.type(' @Vieux');await wait(page);ok(await page.evaluate(()=>!document.getElementById('fiSug').hidden),'« @ » dans le résumé d\'une période');await page.keyboard.press('Enter');
+      await page.click('[data-act="chPerAdd"]');await wait(page);ok(/Veille\./.test(await sheet(page))&&/Le jour dit\./.test(await sheet(page)),'ajout d\'une période : textes gardés');
+      await page.click('[data-act="chPerDel"]:last-of-type >> nth=-1');await wait(page);await page.click('[data-act="chPerDelOk"]');await wait(page);
+      await page.click('[data-act="chEvSave"]');await wait(page);f=db.get('fiches/f-ev2');
+      ok(f.per.length===2&&f.per[0].desc==='Veille.'&&/^Le jour dit\. @\[fiche:f-lieu\|Vieux phare\]/.test(f.per[1].desc)&&!f.lieux,'résumés enregistrés, lieux intacts '+JSON.stringify(f.per.map(p=>p.desc)));
       /* réouverture sans changement : résumés gardés */
       await go(page,EV('f-ev1'));await page.click('[data-act="chEvEd"]');await wait(page);await page.click('[data-act="chEvSave"]');await wait(page);f=db.get('fiches/f-ev1');
       ok(f.per.map(p=>p.id+p.desc.length).join()===`p1${PER[0].desc.length},p2${'Retour de nuit.'.length},p3${PER[2].desc.length}`,'réenregistrement : résumés gardés');

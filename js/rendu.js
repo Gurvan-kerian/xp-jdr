@@ -61,14 +61,14 @@ function hmMineRow(x){const av=c=>{const im=portrait(c);return `<span class="hma
   if(x.k==='br'){const I=(x.b.d||{}).ident||{},st=crSteps(x.b),n=Math.min(x.b.etape||0,st.length-1);return `<button type="button" class="hmrow" data-act="cwOpen" data-id="${esc(x.b.id)}"><span class="hmav br">+</span><span class="cmain"><b>${esc((I.court||'').trim()||(x.b.kind==='feal'?'Nouveau féal':'Nouveau PJ'))}</b> <span class="pill ${x.b.statut==='attente'?'acc':'plan'}">${x.b.statut==='attente'?'En attente':'Brouillon'}</span><small>Étape ${n+1} sur ${st.length}</small></span><span class="hmgo">${x.b.statut==='attente'?'Voir':'Reprendre'} ›</span></button>`;}
   return `<button type="button" class="hmrow" data-act="hmGo" data-k="fief" data-id="${esc(x.f.id)}"><span class="hmav fief" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5"/></svg></span><span class="cmain"><b>Fief · ${esc(x.f.nom)}</b><small>Gestion du fief</small></span><span class="hmxp fief"><b>${x.xp}</b><small>XP du fief</small></span></button>`;}
 /* Nouveautés : dernières fiches et événements visibles, par date de modification */
-const HM_G=new Set(['lieu','org','famille','objet','bete','carte','evenement','chrono','art']);
+const HM_G=new Set(['lieu','org','famille','objet','bete','carte','evenement','scene','chrono','art']);
 function hmNews(){if(typeof fiAll!=='function'||!S.fichesReady)return {L:[],n:0};let seen=hmSeenGet();
   if(!seen){seen=new Date().toISOString();try{localStorage.setItem('xp.homeSeen',seen);}catch(e){}} /* première visite : point de départ */
   const A=fiAll().filter(f=>HM_G.has(f.genre)&&fiSee(f)&&f.modif).sort((a,b)=>String(b.modif).localeCompare(String(a.modif)));
   return {L:A.slice(0,5),n:A.filter(f=>(!seen||String(f.modif)>seen)&&f.par!==ME).length};}
 function hmWhen(iso){const d=String(iso||'').slice(0,10),t=today();if(d===t)return "aujourd'hui";const y=new Date(Date.now()-864e5).toISOString().slice(0,10);if(d===y)return 'hier';return d?d.slice(8,10)+'/'+d.slice(5,7):'';}
 function hmNewsRow(f){const ev=f.genre==='evenement',num=ev&&typeof chNumOf==='function'?chNumOf(f):'',cl=ev&&typeof chCl==='function'?chCl(f):'';
-  const sub=f.type&&!ev?f.type:cap1((FI_G[f.genre]||{}).un||(ev?'événement':'fiche'));
+  const sub=f.type&&!ev?f.type:f.genre==='scene'?'Scène'+(S.fiches[f.ev]?' · '+S.fiches[f.ev].nom:''):cap1((FI_G[f.genre]||{}).un||(ev?'événement':'fiche'));
   const nv=hmIsNew(f); /* passe UX (Z5-1) : repère « Nouveau » (création récente) / « Modifié » */
   return `<button type="button" class="hmnew" ${lnkAttrs({t:'fiche',id:f.id})}><span class="cmain">${num?`<span class="chnum ${cl}">${esc(num)}</span> `:''}<b>${esc(f.nom||'')}</b> <span class="muted">· ${esc(sub)}</span></span><span class="hmtag${nv?' nv':''}">${nv?'Nouveau':'Modifié'}</span><span class="muted small">${esc(hmWhen(f.modif))}</span></button>`;}
 /* « Nouveau » : la dernière mise à jour est la création (à moins d'une heure près), il y a moins de 30 jours ; sinon « Modifié » */
@@ -357,6 +357,7 @@ function appWide(app){let on=false;
   app.classList.toggle('w2',on);}
 function render(){
   if(S.gate)return;
+  if(window.__openSc&&typeof chScHashGo==='function')chScHashGo(); /* 17/12 : notification d'une scène */
   if(window.__openJr&&typeof jrHashGo==='function')jrHashGo(); /* lot « Notifications des Carnets » */
   if(typeof CA_BUSY!=='undefined'&&CA_BUSY&&Date.now()-CA_G.t0<4000){CA_PEND=true;return;}
   if(typeof trHold==='function'&&trHold()){TR_PEND=true;return;} /* La Trame : pas de redessin pendant un geste ou une saisie */ /* lot Cartes : pas de redessin pendant un geste sur la carte */

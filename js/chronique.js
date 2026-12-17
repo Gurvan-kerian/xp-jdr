@@ -41,14 +41,16 @@ const chEnd=(d,n)=>chOk(d)&&d.j&&(n||1)>1?chAdd(d,(n||1)-1):d;
 /* « du lundi 30 avril au jeudi 3 mai 1900 » ; « courant mars 1900 » */
 function chRangeTxt(d,n){if(!chOk(d))return 'Sans date';if(!d.j)return 'courant '+chMo(d.m)+' '+d.a;n=n||1;if(n<=1)return chDateTxt(d);
   const e=chEnd(d,n);return 'du '+chDateTxt(d,e.a===d.a)+' au '+chDateTxt(e);}
+/* Forme courte avec l'année : « 27 – 28 avril 1900 », « mardi 8 mai 1900 » */
+const chRangeMid=(d,n)=>!chOk(d)?'Sans date':(n||1)>1&&d.j?chRangeShort(d,n)+' '+chEnd(d,n).a:chRangeTxt(d,n);
 /* Périodes d'un événement joué en plusieurs fois (16/12) : f.per = [{id, debut, duree, desc}], 2 au moins, par ordre de date ;
    f.debut / f.duree = copie de la première. Sans f.per : une seule période, comme avant. */
 const chMulti=f=>!!f&&f.genre==='evenement'&&Array.isArray(f.per)&&f.per.length>1;
 const chPerKey=p=>chOk(p.debut)?chKey(p.debut.j?p.debut:{...p.debut,j:32}):99999999;
 const chPers=f=>chMulti(f)?f.per.slice().sort((a,b)=>chPerKey(a)-chPerKey(b)):[{debut:f.debut,duree:f.duree}];
-function chPerTxt(f){if(!chMulti(f))return chRangeTxt(f.debut,f.duree);const P=chPers(f),a=P[0].debut;let z=null;
+function chPerTxt(f){const d=(x,noY)=>x.j?chJ(x.j)+' '+chMo(x.m)+(noY?'':' '+x.a):chDateTxt(x,noY);if(!chMulti(f))return chRangeTxt(f.debut,f.duree);const P=chPers(f),a=P[0].debut;let z=null;
   for(const p of P){const e=chEnd(p.debut,p.duree);if(chOk(e)&&(!z||chPerKey({debut:e})>chPerKey({debut:z})))z=e;}
-  return P.length+' périodes, '+(a.j&&z.j?'du '+chDateTxt(a,a.a===z.a)+' au '+chDateTxt(z):chDateTxt(a)+' – '+chDateTxt(z));}
+  return P.length+' périodes, '+d(a,a.a===z.a)+' – '+d(z);}
 const chPerMore=f=>chMulti(f)?' + '+(f.per.length-1)+' période'+(f.per.length>2?'s':''):'';
 /* Forme courte pour les listes : « 30 avril – 3 mai » */
 function chRangeShort(d,n){if(!chOk(d))return '';if(!d.j)return 'courant '+chMo(d.m);n=n||1;const e=chEnd(d,n);
@@ -100,7 +102,7 @@ const chAnnivChars=()=>Object.values(S.chars).filter(c=>c&&vis(c)&&c.naiss&&c.na
 function chItems(o){o=o||{};const out=[],k1=o.from?chKey(o.from):-Infinity,k2=o.to?chKey(o.to):Infinity,T=S.chTs||[],ty=T.length?'x':'tout',pj=S.chPj||[];
   const inR=(d,e)=>{const a=chKey(d),b=chKey(e);return b>=k1&&a<=k2;};
   for(const f of chEvs()){if(T.length&&!T.includes(chCl(f)))continue;if(pj.length&&!(f.pj||[]).some(x=>pj.includes(x)))continue;
-    const P=chPers(f),pn=P.length;P.forEach((p,i)=>{const d=p.debut,x={k:'ev',f,du:p.duree,pi:i+1,pn}; /* un élément par période */
+    const P=chPers(f),pn=P.length;P.forEach((p,i)=>{const d=p.debut,x={k:'ev',f,du:p.duree,pi:i+1,pn,pid:p.id}; /* un élément par période */
       if(!chOk(d)){if(o.nodate)out.push({...x,d:null});return;}
       const e=d.j?chEnd(d,p.duree):{a:d.a,m:d.m,j:chDim(d.a,d.m)},s=d.j?d:{a:d.a,m:d.m,j:1};if(inR(s,e))out.push({...x,d,e,s,flou:!d.j});});}
   if(pj.length||(T.length&&!T.includes('ag')))return out;
@@ -122,7 +124,7 @@ const chAv=id=>{const c=S.chars[id];if(!c||!vis(c))return '';const im=portrait(c
 const chPJs=()=>pjIds().map(i=>S.chars[i]).filter(c=>c&&actif(c));
 function chRow(it){
   if(it.k==='ev'){const f=it.f,d=it.d;
-    return `<button type="button" class="chrow ux2ch" data-act="chOpen" data-id="${esc(f.id)}"><span class="chdd">${d?(d.j?`<small>${CH_JSC[chDow(d)]}</small><b>${d.j}</b>`:`<small>${esc(chMo(d.m).slice(0,4))}.</small><b>—</b>`):'<b>?</b>'}</span>${(()=>{const im=illOf('fiche',f.id);return im?`<span class="chth" aria-hidden="true"><img src="${im}" alt=""></span>`:'';})()}<span class="chpil ${chCl(f)}" title="${esc(f.type||'Événement')}">${esc(chNumOf(f)||'')}</span><span class="chtx"><b>${esc(f.nom)}</b><small>${esc(d?chRangeShort(d,it.du):'sans date')}</small></span>${it.pn>1?chPerTag(it.pi,it.pn):''}</button>`;} /* 02/12 : vignette de l'illustration dans la liste */
+    return `<button type="button" class="chrow ux2ch" data-act="chOpen" data-id="${esc(f.id)}"${it.pn>1?` data-p="${esc(it.pid)}"`:''}><span class="chdd">${d?(d.j?`<small>${CH_JSC[chDow(d)]}</small><b>${d.j}</b>`:`<small>${esc(chMo(d.m).slice(0,4))}.</small><b>—</b>`):'<b>?</b>'}</span>${(()=>{const im=illOf('fiche',f.id);return im?`<span class="chth" aria-hidden="true"><img src="${im}" alt=""></span>`:'';})()}<span class="chpil ${chCl(f)}" title="${esc(f.type||'Événement')}">${esc(chNumOf(f)||'')}</span><span class="chtx"><b>${esc(f.nom)}</b><small>${esc(d?chRangeShort(d,it.du):'sans date')}</small></span>${it.pn>1?chPerTag(it.pi,it.pn):''}</button>`;} /* 02/12 : vignette de l'illustration dans la liste */
   if(it.k==='ag'){const f=it.f,p=S.players[f.par];
     return `<button type="button" class="chrow ag" data-act="chOpen" data-id="${esc(f.id)}"><span class="chdd"><small>${CH_JSC[chDow(it.d)]}</small><b>${it.d.j}</b></span><span class="chpil ag" title="Rendez-vous"></span><span class="chtx"><b>${esc(f.nom)}</b><small>${esc((f.duree||1)>1?chRangeShort(it.d,f.duree):'Rendez-vous')}</small></span></button>`;}
   if(it.k==='fe'){const fe=it.fe;
@@ -133,9 +135,9 @@ function chRow(it){
 
 /* ---------- Univers › Chronique ---------- */
 function chUniView(){
-  if(S.uni==='evenement'||S.uni==='agenda'){const f=S.fi&&S.fiches[S.fi];
+  if(S.uni==='evenement'||S.uni==='agenda'||S.uni==='scene'){const f=S.fi&&S.fiches[S.fi];
     if(!f){if(S.fichesReady){S.fi=null;S.uni='chron';}else return `<div class="card empty">Chargement…</div>`;}
-    else return f.genre==='agenda'?chAgView(f):chEvView(f);}
+    else return f.genre==='agenda'?chAgView(f):f.genre==='scene'?chScView(f):chEvView(f);}
   if(S.chPage==='fetes')return chFetesView();
   if(S.chPage==='ratt'&&chRatCan())return chRattView();
   S.chPage=null;return chView();}
@@ -200,7 +202,7 @@ function chMonth(){const now=chNow();if(!S.chM){const b=now||chLast()&&chLast().
 function chEvView(f){const ed=chCanEv(),comp=[];
   /* Passe UX (A1, A5, Z1-2) : nom non répété dans le fil d'Ariane ; corbeille dans l'en-tête (confirmation en ligne) */
   let h=`<div class="ux2top">${crumb(CR_UNI,['Chronique','data-act="chBack"'])}<span class="ux2sp"></span>${ed?`<button type="button" class="ibtn" data-act="chEvEd" aria-label="Modifier l'événement">${ICON.crayon}</button>`:''}${ed&&isUser()?`<button type="button" class="ibtn del" data-act="chDelAsk" aria-label="Supprimer l'événement">${ICON.corbeille}</button>`:''}</div>`;
-  if(ed&&S.chDelAsk===f.id)h+=`<div class="delconf"><div><b>Supprimer « ${esc(f.nom)} » ?</b> Les liens vers cet événement deviendront du texte simple et les sessions rattachées perdront leur lien.</div><div class="acts"><button class="btn" data-act="chDelNo">Annuler</button><button class="btn danger" data-act="chDelOk">Confirmer</button></div></div>`;
+  if(ed&&S.chDelAsk===f.id)h+=`<div class="delconf"><div><b>Supprimer « ${esc(f.nom)} » ?</b> Les liens vers cet événement deviendront du texte simple et les sessions rattachées perdront leur lien.${(n=>n?` ${n>1?'Ses '+n+' scènes seront supprimées':'Sa scène sera supprimée'} aussi.`:'')(chScAll(f.id).length)}</div><div class="acts"><button class="btn" data-act="chDelNo">Annuler</button><button class="btn danger" data-act="chDelOk">Confirmer</button></div></div>`;
   const P=(f.pj||[]).map(id=>S.chars[id]).filter(c=>c&&vis(c));
   const im=illOf('fiche',f.id),ik=illId('fiche',f.id); /* 02/12 : illustration en tête, pleine largeur, grande image (à la demande) + Recadrer */
   if(im)h+=`<div class="ux2hero chhero"><div class="cadw"><button type="button" class="ux2heroimg${cadOk(f.cad)?' cad':''}" data-act="fiImg" data-id="${esc(ik)}" aria-label="Agrandir l'image de ${esc(f.nom)}"><img src="${bigSrc(ik,im)}" data-big="${esc(ik)}" alt=""${cadSt(f.cad)}></button>${cadCan('fiche',f)?cadBtn('fiche',f.id):''}</div></div>`;
@@ -208,9 +210,10 @@ function chEvView(f){const ed=chCanEv(),comp=[];
     <div class="small">${esc(chPerTxt(f))}</div>
     ${P.length?`<div class="chpjs">${P.map(c=>{const ip=portrait(c);return `<button type="button" class="chpjp" data-act="lnk" data-t="perso" data-id="${esc(c.id)}">${ip?`<img src="${ip}" alt="">`:''}${esc(c.court||c.nom)}</button>`;}).join('')}</div>`:''}
     ${(f.lieux||'').trim()?`<div class="chkv"><span>Lieux</span><div>${fiInline(f.lieux)}</div></div>`:''}</div>`;
-  if((f.desc||'').trim())h+=fiBlk('ev-desc','Résumé','',fiClamp(f.id+':desc',fiRich(f.desc)),{edit:ed?'chTxt':'',ea:' data-b="desc"'});else if(ed)comp.push(['Résumé','chTxt',' data-b="desc"']);
-  if(chMulti(f)){const L=chPers(f);h+=fiBlk('ev-per','Périodes',String(L.length),L.map((p,i)=>{const has=(p.desc||'').trim(),b=` data-act="chTxt" data-b="per" data-i="${esc(p.id)}"`;
-    return `<div class="chpe"><div class="chpeh">${chPerTag(i+1,L.length)}<b>${esc(chRangeTxt(p.debut,p.duree))}</b>${ed&&has?`<button type="button" class="ibtn sm"${b} aria-label="Modifier le résumé de la période ${i+1}">${ICON.crayon}</button>`:''}</div>${has?fiClamp(f.id+':per:'+p.id,fiRich(p.desc)):ed?`<button type="button" class="lnk"${b} aria-label="Ajouter le résumé de la période ${i+1}">+ Résumé</button>`:''}</div>`;}).join(''));}
+  if((f.desc||'').trim())h+=fiBlk('ev-desc','Résumé','',fiClamp(f.id+':desc',fiRich(f.desc,true)),{edit:ed?'chTxt':'',ea:' data-b="desc"'});else if(ed)comp.push(['Résumé','chTxt',' data-b="desc"']);
+  if(chMulti(f)){const L=chPers(f),fl=chScFlt(f);h+=fiBlk('ev-per','Périodes',String(L.length),chScBar(f)+L.map((p,i)=>{const has=(p.desc||'').trim(),b=` data-act="chTxt" data-b="per" data-i="${esc(p.id)}"`,R=chScOf(f,fl).filter(s=>chScPi(s,f)===i);
+    return `<div class="chpe" id="chpe-${esc(p.id)}"><div class="chpeh">${chPerTag(i+1,L.length)}<b>${esc(chRangeMid(p.debut,p.duree))}</b>${ed&&has?`<button type="button" class="ibtn sm"${b} aria-label="Modifier le résumé de la période ${i+1}">${ICON.crayon}</button>`:''}</div>${has?fiClamp(f.id+':per:'+p.id,fiRich(p.desc,true)):''}${R.length?`<div class="chscs">${R.map(s=>chScRow(s,f)).join('')}</div>`:''}${ed?`<div class="chpea">${has?'':`<button type="button" class="lnk"${b} aria-label="Ajouter le résumé de la période ${i+1}">+ Résumé</button>`}<button type="button" class="lnk" data-act="chScNew" data-ev="${esc(f.id)}" data-p="${esc(p.id)}" aria-label="Ajouter une scène à la période ${i+1}">+ Scène</button></div>`:''}</div>`;}).join(''));}
+  else{const R=chScOf(f,chScFlt(f)),at=` data-ev="${esc(f.id)}"`;if(chScAll(f.id).length)h+=fiBlk('ev-sc','Scènes',String(chScAll(f.id).length),chScBar(f)+`<div class="chscs">${R.map(s=>chScRow(s,f)).join('')}</div>`,{hplus:ed?'chScNew':'',hpa:at,hlab:'une scène'});else if(ed)comp.push(['Scène','chScNew',at]);}
   h+=caOnMap('fiche',f.id);
   const S2=chSessOf(f.id);
   if(S2.length)h+=fiBlk('ev-xp','Sessions et XP',String(S2.length),S2.map(e=>{const by={};for(const en of e.entries||[]){const c=S.chars[en.perso];if(!c||c.type!=='PJ'||!vis(c)||!en.montant)continue;by[c.id]=(by[c.id]||0)+en.montant;}
@@ -220,6 +223,35 @@ function chEvView(f){const ed=chCanEv(),comp=[];
   if(M.length)h+=fiBlk('ment','Mentions',String(M.length),fiMentionsHtml(M));
   return h+fiComp(comp);}
 const chSessOf=id=>S.events.filter(e=>e.session&&e.evt===id);
+/* ---------- Scènes (17/12) : sous-entrées d'un événement — fiche de genre « scene » : {ev, per (facultatif), nom, debut, pj[], desc} ---------- */
+const chScAll=id=>fiAll().filter(s=>s.genre==='scene'&&s.ev===id&&fiSee(s));
+/* Période d'une scène : celle choisie si elle existe encore, sinon d'après la date */
+function chScPi(s,f){const P=chPers(f);if(P.length<2)return 0;const i=P.findIndex(p=>p.id===s.per);if(i>=0)return i;if(!chOk(s.debut))return 0;
+  const k=chPerKey(s);let r=0;P.forEach((p,n)=>{if(chPerKey(p)<=k)r=n;});return r;}
+const chScOf=(f,pj)=>chScAll(f.id).filter(s=>!pj||(s.pj||[]).includes(pj)).sort((a,b)=>chScPi(a,f)-chScPi(b,f)||chPerKey(a)-chPerKey(b)||String(a.cree||'').localeCompare(String(b.cree||''))||String(a.id).localeCompare(String(b.id)));
+const chScPjs=s=>orderPJ((s.pj||[]).filter(id=>S.chars[id]&&vis(S.chars[id])));
+/* PJ de l'événement : base du raccourci « Tous » et du repère « Tous les PJ » */
+const chScRef=f=>{const L=((f&&f.pj)||[]).filter(id=>S.chars[id]&&vis(S.chars[id]));return L.length?L:chPJs().map(c=>c.id);};
+const chScFull=(s,f)=>{const R=chScRef(f);return R.length>2&&R.every(id=>(s.pj||[]).includes(id));};
+const chScWho=(s,f)=>chScFull(s,f)?'Tous les PJ':chScPjs(s).map(id=>S.chars[id].court||S.chars[id].nom).join(', ');
+/* Filtre par PJ, propre à un événement ; un PJ sans scène = pas de filtre */
+const chScFlt=f=>S.chScF&&f&&S.chScF.ev===f.id&&chScAll(f.id).some(s=>(s.pj||[]).includes(S.chScF.pj))?S.chScF.pj:'';
+function chScBar(f){const A=chScAll(f.id),pj=orderPJ([...new Set(A.flatMap(chScPjs))]),fl=chScFlt(f);if(pj.length<2)return '';const n=chScOf(f,fl).length;
+  return `<div class="chscf" role="group" aria-label="Filtrer les scènes par PJ"><button type="button" class="chip" data-act="chScF" data-ev="${esc(f.id)}" data-v="" aria-pressed="${!fl}">Tous</button>${pj.map(id=>chMed(S.chars[id],fl===id,'chScF').replace('data-v=','data-ev="'+esc(f.id)+'" data-v=')).join('')}</div><div class="muted small chscn" aria-live="polite">${n} scène${n>1?'s':''}${fl?' avec '+esc(S.chars[fl].court||S.chars[fl].nom):''}</div>`;}
+function chScRow(s,f){const d=s.debut,ok=chOk(d),L=chScPjs(s);
+  return `<button type="button" class="chsc" data-act="chScGo" data-id="${esc(s.id)}"><span class="chdd">${ok?`<b>${d.j||'—'}</b><small>${esc(chMo(d.m))}</small>`:'<b>?</b>'}</span><span class="chtx"><b>${esc(s.nom)}</b><small>${esc(chScWho(s,f))}</small></span><span class="chavs" aria-hidden="true">${chScFull(s,f)?`<span class="chav">${L.length}</span>`:L.map(chAv).join('')}</span></button>`;}
+function chScView(s){const f=S.fiches[s.ev]||null,ed=chCanEv(),fl=f?chScFlt(f):'',all=f?chScOf(f,''):[s];let L=f?chScOf(f,fl):[s],fil=!!fl;if(!L.some(x=>x.id===s.id)){L=all;fil=false;}
+  const i=L.findIndex(x=>x.id===s.id),pv=L[i-1],nx=L[i+1],P=f?chPers(f):[];
+  let h=`<div class="ux2top">${crumb(CR_UNI,['Chronique','data-act="uni" data-v="chron"'],f?[esc(f.nom),`data-act="chScUp" data-id="${esc(f.id)}"`]:null)}<span class="ux2sp"></span>${ed?`<button type="button" class="ibtn" data-act="chScEd" aria-label="Modifier la scène">${ICON.crayon}</button><button type="button" class="ibtn del" data-act="chScDel" data-v="ask" aria-label="Supprimer la scène">${ICON.corbeille}</button>`:''}</div>`;
+  if(ed&&S.chDelAsk===s.id)h+=`<div class="delconf"><div><b>Supprimer la scène « ${esc(s.nom)} » ?</b> Son texte sera perdu ; les liens vers elle deviendront du texte simple.</div><div class="acts"><button class="btn" data-act="chScDel" data-v="no">Annuler</button><button class="btn danger" data-act="chScDel" data-v="ok">Confirmer</button></div></div>`;
+  h+=`<div class="card fihead chhead"><div class="chhm">${f?`<span class="chpil ${chCl(f)}">${esc(chNumOf(f)||'')}</span>${P.length>1?chPerTag(chScPi(s,f)+1,P.length):''}`:''}<span class="muted small">${esc(chOk(s.debut)?chRangeTxt(s.debut,1):'Sans date')}</span></div><h2 class="finm">${esc(s.nom)}</h2>
+    <div class="chpjs">${chScPjs(s).map(id=>{const c=S.chars[id],ip=portrait(c);return `<button type="button" class="chpjp" data-act="lnk" data-t="perso" data-id="${esc(id)}">${ip?`<img src="${ip}" alt="">`:''}${esc(c.court||c.nom)}</button>`;}).join('')}</div></div>`;
+  h+=`<div class="card chread">${(s.desc||'').trim()?fiRich(s.desc,true):`<div class="muted small">Pas encore de texte.${ed?' Ajoute-le avec le crayon.':''}</div>`}</div>`;
+  if(L.length>1)h+=`<nav class="chscnav" aria-label="Scènes">${pv?`<button type="button" class="btn" data-act="chScGo" data-id="${esc(pv.id)}"><small>‹ Précédente</small><b>${esc(pv.nom)}</b></button>`:'<span></span>'}${nx?`<button type="button" class="btn chnx" data-act="chScGo" data-id="${esc(nx.id)}"><small>Suivante ›</small><b>${esc(nx.nom)}</b></button>`:'<span></span>'}</nav><div class="muted small chscpos">Scène ${i+1} sur ${L.length}${fil?` avec ${esc(S.chars[fl].court||S.chars[fl].nom)} · <button type="button" class="lnk" data-act="chScF" data-ev="${esc(f.id)}" data-v="">Suivre toutes les scènes</button>`:''}</div>`;
+  const M=fiMentDedup(fiMentions('fiche',s.id),h);if(M.length)h+=fiBlk('ment','Mentions',String(M.length),fiMentionsHtml(M));
+  return h;}
+/* Appui sur une notification : adresse #sc-<scène> */
+function chScHashGo(){const id=window.__openSc;if(!id||!S.ready||!S.fichesReady||!S.playersReady||!S.id||S.id.state!=='ok')return;window.__openSc=null;if(lnkOk({t:'fiche',id})){navGo({t:'fiche',id});window.scrollTo(0,0);}}
 function chAgView(f){const p=S.players[f.par];
   let h=`<div class="ux2top">${crumb(CR_UNI,['Chronique','data-act="chBack"'])}<span class="ux2sp"></span>${chCanAg(f)?`<button type="button" class="ibtn" data-act="chAgEd" aria-label="Modifier le rendez-vous">${ICON.crayon}</button><button type="button" class="ibtn del" data-act="chDelAsk" aria-label="Supprimer le rendez-vous">${ICON.corbeille}</button>`:''}</div>`;
   if(chCanAg(f)&&S.chDelAsk===f.id)h+=`<div class="delconf"><div><b>Supprimer « ${esc(f.nom)} » ?</b> Le rendez-vous sera retiré de l'agenda.</div><div class="acts"><button class="btn" data-act="chDelNo">Annuler</button><button class="btn danger" data-act="chDelOk">Confirmer</button></div></div>`;
@@ -283,11 +315,11 @@ function chSessLine(e){const f=e.evt&&S.fiches[e.evt],E=canEdit();if(!f&&!E)retu
 function chAgeBlk(c){const t=chAgeTxt(c),ed=canEditC(c);if(!t&&!ed)return '';
   const line=t?`<b>${esc(t.age||'')}</b>${t.age&&t.naiss?' <span class="muted">· </span>':''}${t.naiss?`<span class="muted">${esc(t.naiss)}</span>`:''}`:'';
   return `<div class="chage">${t?`<span class="chagel">Âge</span><span class="chagev">${line}</span>${ed?`<button type="button" class="ibtn" data-act="chNa" data-id="${esc(c.id)}" aria-label="Modifier l'âge">✎</button>`:''}`:`<button type="button" class="addl" style="margin-top:0" data-act="chNa" data-id="${esc(c.id)}">+ Âge</button>`}</div>`;}
-function chFeuil(c){const L=chEvs().filter(f=>(f.pj||[]).includes(c.id)).sort((a,b)=>(chKey(b.debut)||0)-(chKey(a.debut)||0));
+function chFeuil(c){const L=chEvs().filter(f=>(f.pj||[]).includes(c.id)||chScAll(f.id).some(s=>(s.pj||[]).includes(c.id))).sort((a,b)=>(chKey(b.debut)||0)-(chKey(a.debut)||0));
   if(!L.length)return `<div class="muted small" style="padding:6px 2px">Aucun événement pour l'instant.</div>`;
-  const ex=t=>String(t||'').split('\n').filter(l=>!/^\s*(@\[perso:[^\]]*\]\s*)+$/.test(l)).join('\n').replace(FI_TOK,(m,ty,id,nom)=>nom).replace(/\s+/g,' ').trim(); /* UX1 : sans la ligne des joueurs / personnages venue de Kanka */
+  const ex=t=>String(t||'').split('\n').filter(l=>!/^\s*(@\[perso:[^\]]*\]\s*)+$/.test(l)).join('\n').replace(/^##\s+|^\s*(\*\s*){3,}$/gm,'').replace(FI_TOK,(m,ty,id,nom)=>nom).replace(/\s+/g,' ').trim(); /* UX1 : sans la ligne des joueurs / personnages venue de Kanka */
   return `<div class="muted small" style="margin:2px 0 6px">${L.length} événement${L.length>1?'s':''} vécu${L.length>1?'s':''} · du plus récent au plus ancien</div><div class="card chfeu">`+L.map(f=>{const txt=(f.desc||'').trim()?f.desc:chMulti(f)?chPers(f).map(p=>p.desc||'').join('\n'):'',oth=(f.pj||[]).filter(x=>x!==c.id).map(x=>S.chars[x]).filter(x=>x&&vis(x)).map(x=>x.court);
-    return `<button type="button" class="chfu" data-act="lnk" data-t="fiche" data-id="${esc(f.id)}"><span class="chsq ${CH_TCL[f.type]||''}">${esc(chNumOf(f)||'—')}</span><span class="chtx"><b>${esc(f.nom)}</b><small>${esc([chOk(f.debut)?chRangeShort(f.debut,f.duree)+' '+f.debut.a+chPerMore(f):'sans date',oth.length?'avec '+oth.join(', '):'seul'].join(' · '))}</small>${txt.trim()?`<span class="chex">${esc(ex(txt))}</span>`:''}</span></button>`;}).join('')+`</div>`;}
+    return `<button type="button" class="chfu" data-act="lnk" data-t="fiche" data-id="${esc(f.id)}"><span class="chsq ${CH_TCL[f.type]||''}">${esc(chNumOf(f)||'—')}</span><span class="chtx"><b>${esc(f.nom)}</b><small>${esc([chOk(f.debut)?chRangeShort(f.debut,f.duree)+' '+f.debut.a+chPerMore(f):'sans date',oth.length?'avec '+oth.join(', '):'seul'].join(' · '))}</small>${txt.trim()?`<span class="chex">${esc(ex(txt))}</span>`:''}</span></button>${(R=>R.length?`<div class="chfsc">${R.map(s=>`<button type="button" class="lnk" data-act="chScGo" data-id="${esc(s.id)}" data-pj="${esc(c.id)}">${chOk(s.debut)?`<span class="muted">${esc(chRangeShort(s.debut,1))} ·</span> `:''}${esc(s.nom)}</button>`).join('')}</div>`:'')(chScOf(f,c.id))}`;}).join('')+`</div>`;}
 
 /* ---------- Accueil : bandeau « Dans le jeu » ---------- */
 function chHomeBits(){const now=chNow();if(!now)return null;const B=[];
@@ -299,12 +331,19 @@ function chHomeBits(){const now=chNow();if(!now)return null;const B=[];
   return {now,B:B.slice(0,3)};}
 
 /* ---------- Fenêtres ---------- */
-['chEv','chTxt','chAg','chNow','chFe','chFeV','chNa','chRatS'].forEach(k=>FI_DLG.add(k));
-['chEv','chTxt','chAg','chFe'].forEach(k=>FI_ED.add(k));
+['chEv','chTxt','chAg','chNow','chFe','chFeV','chNa','chRatS','chSc'].forEach(k=>FI_DLG.add(k));
+['chEv','chTxt','chAg','chFe','chSc'].forEach(k=>FI_ED.add(k));
 const chDateFields=(g,p,lab,req)=>`<div class="field"><span class="flab">${lab}</span><div class="jrdt"><input type="number" min="1" max="31" inputmode="numeric" data-fin="${p}j" value="${esc(g[p+'j']||'')}" aria-label="Jour" placeholder="jour"><select data-fin="${p}m" aria-label="Mois"><option value="">— mois —</option>${JR_MOIS.map((m,i)=>`<option value="${i+1}"${String(g[p+'m'])===String(i+1)?' selected':''}>${m}</option>`).join('')}</select><input type="number" min="1" inputmode="numeric" data-fin="${p}a" value="${esc(g[p+'a']||'')}" aria-label="Année" placeholder="année"></div><div class="muted small" data-chprev="${p}">${esc(chPrevTxt(g,p,req))}</div></div>`;
 function chDateOf(g,p){const a=parseInt(g[p+'a'],10),m=parseInt(g[p+'m'],10),j=parseInt(g[p+'j'],10);if(!(a>0)||!(m>=1&&m<=12))return null;const o={a,m};if(j>0)o.j=j;return o;}
 function chPrevTxt(g,p,req){const d=chDateOf(g,p);if(!d)return req||'';if(d.j&&d.j>chDim(d.a,d.m))return 'Ce jour n\'existe pas dans ce mois.';return chDateTxt(d).replace(/^./,c=>c.toUpperCase());}
 const chEdField=(g,lab,hint)=>`<div class="field"><span class="flab">${lab}</span><div class="fiedw"><div id="fiEd" class="fied jrfied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(lab.replace(/<[^>]+>/g,''))}" spellcheck="true">${fiEdHtml(g.txt)}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div><div class="muted small">${hint||'Tape <b>@</b> pour lier une fiche ; une ligne qui commence par « - » devient une liste.'}</div></div>`;
+/* Plusieurs éditeurs dans une fenêtre (17/12) : celui qui a le curseur porte l'identifiant fiEd ; textes dans g.txts, clé active g.ek */
+const chMulEd=(g,k,lab,hint)=>{const on=g.ek===k;return `<div class="field"><span class="flab">${lab}</span><div class="fiedw"><div ${on?'id="fiEd" ':''}class="fied jrfied" data-ek="${k}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(lab.replace(/<[^>]+>/g,''))}" spellcheck="true">${fiEdHtml(g.txts[k]||'')}</div><div ${on?'id="fiSug" ':''}class="fisug" role="listbox" hidden></div></div>${hint?`<div class="muted small">${hint}</div>`:''}</div>`;};
+function chEdKeep(g){if(!g||!g.txts)return;document.querySelectorAll('#sheetRoot .fied[data-ek]').forEach(el=>{if(el.dataset.ek in g.txts)g.txts[el.dataset.ek]=fiSer(el);});}
+document.addEventListener('focusin',ev=>{const t=ev.target,g=S.dlg;if(!t||!t.dataset||!t.dataset.ek||!g||!g.txts||t.id==='fiEd')return;const o=document.getElementById('fiEd');
+  if(o){g.txts[g.ek]=fiSer(o);o.removeAttribute('id');const b=document.getElementById('fiSug');if(b){b.hidden=true;b.innerHTML='';b.removeAttribute('id');}}
+  FI_AT=null;t.id='fiEd';const b=t.parentNode.querySelector('.fisug');if(b)b.id='fiSug';g.ek=t.dataset.ek;g.txt=fiSer(t);const w=t.closest('.fiedw'),tl=document.querySelector('#sheetRoot .gatool');if(w&&tl)w.before(tl);});
+const CH_MEP='Tape <b>@</b> pour lier une fiche ; une ligne qui commence par « - » devient une liste, par « ## » un sous-titre ; « *** » seul sur une ligne fait un séparateur.';
 const chErr=g=>g.err?`<div class="small" role="alert" style="color:var(--bad)">${esc(g.err)}</div>`:'';
 const chSeg=(k,v,opts,l)=>`<div class="field"><span class="flab">${l}</span><div class="seg" role="group" aria-label="${esc(l)}">${opts.map(([o,t])=>`<button type="button" data-act="chSet" data-k="${k}" data-v="${esc(o)}" aria-pressed="${String(v)===String(o)}">${t}</button>`).join('')}</div></div>`;
 function chSheet(g){
@@ -314,15 +353,25 @@ function chSheet(g){
       ${chSeg('type',g.type,(f?CH_TYPES:CH_TYP2).map(t=>[t,t]),'Type')}
       ${chPerFields(g)}
       <div class="field"><span class="flab">PJ impliqués</span><div class="jrparts">${pjs.map(c=>{const on=g.pj.includes(c.id);return `<button type="button" class="jrpc${on?' on':''}" data-act="chPjT" data-v="${esc(c.id)}" aria-pressed="${on}">${esc(c.court||c.nom)}</button>`;}).join('')}</div></div>
-      ${chEdField(g,'Lieux <span class="muted">— facultatif</span>','Tape <b>@</b> pour lier une fiche Lieu, ou écris simplement le nom.')}
+      ${chMulEd(g,'lieux','Lieux <span class="muted">— facultatif</span>','Tape <b>@</b> pour lier une fiche Lieu, ou écris simplement le nom.')}
       ${f?`<div class="field"><label>Image</label>${illEdit('fiche',f.id,f.nom)}</div>`:''}
       ${chErr(g)}
       <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="chEvSave">${f?'Enregistrer':'Créer'}</button></div>
       `);}
+  if(g.kind==='chSc'){const s=g.id&&S.fiches[g.id],f=S.fiches[g.ev];if(!chCanEv()||!f||(g.id&&!s))return null;const P=chPers(f),R=chScRef(f),pjs=orderPJ([...new Set([...chPJs().map(c=>c.id),...R,...g.pj.filter(id=>S.chars[id])])]).map(id=>S.chars[id]),tous=R.length&&R.every(id=>g.pj.includes(id));
+    return fiShell(g,s?'Modifier la scène':'Nouvelle scène',`<div><h2>${s?'Modifier la scène':'Nouvelle scène'}</h2><div class="muted small">${esc(chEvLab(f))}</div></div>
+      <div class="field"><label for="jrNm">Titre</label><input id="jrNm" type="text" data-fin="nom" value="${esc(g.nom)}" autocomplete="off"></div>
+      ${P.length>1?`<div class="field"><label for="chScP">Période</label><select id="chScP" data-fin="per">${P.map((p,i)=>`<option value="${esc(p.id)}"${p.id===g.per?' selected':''}>${i+1}/${P.length} · ${esc(chRangeMid(p.debut,p.duree))}</option>`).join('')}</select></div>`:''}
+      ${chDateFields(g,'d','Date du jeu <span class="muted">— facultative ; le jour peut rester vide</span>','')}
+      <div class="field"><span class="flab">PJ présents</span><div class="jrparts"><button type="button" class="jrpc${tous?' on':''}" data-act="chPjT" data-v="*" aria-pressed="${!!tous}">Tous</button>${pjs.map(c=>{const on=g.pj.includes(c.id);return `<button type="button" class="jrpc${on?' on':''}" data-act="chPjT" data-v="${esc(c.id)}" aria-pressed="${on}">${esc(c.court||c.nom)}</button>`;}).join('')}</div></div>
+      <div class="chsced">${chEdField(g,'Texte',CH_MEP)}</div>
+      ${s?'':`<label class="jrck"><input type="checkbox" data-fin="notif"${g.notif!==false?' checked':''}> Notifier les joueurs des PJ présents</label>`}
+      ${chErr(g)}
+      <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="chScSave">${s?'Enregistrer':'Ajouter'}</button></div>`);}
   if(g.kind==='chTxt'){const f=S.fiches[g.fid];if(!f||!chCanEv()||(g.b==='notes'&&!isGest()))return null;const pi=g.b==='per'?chPers(f).findIndex(p=>p.id===g.pid):-1;if(g.b==='per'&&pi<0)return null;const tt=g.b==='notes'?'Notes MJ':g.b==='per'?'Résumé de la période '+(pi+1):'Résumé';
     return fiShell(g,'Modifier : '+tt,`<div><h2>Modifier : ${tt}</h2><div class="muted small">${esc(chEvLab(f)+(pi>=0?' · '+chRangeTxt(chPers(f)[pi].debut,chPers(f)[pi].duree):''))}</div></div>
       <div class="fiedw"><div id="fiEd" class="fied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${tt}" spellcheck="true">${fiEdHtml(g.txt)}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div>
-      <div class="muted small">Tape <b>@</b> puis quelques lettres pour lier une fiche ; une ligne qui commence par « - » devient une liste.</div>
+      <div class="muted small">${CH_MEP}</div>
       <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="chTxtSave">Enregistrer</button></div>`);}
   if(g.kind==='chAg'){const f=g.id&&S.fiches[g.id];if(g.id?!chCanAg(f):!chCanEv())return null;
     return fiShell(g,f?'Rendez-vous':'Nouveau rendez-vous',`<h2>${f?'Modifier le rendez-vous':'Ajouter à la Chronique'}</h2>${f?'':chSeg('type','Rendez-vous',CH_TYP2.map(t=>[t,t]),'Type')}
@@ -374,12 +423,11 @@ function chSheet(g){
 const chPerDu=(g,k,id,pv)=>`<div class="field"><label for="${id}">Durée en jours</label><div class="chdu"><input id="${id}" type="number" min="1" inputmode="numeric" data-fin="${k}duree" value="${esc(g[k+'duree']||'')}"><span class="muted small" data-chprev="${pv}">${esc(chFinTxt(g,k))}</span></div></div>`;
 function chPerFields(g){const X=g.pers||[],lab='Début <span class="muted">— le jour peut rester vide (période floue)</span>',add='<button type="button" class="addl" style="margin-top:0;align-self:flex-start" data-act="chPerAdd">+ Ajouter une période</button>';
   if(!X.length)return chDateFields(g,'d',lab,'')+chPerDu(g,'','chDu','fin')+`<div class="field">${add}<div class="muted small">Pour un événement joué en plusieurs fois, à des dates séparées.</div></div>`;
-  const f=g.id&&S.fiches[g.id],has=id=>!!((((f&&f.per)||[]).find(p=>p.id===id)||{}).desc||'').trim();
-  const box=(n,pid,k,body)=>`<div class="chpbox" role="group" aria-label="Période ${n}"><div class="chpbh"><b>Période ${n}</b><button type="button" class="ibtn sm del" data-act="chPerDel" data-v="${k}" aria-label="Retirer la période ${n}">${ICON.corbeille}</button></div>${g.perAsk===k?`<div class="delconf"><div><b>Retirer la période ${n} ?</b>${has(pid)?' Son résumé sera supprimé à l\'enregistrement.':''}</div><div class="acts"><button type="button" class="btn" data-act="chSet" data-k="perAsk" data-v="">Annuler</button><button type="button" class="btn danger" data-act="chPerDelOk" data-v="${k}">Retirer</button></div></div>`:''}${body}</div>`;
+    const box=(n,pid,k,body)=>`<div class="chpbox" role="group" aria-label="Période ${n}"><div class="chpbh"><b>Période ${n}</b><button type="button" class="ibtn sm del" data-act="chPerDel" data-v="${k}" aria-label="Retirer la période ${n}">${ICON.corbeille}</button></div>${g.perAsk===k?`<div class="delconf"><div><b>Retirer la période ${n} ?</b>${(g.txts[k]||'').trim()?' Son résumé sera supprimé à l\'enregistrement.':''}</div><div class="acts"><button type="button" class="btn" data-act="chSet" data-k="perAsk" data-v="">Annuler</button><button type="button" class="btn danger" data-act="chPerDelOk" data-v="${k}">Retirer</button></div></div>`:''}${body}${chMulEd(g,k,'Résumé <span class="muted">— facultatif</span>')}</div>`;
   return box(1,g.pid0,'d',chDateFields(g,'d',lab,'')+chPerDu(g,'','chDu','fin'))+X.map((x,i)=>box(i+2,x.id,x.k,chDateFields(g,x.k,lab,'')+chPerDu(g,x.k,'chDu'+x.k,x.k+'fin'))).join('')
-    +`<div class="field">${add}<div class="muted small">Le résumé de chaque période s'écrit sur la page de l'événement.</div></div>`;}
+    +`<div class="field">${add}<div class="muted small">Le résumé général de l'événement reste à part, sur sa page.</div></div>`;}
 /* Champs de la fenêtre à partir de la fiche */
-function chPerForm(f){const P=chPers(f),o={pers:[],pid0:P[0].id||'',pk:P.length};const put=(p,k,d)=>{const b=p.debut||{};for(const c of ['j','m','a'])o[d+c]=b[c]?String(b[c]):'';o[k+'duree']=String(p.duree||1);};
+function chPerForm(f){const P=chPers(f),o={pers:[],pid0:P[0].id||'',pk:P.length,txts:{lieux:f.lieux||''},ek:'lieux'};const put=(p,k,d)=>{o.txts[d]=p.desc||'';const b=p.debut||{};for(const c of ['j','m','a'])o[d+c]=b[c]?String(b[c]):'';o[k+'duree']=String(p.duree||1);};
   put(P[0],'','d');P.slice(1).forEach((p,i)=>{const k='q'+(i+1)+'_';o.pers.push({k,id:p.id});put(p,k,k);});return o;}
 function chFinTxt(g,k){k=k||'';const d=chDateOf(g,k||'d'),n=parseInt(g[k+'duree'],10)||1;if(!d||!d.j)return n>1?n+' jours':'';if(n<=1)return 'un jour';return 'jusqu\'au '+chDateTxt(chEnd(d,n));}
 function chLastEnd(){let best=null;for(const f of chEvs())for(const p of chPers(f)){if(!chOk(p.debut)||!p.debut.j)continue;const e=chEnd(p.debut,p.duree);if(!best||chKey(e)>chKey(best.d))best={f,d:e};}return best;}
@@ -399,38 +447,57 @@ function chAct(a,d){
   if(a==='chPj'){const L=S.chPj||[];S.chPj=L.includes(d.v)?L.filter(x=>x!==d.v):[...L,d.v];render();return true;}
   if(a==='chMo'){const n=+d.v;if(n===0){S.chM=null;S.chDay=chNow()?chKey(chNow()):null;}else{const x=chAddM({a:S.chM.a,m:S.chM.m,j:1},n);S.chM={a:x.a,m:x.m};S.chDay=null;}render();return true;}
   if(a==='chDay'){const k=+d.v;S.chDay=S.chDay===k?null:k;render();return true;}
-  if(a==='chOpen'){chGo(d.id);return true;}
+  if(a==='chOpen'){chGo(d.id);if(d.p)setTimeout(()=>{const el=document.getElementById('chpe-'+d.p);if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});},60);return true;} /* 17/12 : ligne « 2/3 » → la période */
   if(a==='chBack'){if(S.nav.length){navBack();return true;}S.fi=null;S.uni='chron';window.scrollTo(0,0);render();return true;}
   if(a==='chPage'){S.chPage=d.v||null;if(S.chPage==='ratt')S.chRat=null;window.scrollTo(0,0);render();return true;}
   if(a==='chFeOpen'){fiOpenDlg({kind:'chFeV',id:d.id,a:+d.a||(chNow()||{a:new Date().getFullYear()}).a});render();return true;}
+  if(a==='chScF'){S.chScF=d.v?{ev:d.ev,pj:d.v}:null;render();return true;}
+  if(a==='chScGo'){const s=S.fiches[d.id];if(!s)return true;if(d.pj){S.chScF={ev:s.ev,pj:d.pj};navGo({t:'fiche',id:s.id});window.scrollTo(0,0);}else chGo(s.id);return true;}
+  if(a==='chScUp'){chGo(d.id);return true;}
   if(S.visit)return true;
+  if(a==='chScNew'){const f=S.fiches[d.ev];if(!f||!chCanEv())return true;const P=chPers(f),p=P.find(x=>x.id===d.p)||P[0],b=p.debut||{},fl=chScFlt(f);
+    fiOpenDlg({kind:'chSc',id:'',ev:f.id,per:P.length>1?p.id:'',nom:'',dj:b.j?String(b.j):'',dm:b.m?String(b.m):'',da:b.a?String(b.a):'',pj:fl?[fl]:[],txt:'',notif:true});render();return true;}
+  if(a==='chScEd'){const s=S.fiches[S.fi],f=s&&S.fiches[s.ev];if(!f||s.genre!=='scene'||!chCanEv())return true;const b=s.debut||{},P=chPers(f);
+    fiOpenDlg({kind:'chSc',id:s.id,ev:f.id,per:P.length>1?P[chScPi(s,f)].id:'',nom:s.nom||'',dj:b.j?String(b.j):'',dm:b.m?String(b.m):'',da:b.a?String(b.a):'',pj:(s.pj||[]).slice(),txt:s.desc||''});render();return true;}
+  if(a==='chScSave'){if(!g||g.kind!=='chSc'||!chCanEv())return true;const f=S.fiches[g.ev];if(!f)return true;const ed=document.getElementById('fiEd'),txt=ed?fiSer(ed):(g.txt||''),nom=(g.nom||'').trim(),db=chDateOf(g,'d');g.txt=txt;
+    const err=m=>{g.err=m;redraw();return true;};if(!nom)return err('Le titre est obligatoire.');
+    if(['dj','dm','da'].some(k=>String(g[k]||'').trim())&&!db)return err('Date : indique au moins le mois et l\'année (le jour est facultatif).');
+    if(db&&db.j&&db.j>chDim(db.a,db.m))return err('Ce jour n\'existe pas dans ce mois.');
+    const pj=g.pj.filter(id=>S.chars[id]);if(!pj.length)return err('Choisis au moins un PJ.');
+    let s;if(g.id){const x=S.fiches[g.id];if(!x)return true;s=clone(x);}else s={id:fiRid('f-'),genre:'scene',ev:f.id,vis:'rev',eye:{desc:true,sait:true},par:ME||'',cree:now};
+    s.nom=nom;s.pj=pj;s.desc=txt;if(g.per)s.per=g.per;else delete s.per;if(db)s.debut=db;else delete s.debut;
+    S.dlg=null;FI_AT=null;S.fiches={...S.fiches,[s.id]:s};fiSave(s,true);
+    if(!g.id){if(g.notif!==false&&ME)setTimeout(()=>notify({kind:'scene',sId:s.id,from:ME}),2500);chGo(s.id);}else render();
+    setTimeout(()=>toast(g.id?'Scène enregistrée':'Scène ajoutée'),0);return true;}
+  if(a==='chScDel'){const s=S.fiches[S.fi];if(!s||s.genre!=='scene'||!chCanEv())return true;if(d.v==='ask'){S.chDelAsk=s.id;render();return true;}S.chDelAsk=null;
+    if(d.v==='ok'){const ev=s.ev;fiRemove(s.id);if(S.fiches[ev])chGo(ev);else{S.fi=null;S.uni='chron';render();}setTimeout(()=>toast('Scène supprimée'),0);}else render();return true;}
   if(a==='chSet'&&g&&d.k==='type'&&!g.id&&(g.kind==='chEv'||g.kind==='chAg')){
     if(g.kind==='chEv'&&d.v==='Rendez-vous'){S.dlg={kind:'chAg',id:'',nom:g.nom||'',dj:g.dj||'',dm:g.dm||'',da:g.da||'',plus:'',fj:'',fm:'',fa:'',txt:''};redraw();return true;}
-    if(g.kind==='chAg'&&d.v!=='Rendez-vous'){S.dlg={kind:'chEv',id:'',num:'',nom:g.nom||'',type:d.v,dj:g.dj||'',dm:g.dm||'',da:g.da||'',duree:'1',pj:[],txt:''};redraw();return true;}}
-  if(a==='chSet'){if(g&&/^ch/.test(g.kind)){g[d.k]=d.v;if(d.k==='confirm')g.confirm=!!d.v;redraw();}return true;}
+    if(g.kind==='chAg'&&d.v!=='Rendez-vous'){S.dlg={kind:'chEv',id:'',num:'',nom:g.nom||'',type:d.v,dj:g.dj||'',dm:g.dm||'',da:g.da||'',duree:'1',pj:[],txt:'',txts:{lieux:''},ek:'lieux'};redraw();return true;}}
+  if(a==='chSet'){if(g&&/^ch/.test(g.kind)){chEdKeep(g);g[d.k]=d.v;if(d.k==='confirm')g.confirm=!!d.v;redraw();}return true;}
   /* Événements */
-  if(a==='chEvNew'){if(!chCanEv())return true;const n=chNow();fiOpenDlg({kind:'chEv',id:'',num:'',nom:'',type:'Interscénario',dj:n?String(n.j):'',dm:n?String(n.m):'',da:n?String(n.a):'',duree:'1',pj:[],txt:''});render();return true;}
+  if(a==='chEvNew'){if(!chCanEv())return true;const n=chNow();fiOpenDlg({kind:'chEv',id:'',num:'',nom:'',type:'Interscénario',dj:n?String(n.j):'',dm:n?String(n.m):'',da:n?String(n.a):'',duree:'1',pj:[],txt:'',txts:{lieux:''},ek:'lieux'});render();return true;}
   if(a==='chEvFromS'){if(!canEdit())return true;const e=S.events.find(x=>x.id===d.id);if(!e)return true;const sn=chSessNum(e),p=n=>String(n).padStart(3,'0');
     const num=sn?(sn.type==='Scénario'?String(sn.n).padStart(2,'0')+'.':sn.type==='Interscénario'?'['+p(sn.n)+']':'('+p(sn.n)+')'):'';
     const nom=String(e.titre||'').replace(CH_RE_I,'').replace(CH_RE_S,'').replace(CH_RE_F,'').replace(/^\s*\.\s*/,'').replace(/\s*[—–-]\s*[ée]pilogue.*$/i,'').replace(/\s*part\.?\s*\d+\s*$/i,'').trim();
-    const ty=sn?sn.type:evType(e);fiOpenDlg({kind:'chEv',id:'',num,nom,type:CH_TYPES.includes(ty)?ty:'Interscénario',dj:'',dm:'',da:'',duree:'1',pj:orderPJ(presents(e)),txt:'',sess:e.id,stay:d.stay==='1'});render();return true;}
-  if(a==='chEvEd'){const f=S.fiches[S.fi];if(!f||!chCanEv())return true;fiOpenDlg({kind:'chEv',id:f.id,num:f.n?String(f.n):(f.num||''),nom:f.nom||'',type:f.type||'Interscénario',...chPerForm(f),pj:(f.pj||[]).slice(),txt:f.lieux||''});render();return true;}
+    const ty=sn?sn.type:evType(e);fiOpenDlg({kind:'chEv',id:'',num,nom,type:CH_TYPES.includes(ty)?ty:'Interscénario',dj:'',dm:'',da:'',duree:'1',pj:orderPJ(presents(e)),txt:'',txts:{lieux:''},ek:'lieux',sess:e.id,stay:d.stay==='1'});render();return true;}
+  if(a==='chEvEd'){const f=S.fiches[S.fi];if(!f||!chCanEv())return true;fiOpenDlg({kind:'chEv',id:f.id,num:f.n?String(f.n):(f.num||''),nom:f.nom||'',type:f.type||'Interscénario',...chPerForm(f),pj:(f.pj||[]).slice(),txt:f.lieux||''});S.dlg.t0={...S.dlg.txts};render();return true;}
   if(a==='chPerAdd'){if(!g||g.kind!=='chEv')return true;const X=g.pers=g.pers||[],l=X.length?X[X.length-1].k:'d',k='q'+(g.pk=(g.pk||0)+1)+'_';
-    X.push({k,id:''});g[k+'j']='';g[k+'m']=g[l+'m']||'';g[k+'a']=g[l+'a']||'';g[k+'duree']='1';g.perAsk='';g.err='';redraw();return true;} /* mois et année repris de la précédente */
-  if(a==='chPerDel'){if(g&&g.kind==='chEv'){g.perAsk=d.v;redraw();}return true;}
-  if(a==='chPerDelOk'){if(!g||g.kind!=='chEv'||!(g.pers||[]).length)return true;g.perAsk='';g.err='';
-    if(d.v==='d'){const x=g.pers[0];for(const c of ['j','m','a'])g['d'+c]=g[x.k+c];g.duree=g[x.k+'duree'];g.pid0=x.id;g.pers=g.pers.slice(1);}
-    else g.pers=g.pers.filter(x=>x.k!==d.v);redraw();return true;}
-  if(a==='chPjT'){if(g&&g.kind==='chEv'){g.pj=g.pj.includes(d.v)?g.pj.filter(x=>x!==d.v):[...g.pj,d.v];redraw();}return true;}
-  if(a==='chEvSave'){if(!g||g.kind!=='chEv'||!chCanEv())return true;const nom=(g.nom||'').trim();if(!nom){g.err='Le titre est obligatoire.';redraw();return true;}
+    chEdKeep(g);X.push({k,id:''});g.txts[k]='';if(!('d' in g.txts))g.txts.d='';g[k+'j']='';g[k+'m']=g[l+'m']||'';g[k+'a']=g[l+'a']||'';g[k+'duree']='1';g.perAsk='';g.err='';redraw();return true;} /* mois et année repris de la précédente */
+  if(a==='chPerDel'){if(g&&g.kind==='chEv'){chEdKeep(g);g.perAsk=d.v;redraw();}return true;}
+  if(a==='chPerDelOk'){if(!g||g.kind!=='chEv'||!(g.pers||[]).length)return true;chEdKeep(g);g.perAsk='';g.err='';const gone=d.v==='d'?g.pers[0].k:d.v;
+    if(d.v==='d'){const x=g.pers[0];g.txts.d=g.txts[x.k];if(g.t0)g.t0.d=g.t0[x.k];for(const c of ['j','m','a'])g['d'+c]=g[x.k+c];g.duree=g[x.k+'duree'];g.pid0=x.id;g.pers=g.pers.slice(1);}
+    else g.pers=g.pers.filter(x=>x.k!==d.v);delete g.txts[gone];if(!(g.ek in g.txts))g.ek='lieux';g.txt=g.txts[g.ek];redraw();return true;}
+  if(a==='chPjT'){if(g&&(g.kind==='chEv'||g.kind==='chSc')){chEdKeep(g);if(d.v==='*'){const R=chScRef(S.fiches[g.ev]);g.pj=R.every(id=>g.pj.includes(id))?[]:[...new Set([...g.pj,...R])];}else g.pj=g.pj.includes(d.v)?g.pj.filter(x=>x!==d.v):[...g.pj,d.v];redraw();}return true;}
+  if(a==='chEvSave'){if(!g||g.kind!=='chEv'||!chCanEv())return true;chEdKeep(g);const nom=(g.nom||'').trim();if(!nom){g.err='Le titre est obligatoire.';redraw();return true;}
     const any=['dj','dm','da'].some(k=>String(g[k]||'').trim()),db=chDateOf(g,'d');
     if(any&&!db){g.err='Début : indique au moins le mois et l\'année (le jour est facultatif).';redraw();return true;}
     if(db&&db.j&&db.j>chDim(db.a,db.m)){g.err='Ce jour n\'existe pas dans ce mois.';redraw();return true;}
     const X=g.pers||[],PF=[];
     if(X.length)for(const [i,y] of [{k:'d',id:g.pid0},...X].entries()){const b=chDateOf(g,y.k);
       if(!b||(b.j&&b.j>chDim(b.a,b.m))){g.err='Période '+(i+1)+' : '+(b?'ce jour n\'existe pas dans ce mois.':'indique au moins le mois et l\'année (le jour est facultatif).');redraw();return true;}
-      PF.push({id:y.id||fiRid('p-'),debut:b,duree:Math.max(1,parseInt(g[(y.k==='d'?'':y.k)+'duree'],10)||1)});}
-    const du=Math.max(1,parseInt(g.duree,10)||1),ed=document.getElementById('fiEd'),lieux=ed?fiSer(ed):(g.txt||'');
+      PF.push({k:y.k,id:y.id||fiRid('p-'),debut:b,duree:Math.max(1,parseInt(g[(y.k==='d'?'':y.k)+'duree'],10)||1)});}
+    const du=Math.max(1,parseInt(g.duree,10)||1),lieux=g.txts.lieux||'';
     const pj=g.pj.filter(id=>S.chars[id]),type=CH_TYPES.includes(g.type)?g.type:'Interscénario';
     let f;if(g.id){const x=S.fiches[g.id];if(!x)return true;f=clone(x);}else f={id:fiRid('f-'),genre:'evenement',vis:'rev',eye:{desc:true,sait:true},desc:'',notes:'',par:ME||'',cree:now};
     f.nom=nom;f.num=(g.num||'').trim();f.type=type;{const old=g.id&&S.fiches[g.id],nn=parseInt(String(f.num).replace(/\D/g,''),10);f.num='';
@@ -439,9 +506,9 @@ function chAct(a,d){
       else if(old&&old.type===type)f.n=canEdit()&&nn>0?nn:(old.n||nn||xpNextN(type));
       else if(!old&&g.sess&&nn>0)f.n=nn; /* rattachement d'une ancienne session : numéro repris de son titre */
       else f.n=xpNextN(type);}f.duree=du;f.pj=pj;f.lieux=lieux;if(db)f.debut=db;else delete f.debut;
-    {const O=f.per||[],ds=id=>((id&&O.find(p=>p.id===id))||{}).desc||'';
-      if(PF.length){f.per=PF.map(p=>({...p,desc:ds(p.id)}));f.per=chPers(f);f.debut=f.per[0].debut;f.duree=f.per[0].duree;}
-      else if(f.per){const t=ds(g.pid0);if(t.trim())f.desc=(f.desc||'').trim()?f.desc+'\n\n'+t:t;delete f.per;}} /* une seule période restante : son résumé rejoint le résumé de l'événement */
+    {const O=f.per||[],ds=(id,k)=>{const t=g.txts[k]||'',o=id&&O.find(p=>p.id===id);return o&&g.t0&&(g.t0[k]||'')===t?o.desc||'':t;}; /* résumé non touché ici : version la plus récente */
+      if(PF.length){f.per=PF.map(({k,...p})=>({...p,desc:ds(p.id,k)}));f.per=chPers(f);f.debut=f.per[0].debut;f.duree=f.per[0].duree;}
+      else if(f.per){const t=ds(g.pid0,'d');if(t.trim())f.desc=(f.desc||'').trim()?f.desc+'\n\n'+t:t;delete f.per;}} /* une seule période restante : son résumé rejoint le résumé de l'événement */
     S.dlg=null;FI_AT=null;S.fiches={...S.fiches,[f.id]:f};fiSave(f,true);
     if(g.sess&&canEdit()){saveEvents(S.events.map(e=>e.id===g.sess?{...e,evt:f.id}:e));}
     if(!g.id&&!g.stay){S.fi=f.id;S.uni='evenement';S.view='univers';window.scrollTo(0,0);} /* créé depuis le journal d'XP : on y reste */

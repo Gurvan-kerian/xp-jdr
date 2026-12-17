@@ -1530,3 +1530,19 @@ nav.tabs{border-top:2px solid var(--brass)}
 .chpeh{display:flex;align-items:center;gap:8px;margin-bottom:2px}.chpeh b{flex:1;min-width:0;font-size:14px}
 .chpbox{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:10px}
 .chpbh{display:flex;align-items:center;justify-content:space-between}
+
+/* Scènes de la Chronique (17/12) */
+.fih{font-family:var(--font-display);font-size:20px;font-weight:700;line-height:1.25;margin:16px 0 6px}.firich>.fih:first-child{margin-top:0}
+.fisep{text-align:center;color:var(--brass);margin:12px 0}
+.chscf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 4px}.chscf .chip{min-height:38px}
+.chscn{margin-bottom:6px}
+.chsc{display:flex;gap:10px;align-items:center;width:100%;min-height:48px;padding:6px 0;border:0;border-top:1px solid var(--surface2);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.chsc:hover{background:var(--surface2)}.chscs>.chsc:first-child{border-top:0}.chpe .chscs{margin-top:4px;border-top:1px solid var(--surface2)}
+.chsc .chtx small{display:block}.chsc .chavs{flex:none;padding-left:8px}.chsc .chav{width:28px;height:28px;margin-left:-8px;font-size:12px}
+.chpe{scroll-margin-top:80px}.chpea{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}
+.chread{margin-top:10px}.chread .firich{font-size:16px;margin:0 auto;max-width:72ch}.chread .firich p{line-height:1.65;margin-bottom:11px}
+.chscnav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.chscnav .btn{display:flex;flex-direction:column;gap:1px;text-align:left;min-width:0}.chscnav .chnx{text-align:right;align-items:flex-end}.chscnav small{color:var(--muted);font-weight:400}.chscnav b{font-size:14px;overflow-wrap:anywhere}
+.chscpos{text-align:center;margin:8px 0 4px}
+.chfsc{display:flex;flex-direction:column;align-items:flex-start;padding:0 0 8px 12px;margin-left:14px;border-left:2px solid var(--line)}.chfsc .lnk{text-align:left;min-height:34px}
+.chsced .fied{max-height:60vh;min-height:220px}
+button.gatb{font:inherit;font-size:13px;font-weight:600;cursor:pointer}
