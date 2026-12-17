@@ -60,7 +60,7 @@ function viewDonnees(){
   return h;}
 /* Ajout manuel d'un signalement sur n'importe quel élément */
 function sigForm(){const g=S.sigNew;if(!g)return ''; /* passe UX (Z5-5) : « + » dans l'en-tête de la page */
-  const opts=g.t==='race'?(S.creatures||[]).filter(c=>S.races&&S.races[c.id]&&!S.races[c.id].hum).map(c=>[c.id,S.races[c.id].sing||c.nom]):g.t==='pouvoir'?Object.entries(S.pouvoirs||{}).map(([id,p])=>[id,p.nom]):g.t==='capacite'?Object.entries(S.capacites||{}).map(([id,k])=>[id,k.nom]):Object.values(S.chars||{}).map(c=>[c.id,c.court]);
+  const opts=g.t==='race'?(S.creatures||[]).filter(c=>S.races&&S.races[c.id]&&!S.races[c.id].hum&&raceVisible(c,raceRec(c))).map(c=>[c.id,S.races[c.id].sing||c.nom]):g.t==='pouvoir'?Object.entries(S.pouvoirs||{}).filter(([id])=>elSeen('pw',id)).map(([id,p])=>[id,p.nom]):g.t==='capacite'?Object.entries(S.capacites||{}).filter(([id])=>elSeen('cap',id)).map(([id,k])=>[id,k.nom]):Object.values(S.chars||{}).filter(vis).map(c=>[c.id,c.court]);
   opts.sort((a,b)=>a[1].localeCompare(b[1],'fr'));
   return `<div class="ui-form"><div class="lab2">Nouveau signalement</div>
     <div class="frow"><div class="field"><label for="sg-t">Objet</label><select id="sg-t" data-sig="t">${Object.entries(SIG_OBJ).map(([k,l])=>`<option value="${k}"${g.t===k?' selected':''}>${l}</option>`).join('')}</select></div>
@@ -555,7 +555,7 @@ const TX_DEF={
     else if(RB[c.h]){const k=RB[c.h];c.hid=o=>!blockVisible(o.cr,o.r,k);}
     else if(i>=0){c.hid=o=>!pwVisible(o.cr,o.r,i)||!!(o.r.pwi||[])[i];const s0=c.set;c.set=(o,v,x)=>{if(TX_L&&/\[inconnu\]\s*$/i.test(v))return x.w('« [inconnu] » : MJ seulement');return s0(o,v,x);};}}}
 /* ---------- Secrets (12/12/2026) : une ligne par emplacement ; seul le Texte se modifie ----------
-   Révélé : texte corrigé (MJ et gestion) · Préparé : texte corrigé (MJ) · Scellé : texte écrit = élément préparé (MJ) ; rien n'est révélé, retiré ni créé par l'import.
+   Révélé : texte corrigé (MJ seul, 17/12) · Préparé : texte corrigé (MJ) · Scellé : texte écrit = élément préparé (MJ) ; rien n'est révélé, retiré ni créé par l'import.
    Mode limité : les éléments préparés apparaissent « Scellé », sans texte. */
 const TX_SK=['vm','vmin','h'],txSecSt=o=>!o.x?'sc':o.x.hid?'pr':'rv';
 TX_DEF.sec={g:'sec',lab:'Secrets',sh:'Secrets',nmCol:'Texte',noNew:"les emplacements des secrets se règlent dans l'appli : ligne ignorée",
@@ -571,7 +571,7 @@ TX_DEF.sec={g:'sec',lab:'Secrets',sh:'Secrets',nmCol:'Texte',noNew:"les emplacem
     {h:'État',ro:1,w:10,get:o=>{const t=txSecSt(o);return t==='rv'?'Révélé':t==='pr'&&!TX_L?'Préparé':'Scellé';}},
     {h:'XP',ro:1,w:6,get:o=>String(o.x&&(!TX_L||txSecSt(o)==='rv')?o.x.pts:SKIND[o.k].pts)},
     {h:'Texte',w:70,nm:1,hid:o=>txSecSt(o)!=='rv',hidMsg:"seuls les éléments révélés se corrigent ; la révélation se fait dans l'appli",get:o=>o.x?o.x.txt||'':'',
-      set:(o,v,x)=>{if(!v)return x.w("un élément de secret ne s'efface pas par l'import : à retirer dans l'appli");const s=o.s,was=txSecSt(o);
+      set:(o,v,x)=>{if(TX_L)return x.w('contenu des secrets : MJ seulement');if(!v)return x.w("un élément de secret ne s'efface pas par l'import : à retirer dans l'appli");const s=o.s,was=txSecSt(o);
         if(o.k==='titre'){if(!s.titre){s.titrePts=SKIND.titre.pts;s.titreHid=true;}s.titre=v;}
         else{const L=s.slots[o.k];if(L[o.i])L[o.i].txt=v;else L[o.i]={txt:v,pts:SKIND[o.k].pts,hid:true};}
         o.x={...(o.x||{pts:SKIND[o.k].pts,hid:true}),txt:v};if(was==='sc')x.w('emplacement scellé : élément préparé (à révéler dans l\'appli)');}}]};

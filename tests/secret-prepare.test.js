@@ -82,7 +82,7 @@ const setTxt=async(page,v)=>{await E(page,v=>{const t=document.getElementById('s
       await sheetAct(page,'seDelOk');
       ok(sec4(db).slots.h[0]===null&&sec4(db).slots.vm[0].txt==='Vérité visible','élément préparé retiré, emplacement libre');
       ok((db.get('gains/all').events||[]).length===n0&&!db.writes.some(w=>/^lot|meta\/secrets.*lot/.test(w))&&(db.get('meta/secrets').lot||[]).length===0,'aucune XP, rien dans le lot de révélation');
-      await go(page,"S.asPlayer=true");
+      await go(page,"S.asView='joueur'");
       ok(await E(page,()=>!document.querySelector('.secarev')&&!/zorglub|corrigée|argent/.test(document.getElementById('app').innerHTML)),'« Voir comme un joueur » : ni préparé ni crayon');
       ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}
     console.log('Joueur (Anne)');

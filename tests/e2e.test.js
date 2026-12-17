@@ -66,7 +66,7 @@ async function open(browser,base,db,me){const ctx=await browser.newContext();con
     await page.evaluate(()=>{S.view='params';S.ptab='pouvoirs';render();});ok(await page.$$eval('.lrow',l=>l.length)>=70,'catalogue des pouvoirs affiché');
     /* tour de l'appli : chaque écran s'affiche sans erreur, en gestion puis comme un joueur */
     const tourErr=await page.evaluate(()=>{const bad=[];const tryV=(lab,f)=>{try{f();render();renderSheet();}catch(e){bad.push(lab+' : '+e.message);}};
-      for(const asP of [false,true]){S.asPlayer=asP;const who=asP?'joueur':'gestion';
+      for(const asP of [false,true]){S.asView=asP?'joueur':null;const who=asP?'joueur':'gestion';
         for(const v of ['home','gains','team','planning','players','rules'])tryV(who+' '+v,()=>{S.rf=null;S.view=v;});
         for(const id in S.chars)for(const t of ['prog','full'])tryV(who+' fiche '+id+' '+t,()=>{S.view='sheet';S.sel=id;S.shTab=t;S.pwOpen={[id]:true};});
         tryV(who+' secrets',()=>{S.view='univers';S.uni='secrets';});tryV(who+' races',()=>{S.view='univers';S.uni='creatures';S.rf=null;});
@@ -74,7 +74,7 @@ async function open(browser,base,db,me){const ctx=await browser.newContext();con
         for(const t of PARAM_TABS.map(x=>x[0]))tryV(who+' paramètres '+t,()=>{S.rf=null;S.view='params';S.ptab=t;});
         for(const id of Object.keys(S.pouvoirs).slice(0,10))tryV(who+' pouvoir '+id,()=>{const p=pwCat(id);S.dlg={kind:'pwEdit',id,nom:p.nom,desc:p.desc||'',fx:clone(p.fx||[]),fxEd:null};});
         S.dlg=null;}
-      S.asPlayer=false;S.view='home';S.rf=null;render();return bad;});
+      S.asView=null;S.view='home';S.rf=null;render();return bad;});
     ok(!tourErr.length,'tous les écrans s\'affichent sans erreur ('+(tourErr.length?tourErr.slice(0,5).join(' | '):'gestion et joueur')+')');
     ok(!errs.length,'aucune erreur dans la console'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();
     console.log('4. Rechargement après mise à jour');
@@ -103,7 +103,7 @@ async function open(browser,base,db,me){const ctx=await browser.newContext();con
       ok(!eyeL||!!(await page.$('[data-act="rfUnkKeep"]')),'avertissement « Garder ce pouvoir inconnu ? »');
       if(eyeL)await page.click('[data-act="rfUnkKeep"]');await page.waitForTimeout(400);
       const tr=db.get('meta/races').byId.trolls;ok(tr.pw.l&&tr.pwi[7]===true,'pouvoir nommé et case « inconnu » cochée ('+tr.pw.l+')');
-      ok(await page.evaluate(()=>{S.asPlayer=true;const v=pwShown(raceRec(S.creatures.find(c=>c.id==='trolls')),7);S.asPlayer=false;return v;})==='Inconnu','la table lit « Inconnu »');
+      ok(await page.evaluate(()=>{S.asView='joueur';const v=pwShown(raceRec(S.creatures.find(c=>c.id==='trolls')),7);S.asView=null;return v;})==='Inconnu','la table lit « Inconnu »');
       /* rôle MJ : non modifiable, droits de gestion d'office */
       ok(await page.evaluate(()=>lastMJ(S.players['christophe-zzvy'])&&hasGest(S.players['christophe-zzvy'])),'MJ : rôle verrouillé, gestion d\'office');
       /* consigner : masqué, sans session */
@@ -136,7 +136,7 @@ async function open(browser,base,db,me){const ctx=await browser.newContext();con
       ok(pr.st==='ok'&&sx.slots.h[pr.i]&&!sx.slots.h[pr.i].hid,'indice dévoilé, proposition confirmée');
       const ev=db.get('gains/all').events.find(e=>e.secret&&e.secret.n===sn&&e.secret.k==='h'&&e.secret.i===pr.i);ok(ev&&ev.sessionId,'ligne d\'XP rattachée à une session');
       ok(db.notifs.some(x=>x.kind==='secRev'&&x.propId===pH.id&&x.xp===1),'notification de révélation');
-      const tour=await M.page.evaluate(()=>{const bad=[];for(const asP of [false,true]){S.asPlayer=asP;for(const s of S.secrets){try{S.view='univers';S.uni='secrets';S.sec=s.n;render();}catch(e){bad.push(s.n+' '+e.message);}}}S.asPlayer=false;return bad;});
+      const tour=await M.page.evaluate(()=>{const bad=[];for(const asP of [false,true]){S.asView=asP?'joueur':null;for(const s of S.secrets){try{S.view='univers';S.uni='secrets';S.sec=s.n;render();}catch(e){bad.push(s.n+' '+e.message);}}}S.asView=null;return bad;});
       ok(!tour.length,'tous les secrets s\'affichent'+(tour.length?' : '+tour.join(' | '):''));
       ok(!M.errs.length,'aucune erreur (MJ)'+(M.errs.length?' : '+M.errs.join(' | '):''));await M.ctx.close();}
     console.log('6. Lot 3 « Référentiel : pouvoirs, capacités naturelles, illustrations »');
@@ -196,7 +196,7 @@ async function open(browser,base,db,me){const ctx=await browser.newContext();con
       ok(/Elfette/.test(await page.textContent('.shrace')),'personnage féminin : race au féminin');
       await page.evaluate(()=>{const c=clone(S.chars.kerian);delete c.genre;saveChar(c);render();});
       /* personnages masqués visibles par la gestion, pas en « Voir comme un joueur » */
-      const vz=await page.evaluate(()=>{const o=Object.values(S.chars).find(c=>owners(c).length&&!meOwns(c));const c=clone(o);c.cache=true;S.chars[c.id]=c;const a=ids().includes(c.id);S.asPlayer=true;const b=ids().includes(c.id);S.asPlayer=false;S.chars[c.id]=o;return [a,b];});
+      const vz=await page.evaluate(()=>{const o=Object.values(S.chars).find(c=>owners(c).length&&!meOwns(c));const c=clone(o);c.cache=true;S.chars[c.id]=c;const a=ids().includes(c.id);S.asView='joueur';const b=ids().includes(c.id);S.asView=null;S.chars[c.id]=o;return [a,b];});
       ok(vz[0]&&!vz[1],'personnage masqué : visible par la gestion, caché en « Voir comme un joueur »');
       /* illustrations */
       await page.evaluate(id=>{S.ptr={...(S.ptr||{}),[illId('pw',id)]:'data:image/gif;base64,R0lGODlhAQABAAAAACw='};S.view='params';S.ptab='pouvoirs';render();},pid);

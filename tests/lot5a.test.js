@@ -44,7 +44,7 @@ console.log('1. Calculs');
 if(!docsPath){const app=loadApp(ROOT,['config','engine','modele','migrations','core','vues','univers','fiches','chronique','planning','donnees']),r=c=>app.run(c);
   setDocs(app,demoDocs());
   r(`toast=function(){};S.fiches={};for(const k in __docs)if(k.startsWith('fiches/'))S.fiches[k.slice(7)]=JSON.parse(JSON.stringify(__docs[k]));S.fichesReady=true;S.ptr={};`);
-  r(`ME='lorenzo';S.edit=true;S.visit=false;S.asPlayer=false;`);
+  r(`ME='lorenzo';S.edit=true;S.visit=false;S.asView=null;`);
   /* titres */
   ok(r(`ogTitles(S.chars.sloan).map(x=>x.r.id).join()`)==='r5,r7','Sloan : deux titres triés par préséance (Comtesse avant Dame)');
   ok(r(`ogTitles(S.chars.kerian).map(x=>x.r.id+':'+ogTitL(x,S.chars.kerian)).join()`)==="r7:Chevalier de Ville d'Avray",'Kerian : ancien titre en texte reconnu (rang Chevalier), titre réel affiché (UX2)');

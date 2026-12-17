@@ -67,8 +67,8 @@ function fiTySet(n,v){if(FI_MULTI.has(n.genre)){const L=fiTySplit(v);n.type=L.jo
 function fiTypes(g,all){if(g==='jour')return jrTypes();const m={};for(const f of fiAll())if(f.genre===g&&(all||fiSee(f))){for(const t of fiTyL(f))m[t]=(m[t]||0)+1;}
   return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0],'fr',{sensitivity:'base'}));}
 function fiTypApply(g,from,to){to=(to||'').trim();if(!to||to===from)return;
-  if(g==='jour'){for(const j of jrAll())if(j.genre==='journal'&&(j.type||'').trim()===from){const n=clone(j);n.type=to;jrSave(n,true);}render();return;}
-  for(const f of fiAll())if(f.genre===g&&fiTyL(f).includes(from)){const n=clone(f);fiTySet(n,fiTyL(f).map(t=>t===from?to:t).join(', '));fiSave(n,true);}render();}
+  if(g==='jour'){for(const j of jrAll())if(j.genre==='journal'&&(j.type||'').trim()===from&&jrCanRead(j)){const n=clone(j);n.type=to;jrSave(n,true);}render();return;}
+  for(const f of fiAll())if(f.genre===g&&fiTyL(f).includes(from)&&fiSee(f)){const n=clone(f);fiTySet(n,fiTyL(f).map(t=>t===from?to:t).join(', '));fiSave(n,true);}render();}
 
 /* ---------- Textes : jetons « @ », lecture et éditeur ---------- */
 const FI_TOK=/@\[(perso|race|secret|fiche|img):([^|\]]+)\|([^\]]*)\]/g; /* lot 8 : img = image enregistrée dans l'appli (table images) */
@@ -347,7 +347,7 @@ function fiSheet(g){
       <div class="field"><label for="fiNm">Nom</label><input id="fiNm" type="text" data-fin="nom" value="${esc(g.nom)}" autocomplete="off"></div>
       ${fiTypeField(g.genre,g.type)}
       ${Gm.arbo?`<div class="field"><label for="fiPa">${Gm.par}</label><select id="fiPa" data-fin="parent">${fiParOpts(g.genre,g.parent,'')}</select></div>`:''}
-      ${canEdit()?`<div class="field"><label>Visibilité</label><div class="seg" role="group" aria-label="Visibilité">${[['prep','Préparée'],['rev','Révélée']].map(([v,l])=>`<button type="button" data-act="fiVis" data-v="${v}" aria-pressed="${g.vis===v}">${l}</button>`).join('')}</div><div class="muted small" style="margin-top:6px">${g.vis==='prep'?'Préparée : rien n\'est montré aux joueurs tant que la fiche n\'est pas révélée.':'Révélée : la fiche et ses blocs sont visibles par toute la table.'}</div></div>`:'<div class="muted small">La fiche sera visible par toute la table.</div>'}
+      ${isGest()?`<div class="field"><label>Visibilité</label><div class="seg" role="group" aria-label="Visibilité">${[['prep','Préparée'],['rev','Révélée']].map(([v,l])=>`<button type="button" data-act="fiVis" data-v="${v}" aria-pressed="${g.vis===v}">${l}</button>`).join('')}</div><div class="muted small" style="margin-top:6px">${g.vis==='prep'?'Préparée : rien n\'est montré aux joueurs tant que la fiche n\'est pas révélée.':'Révélée : la fiche et ses blocs sont visibles par toute la table.'}</div></div>`:'<div class="muted small">La fiche sera visible par toute la table.</div>'}
       <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="fiCreate"${(g.nom||'').trim()?'':' disabled'}>Créer</button></div>`);}
   if(g.kind==='fiHead'){const f=S.fiches[g.id];if(!f||!fiCanEd(f))return null;const Gm=FI_G[f.genre];
     return fiShell(g,'Modifier '+f.nom,`<h2>${esc(f.nom)}</h2>
@@ -360,7 +360,7 @@ function fiSheet(g){
       ${g.err?`<div class="small" role="alert" style="color:var(--bad)">${esc(g.err)}</div>`:''}
       <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="fiHeadSave"${(g.nom||'').trim()?'':' disabled'}>Enregistrer</button></div>
 `);}
-  if(g.kind==='fiTxt'){const f=S.fiches[g.fid];if(!f||!fiCanEd(f))return null;if(g.b==='notes'&&!canEdit())return null;
+  if(g.kind==='fiTxt'){const f=S.fiches[g.fid];if(!f||!fiCanEd(f))return null;if(g.b==='notes'&&!isGest())return null;
     const it=g.b==='item'&&g.iid?(f.sait||[]).find(x=>x.id===g.iid):null;if(g.b==='item'&&g.iid&&!it)return null;
     const tt=g.b==='desc'?(f.genre==='famille'?'Présentation':'Description'):g.b==='terr'?'Territoires':g.b==='notes'?'Notes MJ':g.b==='effet'?'Effet':g.b==='feerie'?'Situation féerique':g.b==='prat'?'Pratiques':it?"Ce que l'on sait":"Ce que l'on sait : nouvel élément";
     const canDel=it&&(canEdit()||it.par===ME);
@@ -376,7 +376,7 @@ function fiSheet(g){
       <div class="muted small">Tape <b>@</b> pour lier une fiche.${it?'':isGest()?' Le spécimen sera préparé (œil fermé).':' Le spécimen sera visible par toute la table.'}</div>
       ${g.err?`<div class="small" role="alert" style="color:var(--bad)">${esc(g.err)}</div>`:''}
       <div class="actions">${it?(g.confirm?`<button class="btn" style="color:var(--bad)" data-act="fiSpecDelOk">Confirmer le retrait</button>`:`<button class="btn ghost" data-act="fiSpecDel">Retirer</button>`):''}<button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="fiSpecSave">Enregistrer</button></div>`);}
-  if(g.kind==='fiTyp'){if(!canEdit())return null;const T=fiTypes(g.genre,true),n=(T.find(t=>t[0]===g.type)||[,0])[1];
+  if(g.kind==='fiTyp'){if(!canEdit())return null;const T=fiTypes(g.genre),n=(T.find(t=>t[0]===g.type)||[,0])[1];
     const others=T.filter(t=>t[0]!==g.type),v=(g.nom||'').trim(),dup=others.some(t=>t[0]===v);
     return fiShell(g,'Type '+g.type,`<div><h2>${esc(g.type)}</h2><div class="muted small">${esc(fiGm(g.genre).tl)} · ${n} ${g.genre==='jour'?'journa'+(n>1?'ux':'l'):'fiche'+(n>1?'s':'')}</div></div>
       <div class="field"><label for="fiTn">Renommer</label><input id="fiTn" type="text" data-fin="nom" value="${esc(g.nom)}" autocomplete="off"><div class="muted small" id="fiTyD"${dup?'':' hidden'}>Ce nom existe déjà : les deux types seront fusionnés.</div></div>
@@ -389,7 +389,7 @@ function fiSheet(g){
 const fiGm=g=>g==='jour'?JR_G:FI_G[g];
 const fiLvMenu=g=>`<label class="ux2dd filvg"><span>Genre :</span><select class="ux2sel" data-filv="1" aria-label="Genre">${[...Object.entries(FI_G),['jour',JR_G],['app',{pl:"Listes de l'appli (tailles, natures, catégories d'objet, liens de parenté)"}]].map(([k,x])=>`<option value="${k}"${g===k?' selected':''}>${esc(x.pl)}</option>`).join('')}</select></label>`;
 function fiListes(){if(S.fiLv==='app'&&typeof lsView==='function')return fiLvMenu('app')+lsView(); /* lot 6 ter : listes de l'appli */
-  const g=FI_G[S.fiLv]||S.fiLv==='jour'?S.fiLv:'lieu',T=fiTypes(g,true),E=canEdit(),R=FI_RES[g]||[],Gm=fiGm(g);
+  const g=FI_G[S.fiLv]||S.fiLv==='jour'?S.fiLv:'lieu',T=fiTypes(g),E=canEdit(),R=FI_RES[g]||[],Gm=fiGm(g);
   /* Lot 4 : menu « Genre : … ▾ » à la place des onglets */
   let h=fiLvMenu(g);
   h+=`<div class="card"><h3 class="rs" style="margin-top:0">${esc(Gm.tl)} <span class="muted small">${T.length}</span></h3>`;
@@ -480,7 +480,7 @@ document.addEventListener('input',ev=>{const t=ev.target;if(!t)return;
   if(t.dataset&&t.dataset.fin!==undefined&&S.dlg&&FI_DLG.has(S.dlg.kind)){const g=S.dlg,k=t.dataset.fin;g[k]=t.type==='checkbox'?t.checked:t.value;
     const q=s=>document.querySelector('#sheetRoot '+s);
     if(k==='nom'){const b=q('[data-act="fiCreate"],[data-act="fiHeadSave"],[data-act="jrHeadSave"],[data-act="jrEntSave"]');if(b)b.disabled=!t.value.trim();
-      if(g.kind==='fiTyp'){const e=q('#fiTyD');if(e)e.hidden=!fiTypes(g.genre,true).some(x=>x[0]!==g.type&&x[0]===t.value.trim());}}
+      if(g.kind==='fiTyp'){const e=q('#fiTyD');if(e)e.hidden=!fiTypes(g.genre).some(x=>x[0]!==g.type&&x[0]===t.value.trim());}}
     if(k==='type'){const e=q('#fiTyN'),gen=g.kind==='fiNew'?g.genre:(S.fiches[g.id]||{}).genre,v=t.value.trim();if(e){const T=fiTypes(gen,isGest());e.hidden=!v||(FI_MULTI.has(gen)?fiTySplit(v):[v]).every(y=>T.some(x=>x[0]===y));}}}
 });
 document.addEventListener('focusout',ev=>{if(ev.target&&ev.target.id==='fiEd')setTimeout(()=>{if(!document.activeElement||document.activeElement.id!=='fiEd')fiAtClose();},150);});
@@ -531,15 +531,15 @@ function fiAct(a,d){
   if(!/^fi[A-Z]/.test(a))return false;
   if(S.visit)return true;
   const f=S.fi&&S.fiches[S.fi];
-  if(a==='fiNew'){if(!fiCanNew()||!FI_G[d.g]||(d.g==='art'&&!canEdit()))return true;const cur=f&&f.genre===d.g?f.id:'';fiOpenDlg({kind:'fiNew',genre:d.g,nom:'',type:'',parent:FI_G[d.g].arbo?cur:'',vis:canEdit()?'prep':'rev'});render();return true;}
-  if(a==='fiVis'){if(S.dlg&&S.dlg.kind==='fiNew'&&canEdit()){S.dlg.vis=d.v==='rev'?'rev':'prep';S._fiRedraw=true;render();}return true;}
+  if(a==='fiNew'){if(!fiCanNew()||!FI_G[d.g]||(d.g==='art'&&!canEdit()))return true;const cur=f&&f.genre===d.g?f.id:'';fiOpenDlg({kind:'fiNew',genre:d.g,nom:'',type:'',parent:FI_G[d.g].arbo?cur:'',vis:isGest()?'prep':'rev'});render();return true;}
+  if(a==='fiVis'){if(S.dlg&&S.dlg.kind==='fiNew'&&isGest()){S.dlg.vis=d.v==='rev'?'rev':'prep';S._fiRedraw=true;render();}return true;}
   if(a==='fiCreate'){const g=S.dlg;if(!g||g.kind!=='fiNew'||!fiCanNew())return true;const nom=(g.nom||'').trim();if(!nom)return true;
-    const gest=canEdit(),rev=gest?g.vis==='rev':true,now=new Date().toISOString();
+    const gest=isGest(),rev=gest?g.vis==='rev':true,now=new Date().toISOString();
     const nf={id:fiRid('f-'),genre:g.genre,nom,type:'',parent:FI_G[g.genre].arbo&&g.parent&&S.fiches[g.parent]?g.parent:'',kanka:'',vis:rev?'rev':'prep',eye:Object.fromEntries(['desc','sait'].concat(g.genre==='org'||g.genre==='famille'?FI6_EYE[g.genre]:[]).map(k=>[k,rev])),desc:'',sait:[],notes:'',par:ME||'',cree:now,modif:now};
     fiTySet(nf,g.type);S.dlg=null;S.fi=nf.id;S.uni=nf.genre;S.fiQ='';S.fiTy='';fiSave(nf);window.scrollTo(0,0);setTimeout(()=>toast('Fiche créée'),0);return true;}
-  if(a==='fiDelAsk'){if(!fiCanDel(f))return true;S.fiDelAsk=f.id;render();return true;}
+  if(a==='fiDelAsk'){if(!fiCanDel(f))return true;if(mjHas(f)){toast(MJ_DEL);return true;}S.fiDelAsk=f.id;render();return true;}
   if(a==='fiDelNo2'){S.fiDelAsk=null;render();return true;}
-  if(a==='fiDelOk2'){if(!fiCanDel(f))return true;S.fiDelAsk=null;S.fi=null;fiRemove(f.id);render();setTimeout(()=>toast('Fiche supprimée'),0);return true;}
+  if(a==='fiDelOk2'){if(!fiCanDel(f)||mjHas(f))return true;S.fiDelAsk=null;S.fi=null;fiRemove(f.id);render();setTimeout(()=>toast('Fiche supprimée'),0);return true;}
   if(a==='fiRevNo'){S.fiRevAsk=null;render();return true;}
   if(a==='fiRevOk'){if(!f||!isGest())return true;S.fiRevAsk=null;const n=clone(f);n.vis='rev';fiSave(n);return true;}
   if(a==='fiRevIt'){if(!f||!isGest())return true;const n=clone(f),it=(n.sait||[]).find(x=>x.id===d.i);if(!it)return true;it.rev=true;it.revDj=typeof chNow==='function'?chNow():null;fiSave(n);
@@ -562,8 +562,8 @@ function fiAct(a,d){
     S.dlg=null;fiSave(n);setTimeout(()=>toast('Fiche enregistrée'),0);return true;}
   if(a==='fiDel'){if(S.dlg&&S.dlg.kind==='fiHead'&&canEdit()){S.dlg.confirm=true;S._fiRedraw=true;render();}return true;}
   if(a==='fiDelNo'){if(S.dlg){S.dlg.confirm=false;S._fiRedraw=true;render();}return true;}
-  if(a==='fiDelOk'){const g=S.dlg;if(!g||g.kind!=='fiHead'||!canEdit())return true;const x=S.fiches[g.id];S.dlg=null;if(x){S.fi=null;fiRemove(x.id);}render();setTimeout(()=>toast('Fiche supprimée'),0);return true;}
-  if(a==='fiEd'){if(!fiCanEd(f))return true;if(d.b==='notes'&&!canEdit())return true;fiOpenDlg({kind:'fiTxt',fid:f.id,b:d.b,txt:d.b==='notes'?(f.notes||''):d.b==='effet'?(f.effet||''):d.b==='feerie'?((f.fief||{}).feerie||''):d.b==='prat'?(f.prat||''):d.b==='terr'?(f.terr||''):(f.desc||'')});render();return true;}
+  if(a==='fiDelOk'){const g=S.dlg;if(!g||g.kind!=='fiHead'||!canEdit())return true;const x=S.fiches[g.id];S.dlg=null;if(x&&!mjHas(x)){S.fi=null;fiRemove(x.id);}render();setTimeout(()=>toast('Fiche supprimée'),0);return true;}
+  if(a==='fiEd'){if(!fiCanEd(f))return true;if(d.b==='notes'&&!isGest())return true;fiOpenDlg({kind:'fiTxt',fid:f.id,b:d.b,txt:d.b==='notes'?(f.notes||''):d.b==='effet'?(f.effet||''):d.b==='feerie'?((f.fief||{}).feerie||''):d.b==='prat'?(f.prat||''):d.b==='terr'?(f.terr||''):(f.desc||'')});render();return true;}
   if(a==='fiItem'){if(!fiCanEd(f))return true;const it=d.i?(f.sait||[]).find(x=>x.id===d.i):null;if(d.i&&!it)return true;fiOpenDlg({kind:'fiTxt',fid:f.id,b:'item',iid:it?it.id:'',txt:it?it.txt:'',hid:d.h==='1'});render();return true;}
   if(a==='fiSpec'){if(!fiCanEd(f))return true;const it=d.i?(f.spec||[]).find(x=>x.id===d.i):null;if(d.i&&!it)return true;fiOpenDlg({kind:'fiSpec',fid:f.id,iid:it?it.id:'',sid:it?it.id:fiRid('s'),nom:it?it.nom:'',txt:it?(it.txt||''):''});render();return true;}
   if(a==='fiSpecDel'){if(S.dlg&&S.dlg.kind==='fiSpec'){S.dlg.confirm=true;S._fiRedraw=true;render();}return true;}
@@ -582,7 +582,7 @@ function fiAct(a,d){
     else if(g.b==='feerie')n.fief={...(n.fief||{}),feerie:txt};
     else if(g.b==='prat')n.prat=txt; /* lot 5 a */
     else if(g.b==='terr')n.terr=txt; /* lot 5 b */
-    else if(g.b==='notes'){if(!canEdit())return true;n.notes=txt;}
+    else if(g.b==='notes'){if(!isGest())return true;n.notes=txt;}
     else if(g.b==='item'){n.sait=n.sait||[];if(g.iid){const it=n.sait.find(y=>y.id===g.iid);if(!it)return true;if(!txt){n.sait=n.sait.filter(y=>y.id!==g.iid);}else it.txt=txt;}
       else{if(!txt){S.dlg=null;render();return true;}n.sait.push({id:fiRid('i'),txt,rev:!(isGest()&&g.hid),cree:new Date().toISOString(),par:ME||''});}}
     FI_AT=null;S.dlg=null;fiSave(n);return true;}
@@ -624,7 +624,7 @@ function jrHashGo(){const o=window.__openJr;if(!o||!S.ready||!S.jourReady||!S.pl
   const j=S.jour&&S.jour[o.id];if(!j||!jrCanRead(j)||!jrHost(j))return;if(typeof navGo==='function')navGo({t:'jour',id:o.id,i:o.i||null});window.scrollTo(0,0);
   if(o.i)setTimeout(()=>{const el=document.getElementById('jre-'+o.i);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'});},120);}
 const jrByNom=(a,b)=>(a.nom||'').localeCompare(b.nom||'','fr',{sensitivity:'base'});
-function jrTypes(){const m={};for(const j of jrAll())if(j.genre==='journal'){const t=(j.type||'').trim();if(t)m[t]=(m[t]||0)+1;}
+function jrTypes(){const m={};for(const j of jrAll())if(j.genre==='journal'&&jrCanRead(j)){const t=(j.type||'').trim();if(t)m[t]=(m[t]||0)+1;}
   return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0],'fr',{sensitivity:'base'}));}
 /* Dates du jeu : vrai calendrier ; jour facultatif (« novembre 1899 ») */
 const jrDjKey=dj=>dj&&dj.a&&dj.m?dj.a*10000+dj.m*100+(dj.j||0):null;
@@ -759,8 +759,8 @@ function jrAct(a,d){
     const L=jrEntSorted(j0),i=L.findIndex(e=>e.id===d.e),t=i+(+d.v);if(i<0||t<0||t>=L.length)return true;[L[i],L[t]]=[L[t],L[i]];
     const n=clone(j0);n.ent=clone(L);n.man=true;jrSave(n);return true;}
   if(a==='jrEm'){S.jrEm={...(S.jrEm||{}),[d.j]:!(S.jrEm||{})[d.j]};render();return true;}
-  if(a==='jrAide'){if(g&&g.kind==='jrHead'&&d.v!==(g.hold||g.cid)){const L=g.aides||[];g.aides=L.includes(d.v)?L.filter(x=>x!==d.v):[...L,d.v];redraw();}return true;}
-  if(a==='jrSet'){if(g&&(g.kind==='jrHead')){g[d.k]=d.k==='pub'?d.v==='1':d.v;if(d.k==='qt'&&d.v==='groupe'&&!g.parts.includes(g.cid))g.parts=[g.cid,...g.parts];redraw();}return true;}
+  if(a==='jrAide'){if(g&&g.kind==='jrHead'&&d.v!==(g.hold||g.cid)){const L=g.aides||[];g.aides=L.includes(d.v)?L.filter(x=>x!==d.v):[...L,d.v];if(!L.length&&g.aides.length&&!g.pubT)g.pub=true;redraw(); /* 17/12 : quête aidée = connue, publique par défaut */}return true;}
+  if(a==='jrSet'){if(g&&(g.kind==='jrHead')){g[d.k]=d.k==='pub'?d.v==='1':d.v;if(d.k==='pub')g.pubT=true;else if(d.k==='qt'&&!g.id&&!g.pubT)g.pub=d.v==='groupe'; /* 17/12 : nouvelle quête de groupe publique par défaut */if(d.k==='qt'&&d.v==='groupe'&&!g.parts.includes(g.cid))g.parts=[g.cid,...g.parts];redraw();}return true;}
   if(a==='jrPart'){if(g&&g.kind==='jrHead'&&d.v!==(g.hold||g.cid)){g.parts=g.parts.includes(d.v)?g.parts.filter(x=>x!==d.v):[...g.parts,d.v];redraw();}return true;}
   if(a==='jrHeadSave'){if(!g||g.kind!=='jrHead')return true;const cc=S.chars[g.cid],nom=(g.nom||'').trim();if(!cc||!nom)return true;
     const ed=document.getElementById('fiEd'),txt=ed?fiSer(ed):(g.txt||''),q=g.genre==='quete',grp=q&&g.qt==='groupe';
@@ -831,7 +831,9 @@ const pnHasFm=c=>!!c.race&&c.race!==HUMAIN&&gaMasque(c); /* lot 6 : seuls les Fa
 const pnName=c=>c.court||c.nom||'?';
 const pnFeal=c=>isFeal(c)||(!!c.feal&&c.race===HUMAIN); /* féal : humain favorable aux fées (rattaché ou non) */
 const pnRaceTxt=c=>c.race?raceLabel(c)+(pnFeal(c)?' · féal':''):'';
-const pnRaces=()=>[HUMAIN].concat(Object.keys(RACES).filter(r=>r!==HUMAIN).sort((a,b)=>a.localeCompare(b,'fr')));
+/* Race proposée dans un menu : toutes pour le MJ, les races visibles pour les autres (17/12) */
+const raceNmSee=r=>{if(isGest()||r===HUMAIN)return true;const cr=crBySing(r);return !cr||raceVisible(cr,raceRec(cr));};
+const pnRaces=()=>[HUMAIN].concat(Object.keys(RACES).filter(r=>r!==HUMAIN&&raceNmSee(r)).sort((a,b)=>a.localeCompare(b,'fr')));
 /* Situation : rubriques d'un PNJ (les fiefs et possessions notables déjà saisis sont rangés dans Résidence et lieux / Possessions) */
 const pnSitRows=(c,k)=>{const s=situOf(c),x=k==='lieux'?(s.fiefs||[]).map(e=>({...e,_k:'fiefs'})).concat((s.lieux||[]).map(e=>({...e,_k:'lieux'}))):k==='poss'?(s.poss||[]).map(e=>({...e,_k:'poss'})).concat((s.possN||[]).map(e=>({...e,_k:'possN'}))):(s[k]||[]).map(e=>({...e,_k:k}));return x;};
 const pnSitNames=(c,k)=>pnBlkSee(c,k)?pnSitRows(c,k).map(e=>(e.nom||'').trim()).filter(Boolean):[];
@@ -1009,7 +1011,7 @@ function pnSheet(g){
       <div class="fiedw"><div id="fiEd" class="fied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(tt)}" spellcheck="true">${fiEdHtml(g.txt)}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div>
       <div class="muted small">Tape <b>@</b> puis quelques lettres pour lier une fiche ; une ligne qui commence par « - » devient une liste.${g.b==='com'?' Visible de toute la table, signé de ton nom.'+(g.iid?' Vider le texte supprime le commentaire.':''):''}</div>
       <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="pnTxtSave">Enregistrer</button></div>`);}
-  if(g.kind==='pnNew'){if(!pnCanNew())return null;const gest=canEdit();
+  if(g.kind==='pnNew'){if(!pnCanNew())return null;const gest=isGest();
     return fiShell(g,'Nouveau PNJ',`<h2>Nouveau PNJ</h2>${g.main?`<div class="muted small">Alias de ${esc(pnName(S.chars[g.main]||{}))}</div>`:''}
       <div class="field"><label for="pnNm">Nom</label><input id="pnNm" type="text" data-fin="nom" value="${esc(g.nom)}" autocomplete="off"></div>
       <div class="frow">${pnSel('race',g.race,[['','— à préciser —']].concat(pnRaces().map(r=>[r,r])),'Race')}${pnSel('rang',g.rang,pnjRangs().map(r=>[r,r]),'Rang')}</div>
@@ -1027,7 +1029,7 @@ function pnSheet(g){
     const L=Object.values(S.chars).filter(x=>x.type==='PNJ'&&x.id!==c.id&&!x.alias&&!isFeal(x)&&!pnAliases(x).length&&vis(x)).sort((a,b)=>pnName(a).localeCompare(pnName(b),'fr'));
     return fiShell(g,'Ajouter un alias',`<h2>Ajouter un alias</h2><div class="muted small">${esc(pnName(c))}</div>
       ${pnSeg('mode',g.mode,[['new','Nouvelle fiche'],['old','Fiche existante']],'Alias')}
-      ${g.mode==='old'?pnSel('pnj',g.pnj,[['','— choisir —']].concat(L.map(x=>[x.id,pnName(x)+(pnRev(x)?'':' (préparé)')])),'PNJ existant'):`<div class="field"><label for="pnNm">Nom de l'alias</label><input id="pnNm" type="text" data-fin="nom" value="${esc(g.nom)}" autocomplete="off"></div><div class="muted small">Fiche préremplie (race, rang)${canEdit()?', préparée':''} ; son bloc « Identité réelle » reste fermé.</div>`}
+      ${g.mode==='old'?pnSel('pnj',g.pnj,[['','— choisir —']].concat(L.map(x=>[x.id,pnName(x)+(pnRev(x)?'':' (préparé)')])),'PNJ existant'):`<div class="field"><label for="pnNm">Nom de l'alias</label><input id="pnNm" type="text" data-fin="nom" value="${esc(g.nom)}" autocomplete="off"></div><div class="muted small">Fiche préremplie (race, rang)${isGest()?', préparée':''} ; son bloc « Identité réelle » reste fermé.</div>`}
       ${pnErr(g)}<div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="pnAliasSave">${g.mode==='old'?'Rattacher':'Créer et ouvrir'}</button></div>`);}
   return null;}
 
@@ -1050,9 +1052,9 @@ function pnAct(a,d){
     if(d.k==='fiche'){open=!pnRev(n);if(!open&&!canEdit())return true;n.vis=open?'rev':'prep';}
     else{const e={...pnEye(n)};open=!e[d.k];if(!open&&!canEdit())return true;e[d.k]=open;n.eye=e;}
     pnSaveC(n);setTimeout(()=>toast(open?'Visible par toute la table':'Caché aux joueurs'),0);return true;}
-  if(a==='pnPw'){if(!c||!canEditC(c))return true;const P=pnPwOf(c);fiOpenDlg({kind:'pnPw',cid:c.id,pw:P.pw.slice(),cap:P.cap.slice()});render();return true;}
+  if(a==='pnPw'){if(!c||!canEditC(c)||!pnBlkSee(c,'pw'))return true;const P=pnPwOf(c);fiOpenDlg({kind:'pnPw',cid:c.id,pw:P.pw.slice(),cap:P.cap.slice()});render();return true;}
   if(a==='pnPwX'&&g&&g.kind==='pnPw'){if(d.t==='pw'||d.t==='cap')g[d.t]=g[d.t].filter(x=>x!==d.id);S._fiRedraw=true;render();return true;}
-  if(a==='pnPwSave'&&g&&g.kind==='pnPw'){const x=S.chars[g.cid];if(!x||!canEditC(x))return true;const n=clone(x);if(g.pw.length||g.cap.length)n.pnpw={pw:g.pw.slice(),cap:g.cap.slice()};else delete n.pnpw;S.dlg=null;pnSaveC(n);setTimeout(()=>toast('Enregistré'),0);return true;}
+  if(a==='pnPwSave'&&g&&g.kind==='pnPw'){const x=S.chars[g.cid];if(!x||!canEditC(x)||!pnBlkSee(x,'pw'))return true;const n=clone(x),P0=pnPwOf(x);for(const t of ['pw','cap'])g[t]=g[t].filter(id=>P0[t].includes(id)||elSeen(t,id));if(g.pw.length||g.cap.length)n.pnpw={pw:g.pw.slice(),cap:g.cap.slice()};else delete n.pnpw;S.dlg=null;pnSaveC(n);setTimeout(()=>toast('Enregistré'),0);return true;}
   if(a==='pnTxt'){if(!c||!canEditC(c))return true;fiOpenDlg({kind:'pnTxt',cid:c.id,b:d.b,txt:d.b==='desc'?pnDescOf(c):(c.por||{})[d.b]||''});render();return true;}
   if(a==='pnCom'){if(!c||!isUser())return true;const x=d.i?(c.com||[]).find(y=>y.id===d.i):null;if(x&&!pnComCan(x))return true;fiOpenDlg({kind:'pnTxt',cid:c.id,b:'com',iid:x?x.id:'',txt:x?x.txt:''});render();return true;}
   if(a==='pnItem'){if(!c||!canEditC(c))return true;const it=d.i?(c.sait||[]).find(x=>x.id===d.i):null;fiOpenDlg({kind:'pnTxt',cid:c.id,b:'item',iid:it?it.id:'',hid:d.h==='1',txt:it?it.txt:''});render();return true;}
@@ -1063,9 +1065,9 @@ function pnAct(a,d){
     else if(g.b==='occ')n.por={...(n.por||{}),occ:(ed?ed.innerText:txt).replace(/\s+/g,' ').trim()};
     else if(g.b==='desc'){n.por={...(n.por||{}),desc:txt};delete n.por.role;delete n.por.app;delete n.por.car;}
     else n.por={...(n.por||{}),[g.b]:txt};FI_AT=null;S.dlg=null;pnSaveC(n);return true;}
-  if(a==='pnNew'){if(!pnCanNew())return true;const R=pnjRangs();fiOpenDlg({kind:'pnNew',nom:'',race:'',rang:R[0]||'Larbin',pj:'',vis:canEdit()?'prep':'rev'});render();return true;}
+  if(a==='pnNew'){if(!pnCanNew())return true;const R=pnjRangs();fiOpenDlg({kind:'pnNew',nom:'',race:'',rang:R[0]||'Larbin',pj:'',vis:isGest()?'prep':'rev'});render();return true;}
   if(a==='pnCreate'){if(!g||g.kind!=='pnNew'||!pnCanNew())return true;const nom=(g.nom||'').trim();if(!nom){g.err='Le nom est obligatoire.';S._fiRedraw=true;render();return true;}
-    const nc=pnMake({nom,race:g.race,rang:g.rang,pj:'',vis:canEdit()?(g.vis==='rev'?'rev':'prep'):'rev'});
+    const nc=pnMake({nom,race:g.race,rang:g.rang,pj:'',vis:isGest()?(g.vis==='rev'?'rev':'prep'):'rev'});
     S.dlg=null;S.chars[nc.id]=nc;persist('chars/'+nc.id,nc);S.view='sheet';S.sel=nc.id;S.shTab='por';window.scrollTo(0,0);prtRattOpen(nc);render();setTimeout(()=>toast('PNJ créé'),0);return true;}
   if(a==='pnLien'){if(!c||!canEditC(c))return true;const cur=d.i&&(c.liens||[]).find(l=>l.id===d.i);fiOpenDlg({kind:'pnLien',cid:c.id,i:cur?cur.id:'',pnj:cur?cur.pnj:'',lab:cur?cur.lab||'':'',rec:cur&&!cur.rec?'0':'1'});render();return true;}
   if(a==='pnLienSave'||a==='pnLienDel'||a==='pnLienDelOk'){const x=g&&S.chars[g.cid];if(!x||!canEditC(x))return true;
@@ -1084,7 +1086,7 @@ function pnAct(a,d){
     if(g.mode==='old'){const p=g.pnj&&S.chars[g.pnj];if(!p){g.err='Choisis un PNJ dans la liste.';S._fiRedraw=true;render();return true;}
       const n=clone(p);n.alias=x.id;n.eye={...pnEye(n),idr:false};S.dlg=null;S.chars[n.id]=n;persist('chars/'+n.id,n);render();setTimeout(()=>toast('Alias rattaché'),0);return true;}
     const nom=(g.nom||'').trim();if(!nom){g.err='Le nom est obligatoire.';S._fiRedraw=true;render();return true;}
-    const nc=pnMake({nom,race:x.race||'',rang:x.rang||'',main:x.id,vis:canEdit()?'prep':'rev'});nc.eye={...nc.eye,idr:false};if(x.genre)nc.genre=x.genre;
+    const nc=pnMake({nom,race:x.race||'',rang:x.rang||'',main:x.id,vis:isGest()?'prep':'rev'});nc.eye={...nc.eye,idr:false};if(x.genre)nc.genre=x.genre;
     S.dlg=null;S.chars[nc.id]=nc;persist('chars/'+nc.id,nc);S.sel=nc.id;S.shTab='por';window.scrollTo(0,0);render();setTimeout(()=>toast('Alias créé'),0);return true;}
   if(a==='pnAliasOff'){if(!c||!canEditC(c)||!c.alias)return true;const n=clone(c);delete n.alias;pnSaveC(n);return true;}
   return false;}
@@ -1673,7 +1675,7 @@ function faAct(a,d){const f=S.fi&&S.fiches[S.fi],g=S.dlg;if(S.visit)return true;
     if((x.vasx||[]).some(y=>nrm(y.nom)===nrm(nom))||fiKidsOf(x.id).some(y=>nrm(y.nom)===nrm(nom)))return err('Déjà dans la liste.');
     const n=clone(x);n.vasx=(n.vasx||[]).concat([{id:uid('v'),nom}]);S.dlg=null;fiSave(n);return true;}
   if(a==='faVasX'){if(!fiCanEd(f))return true;const n=clone(f);n.vasx=(n.vasx||[]).filter(y=>y.id!==d.i);if(!n.vasx.length)delete n.vasx;fiSave(n);return true;}
-  if(a==='faVasF'){if(!fiCanEd(f)||!fiCanNew())return true;const y=(f.vasx||[]).find(z=>z.id===d.i);if(!y)return true;const now=new Date().toISOString(),rev=canEdit()?f.vis==='rev':true;
+  if(a==='faVasF'){if(!fiCanEd(f)||!fiCanNew())return true;const y=(f.vasx||[]).find(z=>z.id===d.i);if(!y)return true;const now=new Date().toISOString(),rev=isGest()?f.vis==='rev':true;
     const nf={id:fiRid('f-'),genre:'famille',nom:y.nom,type:'Mineure',parent:f.id,kanka:'',vis:rev?'rev':'prep',eye:Object.fromEntries(['desc','sait'].concat(FI6_EYE.famille).map(k=>[k,rev])),desc:'',sait:[],notes:'',par:ME||'',cree:now,modif:now};
     const n=clone(f);n.vasx=n.vasx.filter(z=>z.id!==y.id);if(!n.vasx.length)delete n.vasx;fiSave(nf,true);fiSave(n);setTimeout(()=>toast('Fiche créée : '+y.nom),0);return true;}
   if(a==='faMem'){if(!fiCanEd(f))return true;const v={kind:'faMem',fid:f.id,k:d.k||'',cid:'',nom:'',note:'',err:''};
@@ -1942,7 +1944,7 @@ function caTypPick(g){const col=caCat(g.cat).coul,back=`<button type="button" cl
     <div><button type="button" class="chip add" data-act="caTypNew">＋ Nouveau type</button></div>
     <div class="actions"><button class="btn" data-act="caTypBack">Retour</button></div>`);}
 /* Lot 5 : fenêtre d'un type de repère (Paramètres › Cartes, brouillon S.caPd) */
-const caTypUsed=()=>{const u={};for(const r of fiAll())if(r.genre==='rep'){const k=caRepTyp(r).id;u[k]=(u[k]||0)+1;}return u;};
+const caTypUsed=()=>{const u={};for(const r of fiAll())if(r.genre==='rep'&&fiSee(r)){const k=caRepTyp(r).id;u[k]=(u[k]||0)+1;}return u;};
 function caTypSheet(g){const P=S.caPd,t=P&&P.types&&P.types[g.i];if(!t||!canEdit())return '';const n=caTypUsed()[t.id]||0,bs=caIsBaseTyp(t.id);
   return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Type ${esc(t.nom)}"><div class="in"><div class="blkhd"><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(t.nom)}</h2><div class="muted small">Type de repère${bs?' de départ':''} · ${n} repère${n>1?'s':''}</div></div>${n||bs?'':`<button type="button" class="ibtn del" data-act="caPdTypDel" aria-label="Supprimer le type">${ICON.corbeille}</button>`}</div>
     <div class="field"><label for="caTyN">Nom</label><input id="caTyN" type="text" data-cap="tnom" data-i="${g.i}" value="${esc(t.nom)}" autocomplete="off"></div>
@@ -2121,7 +2123,7 @@ document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset)retur
   if(t.dataset.capq!==undefined){const q=nrm(t.value),root=t.closest('.sheet')||document;root.querySelectorAll('[data-n]').forEach(b=>{b.hidden=!!q&&!b.dataset.n.includes(q);});root.querySelectorAll('.cafilt').forEach(x=>{x.hidden=![...x.querySelectorAll('[data-n]')].some(b=>!b.hidden);});}}); /* lot 5 : recherche de type ou de picto */
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.caFull&&!S.dlg){S.caFull=false;document.body.classList.remove('cafull');render();}});
 /* ---------- Paramètres › Règles › Cartes ---------- */
-const caCatUsed=()=>{const u={};for(const r of fiAll())if(r.genre==='rep'){const k=r.cat||caCfg().cats[0].id;u[k]=(u[k]||0)+1;}return u;};
+const caCatUsed=()=>{const u={};for(const r of fiAll())if(r.genre==='rep'&&fiSee(r)){const k=r.cat||caCfg().cats[0].id;u[k]=(u[k]||0)+1;}return u;};
 /* Lot 4 : fenêtre d'une catégorie de repère (brouillon S.caPd, enregistré par la barre de la page) */
 function caCatSheet(g){const P=S.caPd,c=P&&P.cats[g.i];if(!c||!canEdit())return '';const n=caCatUsed()[c.id]||0;
   return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Catégorie ${esc(c.nom)}"><div class="in"><div class="blkhd"><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(c.nom)}</h2><div class="muted small">Catégorie de repère · ${n} repère${n>1?'s':''}</div></div>${n?'':`<button type="button" class="ibtn del" data-act="caPdCatDel" aria-label="Supprimer la catégorie">${ICON.corbeille}</button>`}</div>
@@ -2136,7 +2138,7 @@ function caPdFresh(){const C=caCfg();S.caPd={...clone(C),types:caTypSort(clone(c
 function caPdCancel(){const g=S.dlg,P=S.caPd;if(!g||(g.kind!=='caCat'&&g.kind!=='caTyp'))return;const L=P&&(g.kind==='caCat'?P.cats:P.types);
   if(L){if(g.nw)L.splice(g.i,1);else if(g.orig){const j=L.findIndex(x=>x.id===g.orig.id);if(j>=0){L.splice(j,1);L.splice(Math.min(g.oi!=null?g.oi:g.i,L.length),0,clone(g.orig));}}}S.dlg=null;}
 const caPdDirty=()=>!!S.caPd&&JSON.stringify(S.caPd)!==S.caPdB;
-function caParams(){const G=canEdit();const dk=S.dlg&&(S.dlg.kind==='caTyp'||S.dlg.kind==='caCat');if(!S.caPd||(!dk&&!caPdDirty()))caPdFresh();const P=S.caPd,used={};for(const r of fiAll())if(r.genre==='rep'){const k=r.cat||caCfg().cats[0].id;used[k]=(used[k]||0)+1;}
+function caParams(){const G=canEdit();const dk=S.dlg&&(S.dlg.kind==='caTyp'||S.dlg.kind==='caCat');if(!S.caPd||(!dk&&!caPdDirty()))caPdFresh();const P=S.caPd,used={};for(const r of fiAll())if(r.genre==='rep'&&fiSee(r)){const k=r.cat||caCfg().cats[0].id;used[k]=(used[k]||0)+1;}
   /* Lot 4 : nom en entier, nombre de repères, ordre par glisser ⋮⋮ ; le crayon ouvre la catégorie (nom, couleur, fusion, suppression) */
   if(!P.types)P.types=caTypSort(clone(caTypes()));const TU=caTypUsed();
   const cats=P.cats.map((c,i)=>`<div class="srow capr2" data-capi="${i}" data-k="cats">${G?`<span class="cadrag" data-cadrag="${i}" data-k="cats" title="Glisser pour changer l'ordre" aria-hidden="true">⋮⋮</span>`:''}<span class="cadot" style="background:${esc(c.coul)}" aria-hidden="true"></span><span class="cmain"><b>${esc(c.nom)}</b><small class="muted">${used[c.id]||0} repère${(used[c.id]||0)>1?'s':''}</small></span>${G?`<button type="button" class="ibtn" data-act="caPdCat" data-i="${i}" aria-label="Modifier ${esc(c.nom)}">${ICON.crayon}</button>`:''}</div>`).join('');
@@ -2487,10 +2489,10 @@ document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.da
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.aoe===undefined)return;const g=S.dlg;if(g&&/^ao/.test(g.kind))g[t.dataset.aoe]=t.value;});
 /* ---------- Paramètres › Référentiel › Arts obscurs ---------- */
 /* UX3 : réglages d'un art sur sa fiche (mode édition) ; les chiffres sont dans Paramètres › Coûts et gains d'XP */
-function aoParams(one){const G=canEdit(),L=aoArts();if(!one)return '';
+function aoParams(one){const G=canEdit(),L=aoArts().filter(fiSee);if(!one)return '';
   const cur=one;S.aoTab=cur.id;
   if(!S.aoPd||S.aoPd.id!==cur.id)S.aoPd={id:cur.id,comp:cur.comp!==false,rito:!!cur.rito,org:cur.org||'',pre:clone(cur.pre||[])};
-  const P=S.aoPd,dis=G?'':' disabled',orgs=fiSort(fiAll().filter(x=>x.genre==='org'));
+  const P=S.aoPd,dis=G?'':' disabled',orgs=fiSort(fiAll().filter(x=>x.genre==='org'&&fiSee(x)));
   const inp=(k,v,lab,ty)=>`<label class="aopf"><span>${lab}</span><input type="${ty||'number'}" data-aop="${k}" value="${esc(String(v))}"${dis}></label>`;
   let h='';
   h+=cBlk('ao-g','Réglages de l\'art','compétence cachée · organisation liée',`<div class="optrow2"><span><b>Compétence cachée</b><br><span class="muted small">non : art descriptif seulement (Spiritisme)</span></span><button class="tgb" data-act="aoPComp" role="switch" aria-checked="${P.comp}"${dis} aria-label="Compétence cachée"><span class="tg${P.comp?' on':''}"></span></button></div>${P.comp?`<div class="optrow2"><span><b>Rituels</b><br><span class="muted small">rituels gagnés à chaque niveau (Druidisme) ; leur nom se règle dans Niveaux</span></span><button class="tgb" data-act="aoPRit" role="switch" aria-checked="${P.rito}"${dis} aria-label="Rituels"><span class="tg${P.rito?' on':''}"></span></button></div>`:''}
@@ -2674,8 +2676,8 @@ const pnPwOf=c=>({pw:((c&&c.pnpw&&c.pnpw.pw)||[]).filter(id=>S.pouvoirs&&S.pouvo
 function pnPwBlk(c,E,G,e){if(!pnBlkSee(c,'pw'))return null;const P=pnPwOf(c),n=P.pw.length+P.cap.length;if(!n&&!E&&!G)return null;if(!n&&isFeal(c)&&!E)return null;
   const row=(t,id)=>{const M=t==='pw'?S.pouvoirs:S.capacites;return `<div class="srow"><span>${lk({t,id},M[id].nom)}</span><span class="muted small">${t==='pw'?'Pouvoir':'Capacité naturelle'}</span></div>`;};
   return {e:!n,h:pnBlk('pn-pw','Pouvoirs et capacités',n?String(n):'',(P.pw.map(id=>row('pw',id)).concat(P.cap.map(id=>row('cap',id))).join('')||'<div class="muted small">Aucun pouvoir ni capacité renseigné.</div>'),{empty:!n,edit:E?'pnPw':'',hid:G&&!isFeal(c)&&!e.pw,eye:pnEyeB(c,'pw','Pouvoirs et capacités')})};}
-function pnPwSheet(g){const c=S.chars[g.cid];if(!c||!canEditC(c))return null;const P=S.pouvoirs||{},C=S.capacites||{};
-  const srt=(M,L)=>Object.keys(M).filter(id=>!L.includes(id)).sort((a,b)=>(M[a].nom||'').localeCompare(M[b].nom||'','fr'));
+function pnPwSheet(g){const c=S.chars[g.cid];if(!c||!canEditC(c)||!pnBlkSee(c,'pw'))return null;const P=S.pouvoirs||{},C=S.capacites||{};
+  const srt=(M,L)=>Object.keys(M).filter(id=>!L.includes(id)&&elSeen(M===P?'pw':'cap',id)).sort((a,b)=>(M[a].nom||'').localeCompare(M[b].nom||'','fr'));
   const chip=(t,id)=>{const M=t==='pw'?P:C;return M[id]?`<span class="rchip">${esc(M[id].nom)} <small class="muted">· ${t==='pw'?'pouvoir':'capacité'}</small><button type="button" class="ibtn" data-act="pnPwX" data-t="${t}" data-id="${esc(id)}" aria-label="Retirer ${esc(M[id].nom)}">✕</button></span>`:'';};
   return fiShell(g,'Pouvoirs et capacités',`<div><h2>Pouvoirs et capacités</h2><div class="muted small">${esc(pnName(c))}</div></div>
     <div class="fxl pnpwl">${g.pw.map(id=>chip('pw',id)).join('')}${g.cap.map(id=>chip('cap',id)).join('')||''}${!g.pw.length&&!g.cap.length?'<span class="muted small">Aucun pour l\'instant.</span>':''}</div>

@@ -335,12 +335,12 @@ function plusMenu(){const me=ME&&S.players[ME],dark=(document.documentElement.ge
   const sw=on=>`<span class="pmsw${on?' on':''}" aria-hidden="true"><i></i></span>`;
   const row=(act,ic,lab,extra,attrs)=>`<button type="button" class="pmrow" data-act="${act}"${attrs||''}>${ic||''}<span class="pml">${lab}</span>${extra||''}</button>`;
   const pk=pushOK()&&me&&typeof Notification!=='undefined'&&Notification.permission!=='denied';
-  const role=me?(me.role==='MJ'?'MJ':hasGest(me)?'Gestion':S.visit?'Visiteur':'Joueur'):'';
-  let h=`<div class="pmid">${me?`<span class="mepast big">${esc((me.nom||'?').charAt(0).toUpperCase())}</span><span class="pml"><b>${esc(me.nom)}</b><span class="muted small">${role}${S.visit?' · lecture seule':''}</span></span>`:'<span class="pml">Personne</span>'}<button type="button" class="lnk" data-act="meOpen">Changer</button></div>`;
+  const role=me?(S.asView?'Vue « '+(S.asView==='gest'?'Gestion':'Joueur')+' »':me.role==='MJ'?'MJ':hasGest(me)?'Gestion':S.visit?'Visiteur':'Joueur'):'';
+  let h=`<div class="pmid">${me?`<span class="mepast big">${esc((me.nom||'?').charAt(0).toUpperCase())}</span><span class="pml"><b>${esc(me.nom)}</b><span class="muted small">${role}${S.visit?' · lecture seule':''}</span></span>`:`<span class="pml">${S.visit?'Visiteur':'Personne'}</span>`}<button type="button" class="lnk" data-act="meOpen">Changer</button></div>`;
   h+=row('tab',ICON.groupe,'Joueurs','',` data-v="players"${S.view==='players'?' aria-current="page"':''}`);
   h+=row('tab',ICON.de,'Règles','',` data-v="rules"${S.view==='rules'?' aria-current="page"':''}`);
   if(canEdit())h+=row('tab',ICON.baguette,'Paramètres','',` data-v="params"${S.view==='params'?' aria-current="page"':''}`); /* Passe UX (Z1-4) : MJ et gestion, sans mode édition */
-  if(me&&isMJ(me)&&!S.visit)h+=S.asPlayer?row('asPlayerOff',EYE_C,'Revenir à ma vue (MJ)'):row('asPlayer',EYE_O,'Voir comme un joueur');
+  if(S.asView)h+=row('asViewOff',EYE_C,'Revenir à ma vue');else for(const v of asCan())h+=row('asView',EYE_O,'Voir comme '+AS_L[v],'',` data-v="${v}"`); /* 17/12 : rangs inférieurs au sien */
   h+=`<hr class="pmhr">`+row('themeToggle',ICON.lune,'Thème sombre',sw(dark));
   if(pk)h+=row(S.pushSub?'pushOff':'pushOn',PM_IC.cloche,'Notifications',sw(!!S.pushSub));
   else if(pushOK()&&typeof Notification!=='undefined'&&Notification.permission==='denied')h+=`<div class="pmrow dis">${PM_IC.cloche}<span class="pml">Notifications</span><span class="muted small">bloquées dans le navigateur</span></div>`;
@@ -384,7 +384,7 @@ function render(){
   if(ae&&ae.closest&&ae.closest('#app')&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)&&!S._force){S.dirty=true;renderSheet();return;}
   S._force=false;S.dirty=false;navSave();
   const v=S.view,app=document.getElementById('app');
-  app.innerHTML=idBanners()+socleBanner()+navBar()+(S.asPlayer?`<div class="asplayer"><span>Vous voyez l'appli <b>comme un joueur</b></span><button class="btn ghost" data-act="asPlayerOff">Revenir</button></div>`:'')+(v==='home'?viewHome():v==='todo'?viewTodo():v==='team'?viewTeam():v==='sheet'?viewSheet():v==='gains'?viewGains():v==='univers'?viewUnivers():v==='players'?viewPlayers():v==='planning'?viewPlanning():v==='ref'?viewUnivers():v==='params'?viewParams():v==='crea'?viewCrea():v==='srch'?viewSrch():viewRules());
+  app.innerHTML=idBanners()+socleBanner()+navBar()+(v==='home'?viewHome():v==='todo'?viewTodo():v==='team'?viewTeam():v==='sheet'?viewSheet():v==='gains'?viewGains():v==='univers'?viewUnivers():v==='players'?viewPlayers():v==='planning'?viewPlanning():v==='ref'?viewUnivers():v==='params'?viewParams():v==='crea'?viewCrea():v==='srch'?viewSrch():viewRules());
   appWide(app); /* lot 5 bis : fiches en 2 colonnes sur grand écran */
   if(typeof lkDot==='function')lkDot(app); /* passe UX (Z4-4) : « Paris · Ville » sans « › » */
   if(typeof shStuck==="function")shStuck(); /* 01/12 : barre collée de la fiche */

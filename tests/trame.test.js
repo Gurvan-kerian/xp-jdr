@@ -124,7 +124,7 @@ const trDoc=(db,id)=>db.get('trame/'+id);
       ok(await E(page,()=>{const h=document.getElementById('trRoot').innerHTML;return /Puits muet/.test(h)&&/url\(#trHvmin\)/.test(document.getElementById('trCards').innerHTML);}),'MJ en action : titre préparé et segment préparé hachuré');
       const a=await ctr(page,'s1');await page.mouse.dblclick(a.x,a.y);await page.waitForTimeout(200);
       ok(await E(page,()=>/zorglub/.test(document.getElementById('trPan').textContent)&&/préparé/.test(document.getElementById('trPan').textContent)),'MJ : texte préparé dans la fiche, marqué « préparé »');
-      await go(page,"S.asPlayer=true");await page.waitForTimeout(200);
+      await go(page,"S.asView='joueur'");await page.waitForTimeout(200);
       ok(await E(page,()=>!/zorglub|Puits muet/.test(document.getElementById('trRoot').innerHTML)),'« Voir comme un joueur » : le préparé disparaît');
       ok(!Object.keys(db.get('meta/secrets')).includes('trame')&&!db.list('trame').some(r=>/zorglub|Puits muet/.test(JSON.stringify(r.data))),'aucun contenu de secret recopié dans « trame »');
       ok(!errs.length,'aucune erreur'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}

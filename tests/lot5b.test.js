@@ -34,7 +34,7 @@ console.log('1. Calculs');
 {const app=loadApp(ROOT,['config','engine','modele','migrations','core','vues','univers','fiches','chronique','planning','donnees']),r=c=>app.run(c);
   setDocs(app,docsPath?DOCS:demoDocs());
   r(`toast=function(){};S.fiches={};for(const k in __docs)if(k.startsWith('fiches/'))S.fiches[k.slice(7)]=JSON.parse(JSON.stringify(__docs[k]));S.fichesReady=true;S.ptr={};`);
-  r(`ME='lorenzo';S.edit=true;S.visit=false;S.asPlayer=false;`);
+  r(`ME='lorenzo';S.edit=true;S.visit=false;S.asView=null;`);
   if(!docsPath){
     /* arbre */
     r(`S.fiTree={ald:true};`);{const h=r(`fiListBody('famille')`),i=x=>h.indexOf(x);

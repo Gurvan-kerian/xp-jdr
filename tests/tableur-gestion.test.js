@@ -87,7 +87,7 @@ const row=(B,sh,id)=>{const H=B[sh][0];const R=B[sh].find((r,i)=>i&&r&&r[0]===id
   try{
     console.log('1. Accès : joueur, Visiteur, « Voir comme un joueur »');
     {const {page,errs,ctx}=await open(browser,base,db,'anne');let t=await donnees(page);ok(!/Tableur du référentiel/.test(t),'joueur : pas de Tableur');await ctx.close();}
-    {const {page,errs,ctx}=await open(browser,base,db,'lorenzo');await page.evaluate(()=>{S.asPlayer=true;});let t=await donnees(page);ok(!/Tableur du référentiel/.test(t),'MJ en « Voir comme un joueur » : pas de Tableur');await ctx.close();}
+    {const {page,errs,ctx}=await open(browser,base,db,'lorenzo');await page.evaluate(()=>{S.asView='joueur';});let t=await donnees(page);ok(!/Tableur du référentiel/.test(t),'MJ en « Voir comme un joueur » : pas de Tableur');await ctx.close();}
     {const {page,errs,ctx}=await open(browser,base,db,'gerard');await page.evaluate(()=>{S.visit=true;});let t=await donnees(page);ok(!(await page.$('[data-act="txExp"]')),'Visiteur : pas d\'export');await ctx.close();}
 
     console.log('2. Gestion : carte et export');
@@ -128,9 +128,9 @@ const row=(B,sh,id)=>{const H=B[sh][0];const R=B[sh].find((r,i)=>i&&r&&r[0]===id
       T.add(B,'Organisations',{'Nom':'Les Utopiens'});
       return B;},B);
     P=await page.evaluate(B=>__T.plan(B),B);const W=P.warn.join('\n'),g=(gg,nom)=>P.list.find(x=>x.g===gg&&x.nom===nom)||{ch:[]};
-    ok(g('sec','Secret I · Vérité majeure 1').ch.length===1,'secret révélé : texte corrigé');
+    ok(!P.list.some(x=>x.g==='sec')&&/Vérité majeure 1 : contenu des secrets : MJ seulement/.test(W),'secret révélé : correction refusée à la gestion (17/12)');
     ok(/Vérité majeure 2 : Texte : seuls les éléments révélés/.test(W)&&/Vérité mineure 1 : Texte : seuls/.test(W),'secret préparé ou scellé : refusé et signalé');
-    ok(/Indice 1 : un élément de secret ne s'efface pas/.test(W)&&/emplacements des secrets se règlent dans l'appli/.test(W),'pas d\'effacement ni de création de secret');
+    ok(/emplacements des secrets se règlent dans l'appli/.test(W),'pas d\'effacement ni de création de secret');
     ok(/Paris : Organisations liées : partie non visible/.test(W)&&has0(g('lieu','Paris'),'Description'),'lien caché : cellule ignorée ; autre champ modifié');
     function has0(x,c){return x.ch.some(y=>y[0]===c);}
     ok(/ID « grt » inconnu/.test(W),'ID d\'un élément préparé : ligne refusée comme inconnue');
@@ -143,7 +143,7 @@ const row=(B,sh,id)=>{const H=B[sh][0];const R=B[sh].find((r,i)=>i&&r&&r[0]===id
     console.log('5. Gestion : enregistrement');
     await page.evaluate(B=>{S.tx={step:'apercu',B,nomF:'gestion.xlsx',P:txPlan(B)};},B);t=await donnees(page);ok(/Aperçu de l'import/.test(t),'aperçu');
     await page.click('[data-act="txGo"]');await wait(page,1200);t=await page.evaluate(()=>document.getElementById('app').innerText);ok(/Import terminé/.test(t),'import terminé');
-    const sec=db.get('meta/secrets').list;ok(sec[0].slots.vm[0].txt==='Vérité connue, corrigée'&&sec[0].slots.vm[1].txt==='Vérité préparée cachée'&&sec[0].slots.vm[1].hid&&sec[0].slots.vmin[0]===null&&sec[0].slots.h[0].txt==='Indice trouvé','secrets enregistrés : seule la correction');
+    const sec=db.get('meta/secrets').list;ok(sec[0].slots.vm[0].txt==='Vérité connue'&&sec[0].slots.vm[1].txt==='Vérité préparée cachée'&&sec[0].slots.vm[1].hid&&sec[0].slots.vmin[0]===null&&sec[0].slots.h[0].txt==='Indice trouvé','secrets inchangés par la gestion');
     ok(sec[1].titre==='Titre préparé caché'&&(db.get('gains/all').events||[]).length===0,'titre préparé gardé, aucune XP');
     const par=db.get('fiches/par');ok(par.orgs.length===2&&par.orgs[1].f==='uto'&&par.desc==='Ville Lumière'&&par.notes==='Note MJ cachée','Paris : lien caché et Notes MJ gardés');
     const tou=db.get('fiches/tou');ok(tou.sait.length===3&&tou.sait[1].id==='i2'&&!tou.sait[1].rev&&tou.sait[2].rev===true,'entrée cachée gardée à sa place, entrée ajoutée révélée');

@@ -170,7 +170,7 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
       ok(!!id&&P[id].rev===true,'pouvoir créé par un joueur : révélé');
       ok(await E(page,id=>elSeen('pw',id)&&canElEd('pw',id),id),'visible et modifiable par les joueurs');
       ok(await E(page,()=>atSigSee({obj:{t:'pouvoir',id:'pw-x'},champ:'Type'})===false),'signalement sur un pouvoir non visible : pas pour le joueur');
-      ok(await E(page,()=>canRaceEd('elfes')&&!canRaceFull('elfes')&&rfBlkCan('elfes','car')&&!rfBlkCan('elfes','cap')),'race en partie masquée : blocs visibles seulement');
+      ok(await E(page,()=>{const t=()=>canRaceEd('elfes')&&!canRaceFull('elfes')&&rfBlkCan('elfes','car');const L=Object.values(S.chars).filter(c=>c.type==='PJ'&&c.race==='Elfe'),a=L.length>0&&t()&&rfBlkCan('elfes','cap');L.forEach(c=>c.race='Humain');const b=t()&&!rfBlkCan('elfes','cap');L.forEach(c=>c.race='Elfe');return a&&b;}),'race en partie masquée : blocs visibles seulement ; race jouée par un PJ : blocs connus (17/12)');
       let r=await go(page,"S.view='univers';S.uni='creatures';S.fi=null;S.rf=rfDraft('elfes');S.rfEd=false");
       ok(await E(page,()=>[...document.querySelectorAll('[data-act="rfTab"]')].map(b=>b.textContent).join('|'))==='Portrait|Nature|Pouvoirs et capacités','fiche de race : 3 onglets (Création retiré)');
       await E(page,()=>{[...document.querySelectorAll('[data-act="rfTab"]')].find(b=>/Nature/.test(b.textContent)).click();});await page.waitForTimeout(300);

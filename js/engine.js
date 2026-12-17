@@ -355,11 +355,13 @@ function raceMkEmpty(x){const f=raceMkFill(x);return [...RMK.filter((g,j)=>!f.g[
 const raceFullAfter=(cr,x,e2,k,open)=>k==='all'&&open?true:open?(!!cr.done||raceMkFull(x,e2)):false;
 /* Le joueur qui joue cette race voit toute la fiche, sauf les pouvoirs profond et légendaire tant qu'ils sont fermés */
 const myRace=sing=>!!ME&&!!S.players[ME]&&(S.players[ME].persos||[]).some(id=>S.chars[id]&&S.chars[id].race===sing);
-const raceVisible=(cr,x)=>isGest()||eyeOf(cr,x).fiche||myRace(x.sing);
-const blockVisible=(cr,x,k)=>isGest()||myRace(x.sing)||(eyeOf(cr,x).fiche&&eyeOf(cr,x)[k]);
+/* 17/12/2026 : ce qui figure sur la fiche d'un PJ est connu de toute la table → une race jouée par un PJ visible est connue comme par son joueur */
+const raceKnown=sing=>!!sing&&(myRace(sing)||Object.values(S.chars||{}).some(c=>c.type==='PJ'&&c.race===sing&&vis(c)));
+const raceVisible=(cr,x)=>isGest()||eyeOf(cr,x).fiche||raceKnown(x.sing);
+const blockVisible=(cr,x,k)=>isGest()||(eyeOf(cr,x).fiche&&!!eyeOf(cr,x)[k])||raceKnown(x.sing);
 /* Pouvoirs : l'œil s'applique à tous, joueur de la race compris (le MJ dévoile le pouvoir choisi) */
-const porVisible=(cr,x)=>isGest()||myRace(x.sing)||(eyeOf(cr,x).fiche&&!!eyeOf(cr,x).por);
-const pwVisible=(cr,x,i)=>isGest()||((myRace(x.sing)||eyeOf(cr,x).fiche)&&!!(eyeOf(cr,x).pw||[])[i]);
+const porVisible=(cr,x)=>isGest()||(eyeOf(cr,x).fiche&&!!eyeOf(cr,x).por)||raceKnown(x.sing);
+const pwVisible=(cr,x,i)=>isGest()||(!!(eyeOf(cr,x).pw||[])[i]&&(eyeOf(cr,x).fiche||raceKnown(x.sing)));
 /* Ouvre ou ferme un œil ; k = 'fiche' | bloc | 'pw' (avec i) | 'all'. Gère le passage à « complète » et la ligne d'XP. */
 function raceEyeSet(id,k,i,open,sid){
   const cr0=S.creatures.find(c=>c.id===id);if(!cr0)return;const x0=raceRec(cr0),before=eyeOf(cr0,x0),e=clone(before);

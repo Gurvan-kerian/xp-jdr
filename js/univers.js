@@ -108,7 +108,7 @@ function viewSecretList(){
   return h;
 }
 function viewSecret(s){
-  const [vf,vt]=secCount(s,'vm'),G=isGest(),E=canEdit();
+  const [vf,vt]=secCount(s,'vm'),G=isGest(),E=G; /* 17/12 : contenu d'un secret, MJ seul */
   let h=crumb(CR_UNI,['Secrets','data-act="secBack"'],['Secret '+ROMAN[s.n-1]])+lotBanner();
   const revB=(k,i)=>inLot(s.n,k,i)?'<span class="lotn small">en attente</span>':`<button type="button" class="btn sm ux2rvb" data-act="secRevAsk" data-n="${s.n}" data-k="${k}" data-i="${i}">Révéler</button>`;
   h+=`<div class="sechead" id="seck-titre"><div><div class="rn">SECRET ${ROMAN[s.n-1]}</div><h2>${titreVis(s)?esc(s.titre):'<span class="muted">Titre à découvrir</span>'}</h2></div><span class="pts num">${secPts(s)} XP</span></div>`;

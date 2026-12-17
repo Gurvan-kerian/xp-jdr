@@ -90,10 +90,10 @@ const hasX=page=>page.evaluate(()=>{const sh=document.querySelector('#sheetRoot 
       if(me==='gerard')ok(await E(page,()=>!isGest()&&canEdit()&&!fiSee(S.fiches.cave)),'gestion : structure sans accès au masqué');
       ok(!errs.length,me+' : aucune erreur'+(errs.length?' : '+errs[0]:''));await ctx.close();}
     {const {page,errs,ctx}=await open(browser,base,db,'lorenzo');
-      await page.evaluate(()=>{S.asPlayer=true;render();});
+      await page.evaluate(()=>{S.asView='joueur';render();});
       ok(await E(page,()=>!canEdit()),'« Voir comme un joueur » : structure coupée');
       ok(!/Paramètres/.test(await plusTxt(page)),'« Voir comme un joueur » : « Paramètres » absent');
-      await page.evaluate(()=>{S.asPlayer=false;S.visit=true;render();});
+      await page.evaluate(()=>{S.asView=null;S.visit=true;render();});
       ok(await E(page,()=>!canEdit()&&!isUser()),'Visiteur : lecture seule');
       let t=await go(page,"S.view='univers';S.uni='lieu';S.fi='paris'");
       ok(await E(page,()=>!document.querySelector('#app [data-act=fiDelAsk],#app [data-act=fiHead]')),'Visiteur : ni crayon ni corbeille sur une fiche');

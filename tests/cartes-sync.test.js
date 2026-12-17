@@ -14,7 +14,7 @@ const DOCS={'meta/schema':{v:2},'players/lorenzo':{id:'lorenzo',nom:'Lorenzo',ro
 const app=loadApp(ROOT,['config','engine','modele','migrations','core','vues','univers','fiches','chronique','planning','parametres','donnees']),r=c=>app.run(c);
 setDocs(app,DOCS);
 r(`toast=function(){};persistDel=function(){};persist=function(p,d){__docs[p]=JSON.parse(JSON.stringify(d));};S.fiches={};for(const k in __docs)if(k.startsWith('fiches/'))S.fiches[k.slice(7)]=JSON.parse(JSON.stringify(__docs[k]));S.fichesReady=true;S.ptr={};S.caCfg=JSON.parse(JSON.stringify(__docs['meta/cartes']));window.scrollTo=()=>{};S.nav=S.nav||[];`);
-r(`ME='lorenzo';S.visit=false;S.asPlayer=false;S.players=S.players||{};S.players.lorenzo=__docs['players/lorenzo'];`);
+r(`ME='lorenzo';S.visit=false;S.asView=null;S.players=S.players||{};S.players.lorenzo=__docs['players/lorenzo'];`);
 const ext=(k,x)=>r(`(()=>{const C=JSON.parse(JSON.stringify(S.caCfg));C.${k}.push(${JSON.stringify(x)});S.caCfg=C;})()`); /* création ailleurs (carte ou autre appareil) */
 console.log('1. Brouillon non modifié');
 r(`caParams()`);

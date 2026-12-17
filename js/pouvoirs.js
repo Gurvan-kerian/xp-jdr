@@ -40,28 +40,30 @@ function elUses(k,id){const out=[];
   return out;}
 const elRaceNames=L=>[...new Set(L.map(u=>u.nom))];
 /* Races qui doivent préciser le sous-type et ne l'ont pas fait */
-const elMissing=(k,id,el)=>el&&el.prec?elRaceNames(elUses(k,id).filter(u=>!u.choix&&!u.vid&&!u.vnom)):[];
+const elMissing=(k,id,el)=>el&&el.prec?elRaceNames(elUses(k,id).filter(u=>!u.choix&&!u.vid&&!u.vnom&&(isGest()||elUseSeen(k,u)))):[];
 /* Capacités : races dont les effets ou la description diffèrent du catalogue (gardés propres à la race) */
-const capDiffs=id=>elUses('cap',id).filter(u=>u.e&&!u.e.keep&&(u.e.fx||u.e.d!=null));
+const capDiffs=id=>elUses('cap',id).filter(u=>u.e&&!u.e.keep&&(u.e.fx||u.e.d!=null)&&(isGest()||elUseSeen('cap',u)));
 function elVarUses(k,id,vid){const L=elRaceNames(elUses(k,id).filter(u=>u.vid===vid));
   if(k==='pw')for(const c of Object.values(S.chars))if((c.pw||[]).some(o=>o.id===id&&o.v===vid))L.push(c.court);return L;}
+/* Sous-type utilisé seulement par des races que la personne ne voit pas */
+const elVarHid=(k,id,vid)=>{if(isGest()||!id)return false;const U=elUses(k,id).filter(u=>u.vid===vid);return U.length>0&&!U.some(u=>elUseSeen(k,u));};
 /* ---------- Lot 2 bis (24/11/2026) : catalogue dans Univers › Pouvoirs et capacités ----------
    Un élément est visible dès qu'il est révélé pour au moins une race ; seules ces races (et leurs sous-types) sont montrées.
    La gestion hors mode édition voit comme un joueur ; en mode édition, tout le catalogue (non révélé grisé). */
-function elUseSeen(k,u){const x=raceRec(u.cr);if(!x)return false;const e=eyeOf(u.cr,x),mine=myRace(x.sing);if(!(e.fiche||mine))return false;
+function elUseSeen(k,u){const x=raceRec(u.cr);if(!x)return false;const e=eyeOf(u.cr,x),mine=raceKnown(x.sing);if(!(e.fiche||mine))return false;
   return k==='pw'?!!(e.pw||[])[u.i]&&!pwUnk(x,u.i):(mine||!!e.cap);}
 const elSeenUses=(k,id)=>elUses(k,id).filter(u=>elUseSeen(k,u));
-function uniPwSum(){if(!S.pouvoirsReady&&!S.pouvoirs)return 'chargement…';const n=k=>Object.keys(elMap(k)).filter(id=>canEdit()||elSeenUses(k,id).length).length;
-  return canEdit()?`${n('pw')} pouvoirs · ${n('cap')} capacités`:`${n('pw')} pouvoirs · ${n('cap')} capacités connus`;}
+function uniPwSum(){if(!S.pouvoirsReady&&!S.pouvoirs)return 'chargement…';const n=k=>Object.keys(elMap(k)).filter(id=>elSeen(k,id)).length;
+  return isGest()?`${n('pw')} pouvoirs · ${n('cap')} capacités`:`${n('pw')} pouvoirs · ${n('cap')} capacités connus`;}
 /* UX2 (28/11/2026) : un seul écran (joueurs et MJ), page de pouvoir au lieu de la fenêtre */
 const pwRaceSum=L=>L.length>2?L.length+' races':L.join(', ');
 const pwDeRace=n=>(/^[aeiouyhàâéèêîôû]/i.test(n||'')?"de l'":'du ')+n;
-function viewUniPw(){const k=S.pcat==='cap'?'cap':'pw',pw=k==='pw',E=canEdit(),M=elMap(k);
-  const nAll=kk=>Object.keys(elMap(kk)).filter(id=>E||elSeenUses(kk,id).length).length;
+function viewUniPw(){const k=S.pcat==='cap'?'cap':'pw',pw=k==='pw',E=isGest(),M=elMap(k);
+  const nAll=kk=>Object.keys(elMap(kk)).filter(id=>elSeen(kk,id)).length;
   const F=S.pwF||{},so=S.pwSo||'az',qv=pw?(S.pq||''):(S.cq||''),q=nrm(qv);
   let h=`<div class="pghead"><h2>Pouvoirs et capacités</h2>${canElEd(k,'')?`<button type="button" class="pbtn big" data-act="elEdit" data-k="${k}" data-id="" aria-label="${pw?'Nouveau pouvoir':'Nouvelle capacité'}">+</button>`:''}</div>`;
   h+=`<div class="seg" role="group" aria-label="Catalogue" style="margin-bottom:10px">${[['pw','Pouvoirs · '+nAll('pw')],['cap','Capacités naturelles · '+nAll('cap')]].map(([v,l])=>`<button type="button" data-act="pcat" data-v="${v}" aria-pressed="${k===v}">${l}</button>`).join('')}</div>`;
-  let R=Object.entries(M).map(([id,el])=>{const u=E?elUses(k,id):elSeenUses(k,id),seen=E?elSeenUses(k,id):u;return {id,el,u,seen,races:[...new Set(u.map(x=>raceNm(raceRec(x.cr))))]};}).filter(r=>E||r.u.length);
+  let R=Object.entries(M).map(([id,el])=>{const u=E?elUses(k,id):elSeenUses(k,id),seen=E?elSeenUses(k,id):u;return {id,el,u,seen,races:[...new Set(u.map(x=>raceNm(raceRec(x.cr))))]};}).filter(r=>elSeen(k,r.id));
   const raceOpts=[...new Set(R.flatMap(r=>r.races))].sort((a,b)=>a.localeCompare(b,'fr'));
   R=R.filter(r=>(!q||nrm(r.el.nom).includes(q)||r.races.some(n=>nrm(n).includes(q)))&&(!F.cat||!pw||pwCatK(r.el)===F.cat)&&(!F.nat||!pw||pwNat(r.id)===F.nat)&&(!F.race||r.races.includes(F.race))&&(!F.prep||!r.seen.length));
   R.sort((a,b)=>so==='cat'&&pw?(['ordinaire','profond','legendaire'].indexOf(pwCatK(a.el))-['ordinaire','profond','legendaire'].indexOf(pwCatK(b.el)))||a.el.nom.localeCompare(b.el.nom,'fr'):a.el.nom.localeCompare(b.el.nom,'fr'));
@@ -76,7 +78,7 @@ function viewUniPw(){const k=S.pcat==='cap'?'cap':'pw',pw=k==='pw',E=canEdit(),M
     return `<button type="button" class="ux2row pwrow${prep?' prep':''}" data-act="consOpen" data-k="${k}" data-id="${esc(r.id)}">${illOf(k,r.id)?`<img class="pwth" src="${illOf(k,r.id)}" alt="">`:''}<span class="fitx"><b>${esc(el.nom)}${sigPicto(pw?'pouvoir':'capacite',r.id)}${prep?' <span class="ux2prep">préparé</span>':''}</b><small>${meta.map(esc).join(' · ')}${fx?' · '+fx+' effet'+(fx>1?'s':''):''}</small>${warn.length?`<small style="color:var(--bad)">${warn.map(esc).join(' · ')}</small>`:''}</span></button>`;}; /* passe UX (Z4-13) : sans « › » */
   return h+`<div class="card ux2lst">${R.map(row).join('')||`<div class="muted small">${q||nf?'Aucun résultat.':pw?'Aucun pouvoir connu pour l\'instant.':'Aucune capacité connue pour l\'instant.'}</div>`}</div>`;}
 /* Page d'un pouvoir ou d'une capacité (S.uni='pouvoirs', S.fi='pw:<id>' ou 'cap:<id>') */
-function pwPageView(t,id){const pw=t==='pw',el=elFull(elMap(t)[id]||{}),E=canEdit();
+function pwPageView(t,id){const pw=t==='pw',E=isGest(),el=elFull(E||elSeen(t,id)?elMap(t)[id]||{}:{});
   /* Passe UX (A1, A5, Z1-2) : nom non répété dans le fil d'Ariane ; corbeille dans l'en-tête (confirmation en ligne), plus de « Zone sensible » dans la fenêtre */
   const dOk=el.nom&&canElEd(t,id)&&isUser();
   let h=`<div class="ux2top">${crumb(CR_UNI,['Pouvoirs et capacités','data-act="uni" data-v="pouvoirs"'])}<span class="ux2sp"></span>${el.nom?sigBtn(pw?'pouvoir':'capacite',id):''}${el.nom&&canElEd(t,id)?`<button type="button" class="ibtn" data-act="pwPgEd" aria-label="Modifier">${ICON.crayon}</button>`:''}${dOk?`<button type="button" class="ibtn del" data-act="pwPgDel" aria-label="Supprimer ${pw?'le pouvoir':'la capacité'}">${ICON.corbeille}</button>`:''}</div>`;
@@ -102,7 +104,7 @@ function pwPageView(t,id){const pw=t==='pw',el=elFull(elMap(t)[id]||{}),E=canEdi
   h+='</div>';
   return h;}
 /* ---------- Catalogue complet (gestion en mode édition, Univers › Pouvoirs et capacités) ---------- */
-function viewElCat(k){if(!canEdit())return `<div class="card"><div class="muted">Réservé aux personnes ayant les droits de gestion.</div></div>`;
+function viewElCat(k){if(!isGest())return `<div class="card"><div class="muted">Réservé au MJ.</div></div>`;
   const pw=k==='pw',M=elMap(k),qv=pw?(S.pq||''):(S.cq||''),q=nrm(qv),f=pw?(S.pwf||'all'):'all';
   const vf=S.elVis||'all',L=Object.entries(M).map(([id,el])=>({id,el,u:elUses(k,id)})).filter(r=>(!q||nrm(r.el.nom).includes(q))&&(f==='all'||pwCatK(r.el)===f)&&(vf==='all'||(vf==='rev')===!!elSeenUses(k,r.id).length)).sort((a,b)=>a.el.nom.localeCompare(b.el.nom,'fr'));
   const row=r=>{const el=r.el,nv=(el.var||[]).length,nf=(el.fx||[]).length,miss=elMissing(k,r.id,el),races=elRaceNames(r.u),warn=[];
@@ -142,7 +144,7 @@ function elEditSheet(g){const k=g.k,pw=k==='pw',u=g.id?elUses(k,g.id).filter(x=>
     <div class="lab2">Effets communs <span class="muted small" style="text-transform:none;letter-spacing:0">(toutes les races, tous les sous-types)</span></div>${fxBox('dlg',g)}
     <div class="optrow2"><span><b>Sous-type obligatoire</b><br><span class="muted small">chaque race doit préciser son sous-type</span></span><button class="tgb" data-act="elPrec" role="switch" aria-checked="${!!g.prec}" aria-label="Sous-type obligatoire"><span class="tg${g.prec?' on':''}"></span></button></div>
     <div class="lab2">Sous-types · ${g.var.length} <span class="muted small" style="text-transform:none;letter-spacing:0">(nom + effets propres, qui s'ajoutent aux effets communs)</span></div>`;
-  g.var.forEach((v,i)=>{if(g.vEd&&g.vEd.i===i){h+=elVarEditor(g);return;}const us=g.id?elVarUses(k,g.id,v.id):[];
+  g.var.forEach((v,i)=>{if(elVarHid(k,g.id,v.id))return; /* sous-type d'une race préparée : MJ seul */if(g.vEd&&g.vEd.i===i){h+=elVarEditor(g);return;}const us=g.id?elVarUses(k,g.id,v.id):[];
     h+=`<div class="elvar"><div class="row2"><b>${esc(v.nom)}</b><button class="lnk" data-act="elVEdit" data-i="${i}">Modifier</button></div>${(v.fx||[]).length?`<div class="fxl">${v.fx.map(e=>fxChip(e)).join('')}</div>`:''}<div class="muted small">Utilisé par : ${us.length?us.map(esc).join(', '):'aucune race'}</div></div>`;});
   if(g.vEd&&g.vEd.i<0)h+=elVarEditor(g);else if(!g.vEd)h+=`<div class="actions" style="margin-top:6px;justify-content:flex-start"><button class="btn ghost" data-act="elVNew">+ Ajouter un sous-type</button></div>`;
   const miss=g.id&&g.prec?elMissing(k,g.id,{prec:true}):[];
@@ -233,7 +235,7 @@ function consSheet(g){const pw=g.t==='pw',el=elFull(elMap(g.t)[g.id]||{});if(!el
   const RL={act:'Activation',cib:'Cible',dur:'Durée',por:'Portée',zon:"Zone d'effet",res:'Résistance'},rules=(pw?EL_FIELDS:EL_FIELDS.filter(f=>f!=='act')).filter(f=>(el[f]||'').trim());
   const tags=[];if(pw){tags.push(CAT_L[pwCatK(el)]);const n=pwNat(g.id);if(n)tags.push(NAT_L[n]);}else tags.push('Capacité naturelle');if(el.type)tags.push(TYPE_L[el.type]||el.type);
   /* races qui l'utilisent : seulement celles (et les emplacements) que la personne voit */
-  const E=canEdit(),uses=elUses(g.t,g.id).map(u=>({...u,seen:elUseSeen(g.t,u)})).filter(u=>E||u.seen);
+  const E=isGest(),uses=elUses(g.t,g.id).map(u=>({...u,seen:elUseSeen(g.t,u)})).filter(u=>E||u.seen);
   const vn=(u)=>{const v=u.vid&&varOf(el,u.vid);return v?v.nom:(u.vnom||'');};
   const where=u=>pw?(PW_LAB[u.i]||'').toLowerCase()+(u.i<6?' '+(u.i<4?u.i+1:u.i-3):''):u.choix?'choix définitif':'';
   const seenVar=new Set(uses.map(u=>u.vid).filter(Boolean));

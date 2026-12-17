@@ -23,15 +23,23 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>{if(!d)return '';const [y,m,j]=d.split('-');return `${j}/${m}/${y.slice(2)}`;};
 const actif=c=>(c.statut||'actif')==='actif';
 const owners=c=>Object.values(S.players).filter(p=>(p.persos||[]).includes(c.id));
-/* Droits de gestion (indépendants du rôle MJ) ; « voir comme un joueur » les suspend */
+/* Droits de gestion (indépendants du rôle MJ) ; « Voir comme » un rang inférieur les suspend */
 /* Lot 2 : le MJ a les droits de gestion d'office ; il y a toujours au moins un MJ */
 const hasGest=p=>!!(p&&(p.gestion||p.role==='MJ')&&!p.parti);
 const mjCount=()=>Object.values(S.players).filter(p=>p.role==='MJ'&&!p.parti).length;
 const lastMJ=p=>!!p&&p.role==='MJ'&&!p.parti&&mjCount()<=1;
 /* UX1 — droits définitifs (27/11/2026) : isGest() = MJ en action (voit et prépare le masqué, valide, révèle) ;
    isTech() = droits techniques (MJ ou gestion) : mode édition, Paramètres, listes, PIN, Données ; la gestion sans rôle MJ ne voit pas le masqué */
-const isGest=()=>!S.asPlayer&&!!ME&&!!S.players[ME]&&S.players[ME].role==='MJ'&&!S.players[ME].parti;
-const isTech=()=>!S.asPlayer&&!!ME&&hasGest(S.players[ME]);
+/* « Voir comme » (17/12/2026) : S.asView = 'gest' | 'joueur' | 'visit' (rang inférieur au sien seulement) ; on garde son identité, on perd seulement des droits.
+   Vue Visiteur : S.visit vrai et ME mis de côté dans S.asMe jusqu'à « Revenir » (rien n'est mémorisé sur l'appareil). */
+const AS_L={gest:'un joueur avec droits de gestion',joueur:'un joueur',visit:'un visiteur'};
+const asMe=()=>S.asView==='visit'?S.asMe:ME;
+function asCan(){const p=S.players[asMe()];if(!p||p.parti||(S.visit&&S.asView!=='visit'))return [];return p.role==='MJ'?['gest','joueur','visit']:p.gestion?['joueur','visit']:['visit'];}
+function asOff(){if(S.asView==='visit'){ME=S.asMe;S.asMe=null;S.visit=false;}S.asView=null;}
+function asSet(v){if(!asCan().includes(v))return;asOff();S.asView=v;if(v==='visit'){S.asMe=ME;ME=null;S.visit=true;}
+  S.rf=null;S.rfEd=false;S.dlg=null;S.edDirty=false;if(S.view==='params'&&v!=='gest')S.view='home';}
+const isGest=()=>!S.asView&&!!ME&&!!S.players[ME]&&S.players[ME].role==='MJ'&&!S.players[ME].parti;
+const isTech=()=>(!S.asView||S.asView==='gest')&&!!ME&&hasGest(S.players[ME]);
 const isUser=()=>!!ME&&!!S.players[ME]&&!S.visit;
 const gestCount=()=>Object.values(S.players).filter(hasGest).length;
 const meOwns=c=>!!ME&&!!S.players[ME]&&(S.players[ME].persos||[]).includes(c.id);
@@ -55,6 +63,10 @@ function savePlayer(p){S.players[p.id]=p;render();persist('players/'+p.id,p);}
 function saveEvents(ev){S.events=ev;render();persist('gains/all',{events:ev});}
 /* Passe UX (Z1-3) : un PJ se supprime par le MJ seulement ; un PNJ (féal compris) par tout identifié hors Visiteur qui peut le modifier */
 const cCanDel=c=>!!c&&!S.visit&&(c.type==='PJ'?isGest():isUser()&&canEditC(c));
+/* Contenu réservé au MJ (« À révéler », Notes MJ) dans une fiche ou un PNJ révélé : lui seul peut supprimer (17/12/2026) */
+const mjHas=f=>{if(!f||isGest())return false;const A=x=>Array.isArray(x)?x:[];
+  return !!String(f.notes||'').trim()||[f.sait,f.spec,f.els].some(L=>A(L).some(x=>x&&!x.rev))||A(f.mhid).length>0||(f.genre==='carte'&&Object.values(S.fiches||{}).some(x=>(x.genre==='rep'||x.genre==='traj')&&x.carte===f.id&&x.vis!=='rev'));};
+const MJ_DEL='Cette fiche contient des éléments réservés au MJ : lui seul peut la supprimer.';
 function removeChar(id){if(typeof caUnlink==='function')caUnlink('perso',id); /* lot Cartes */
   delete S.chars[id];persistDel('chars/'+id);
   for(const p of Object.values(S.players))if((p.persos||[]).includes(id)){const q=clone(p);q.persos=q.persos.filter(x=>x!==id);S.players[q.id]=q;persist('players/'+q.id,q);}
@@ -162,13 +174,15 @@ const pnPwHas=(c,k,id)=>!!c&&c.type==='PNJ'&&vis(c)&&((c.pnpw||{})[k]||[]).inclu
 const refUser=()=>isUser()&&!S.visit;
 /* Races (correctif du 28/11, 16 h 22) : le joueur modifie toute race visible, bloc par bloc (blocs visibles seulement) ; « Modifier toute la fiche » : race entièrement révélée */
 function raceCx(id){const cr=S.creatures&&S.creatures.find(c=>c.id===id);return cr?{cr,x:raceRec(cr)}:null;}
-function canRaceEd(id){if(canEdit())return true;if(!refUser())return false;if(!id)return true;const R=raceCx(id);return !!R&&raceVisible(R.cr,R.x);}
-function canRaceFull(id){if(canEdit())return true;if(!refUser())return false;if(!id)return true;const R=raceCx(id);return !!R&&raceVisible(R.cr,R.x)&&eyeFull(eyeOf(R.cr,R.x));}
+function canRaceEd(id){if(isGest())return true;if(!refUser())return false;if(!id)return true;const R=raceCx(id);return !!R&&raceVisible(R.cr,R.x);}
+function canRaceFull(id){if(isGest())return true;if(!refUser())return false;if(!id)return true;const R=raceCx(id);return !!R&&raceVisible(R.cr,R.x)&&eyeFull(eyeOf(R.cr,R.x))&&!rfUnkHid(R.x);}
+/* Pouvoir nommé mais « inconnu de la table » : son nom reste au MJ, les pouvoirs de la race aussi */
+const rfUnkHid=x=>pwSlots(x).some((v,i)=>v&&v!=='?'&&pwUnk(x,i));
 const RF_BLK_EYE={car:['car'],cap:['cap'],av:['av'],dv:['dv'],avdv:['av','dv'],comp:['pred','fut','sp'],atyp:['at','typ']};
-function rfBlkCan(id,b){if(canEdit())return true;if(!canRaceEd(id))return false;if(canRaceFull(id))return true;const R=raceCx(id);if(!R)return true; /* nouvelle race */
-  const e=eyeOf(R.cr,R.x);if(b==='id')return true;if(b==='por')return porVisible(R.cr,R.x);if(b==='pw')return [0,1,2,3,4,5,6,7].every(i=>pwVisible(R.cr,R.x,i));
+function rfBlkCan(id,b){if(isGest())return true;if(!canRaceEd(id))return false;const R=raceCx(id);if(!R)return true; /* nouvelle race */if(b==='por')return porVisible(R.cr,R.x);if(canRaceFull(id))return true;
+  const e=eyeOf(R.cr,R.x);if(b==='id')return true;if(b==='pw')return !rfUnkHid(R.x)&&[0,1,2,3,4,5,6,7].every(i=>pwVisible(R.cr,R.x,i));
   const K=RF_BLK_EYE[b];return !!K&&K.every(k=>blockVisible(R.cr,R.x,k));}
-function canElEd(t,id){if(canEdit())return true;if(!refUser())return false;return !id||elSeen(t,id);}
+function canElEd(t,id){if(isGest())return true;if(!refUser())return false;return !id||elSeen(t,id);}
 function elSeen(t,id){if(isGest())return true;
   {const M=t==='pw'?S.pouvoirs:S.capacites,e=M&&M[id];if(e&&e.rev)return true;} /* créé par un joueur : visible de toute la table */
   if(Object.values(S.chars).some(c=>pnPwHas(c,t,id)))return true;

@@ -44,3 +44,5 @@ Installation : `npm install` puis `npx playwright install chromium`, puis `npm t
   `node tests/periodes.test.js` (`SHOTS=dossier` pour des captures)
 - `scenes.test.js` (17/12/2026) : Chronique, scènes d'un événement, données inventées (MJ, gestion, joueur, Visiteur ; téléphone et ordinateur) : destinataires de la notification (`scNotifTo`, repris de `notify-index.ts`), rangement par période et par date, filtre par PJ, page de lecture (précédente / suivante), sous-titres et séparateurs, recherche, mentions, Feuilleton, ajout, modification, suppression (scène, événement), période repliée, adresse `#sc-…`.
   `node tests/scenes.test.js` (`SHOTS=dossier` pour des captures)
+- `droits-profils.test.js` (17/12/2026) : droits par profil, données inventées ; un marqueur dans chaque élément réservé au MJ, parcours automatique de l'appli (écrans, fenêtres, menus, suggestions, recherche, « @ », export) en gestion, joueur, Visiteur et dans les vues « Voir comme » ; actions interdites ; race jouée connue ; quêtes publiques par défaut ; PIN demandé à tous. À lancer pour tout changement de droit.
+  `node tests/droits-profils.test.js`

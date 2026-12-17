@@ -38,7 +38,7 @@ console.log('1. Calculs');
 {const app=loadApp(ROOT,['config','engine','modele','migrations','core','vues','univers','fiches','chronique','planning','parametres','donnees']),r=c=>app.run(c);
   setDocs(app,docsPath?DOCS:demoDocs());
   r(`toast=function(){};persistDel=function(){};S.fiches={};for(const k in __docs)if(k.startsWith('fiches/'))S.fiches[k.slice(7)]=JSON.parse(JSON.stringify(__docs[k]));S.fichesReady=true;S.ptr={};S.caCfg=__docs['meta/cartes']||null;window.scrollTo=()=>{};S.nav=S.nav||[];`);
-  r(`ME='lorenzo';S.edit=true;S.visit=false;S.asPlayer=false;`);
+  r(`ME='lorenzo';S.edit=true;S.visit=false;S.asView=null;`);
   if(!docsPath){
     /* distances : 0,5 de largeur sur 2000 px = 1000 px = 5 km → 5 m/px */
     ok(Math.abs(r(`caMpp(S.fiches.cp)`)-5)<1e-9,'échelle : 5 m par pixel');

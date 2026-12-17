@@ -60,8 +60,8 @@ document.addEventListener('click',ev=>{
     if(S.pushSub&&old!==ME){const js=S.pushSub.toJSON(),ep=js.endpoint;for(const pp of Object.values(S.players)){if(pp.id!==ME&&(pp.push||[]).some(x=>x.endpoint===ep)){const n=clone(pp);n.push=n.push.filter(x=>x.endpoint!==ep);savePlayer(n);}}
       const me=S.players[ME];if(me&&!(me.push||[]).some(x=>x.endpoint===ep)){const n=clone(me);n.push=[...(n.push||[]),{endpoint:ep,keys:js.keys}];savePlayer(n);}}}
   else if(a==='pTab'){S.pTab=d.v;}
-  else if(/^fxc/.test(a)){if(!canEdit()&&!(S.rf&&canRaceEd(S.rf.id))&&!(S.dlg&&S.dlg.kind==='elEdit'&&canElEd(S.dlg.k,S.dlg.id||'')))return;fxcAct(a,d);}
-  else if(EL_ACTS.has(a)){if(!canEdit()&&a!=='elFilt'&&!(refUser()&&(a!=='elEdit'||canElEd(d.k,d.id||''))&&!(a==='elDelOk'&&S.dlg&&S.dlg.id&&elUses(S.dlg.k,S.dlg.id).some(u=>!elUseSeen(S.dlg.k,u)))))return;if(elAct(a,d)===false)return;}
+  else if(/^fxc/.test(a)){if(!isGest()&&!(S.rf&&canRaceEd(S.rf.id))&&!(S.dlg&&S.dlg.kind==='elEdit'&&canElEd(S.dlg.k,S.dlg.id||'')))return;fxcAct(a,d);}
+  else if(EL_ACTS.has(a)){if(!isGest()&&a!=='elFilt'&&!(refUser()&&(a!=='elEdit'||canElEd(d.k,d.id||''))&&!(a==='elDelOk'&&S.dlg&&S.dlg.id&&elUses(S.dlg.k,S.dlg.id).some(u=>!elUseSeen(S.dlg.k,u)))))return;if(elAct(a,d)===false)return;}
   else if(a==='pwToggle'){S.pwOpen={...(S.pwOpen||{}),[d.id]:!(S.pwOpen||{})[d.id]};}
   else if(a==='pwPick'){if(!canEditC(S.chars[d.id]))return;S.dlg={kind:'pwPick',id:d.id,i:+d.i};}
   else if(a==='pwPickOk'){pwPickOk();return;}
@@ -86,7 +86,6 @@ document.addEventListener('click',ev=>{
   else if(a==='meOpen'){S.pinF=null;S.dlg={kind:'me'};pinRefresh();}
   else if(a==='idPick'){idPick(d.id);return;}
   else if(a==='idVisit'){idVisit();return;}
-  else if(a==='idBack'){if(BY)idSwitchAs(BY);return;}
   else if(a==='pinKey'){pinKey(d.k);return;}
   else if(a==='pinBack'){S.pinF=null;}
   else if(a==='pinReset'){if(!isGest())return;S.confirm='pin:'+d.pid;}
@@ -193,13 +192,13 @@ document.addEventListener('click',ev=>{
   else if(a==='lotRm'){if(!isGest())return;const L=secLot().filter(x=>x.id!==d.id);if(!L.length)S.dlg=null;saveLot(L);return;}
   else if(a==='lotClr'){if(!isGest())return;saveLot([]);setTimeout(()=>toast('Révélations en attente annulées'),0);return;}
   else if(a==='lotOk'){lotApply();return;}
-  else if(a==='secEntry'){if(!canEdit())return;const s=secById(S.sec);if(!s)return;const x=d.k==='titre'?s.titre:(s.slots[d.k][+d.i]||{}).txt;const ev0=secEv(s.n,d.k,+d.i);S.dlg={kind:'se',n:s.n,k:d.k,i:+d.i,txt:x||'',confirm:false,sess:ev0?(ev0.sessionId||''):''};}
-  else if(a==='seSave'){if(!canEdit())return;const g=S.dlg,txt=(g.txt||'').trim();S.dlg=null;if(!txt){render();return;}
+  else if(a==='secEntry'){if(!isGest())return;const s=secById(S.sec);if(!s)return;const x=d.k==='titre'?s.titre:(s.slots[d.k][+d.i]||{}).txt;const ev0=secEv(s.n,d.k,+d.i);S.dlg={kind:'se',n:s.n,k:d.k,i:+d.i,txt:x||'',confirm:false,sess:ev0?(ev0.sessionId||''):''};}
+  else if(a==='seSave'){if(!isGest())return;const g=S.dlg,txt=(g.txt||'').trim();S.dlg=null;if(!txt){render();return;}
     const ev0=secEv(g.n,g.k,g.i);if(ev0&&(ev0.sessionId||'')!==(g.sess||'')){const sid=g.sess&&sessById(g.sess)?g.sess:undefined;
       saveEvents(S.events.map(e=>{const mv=e===ev0||(e.secret&&e.secret.n===g.n&&e.secret.k==='bonus'&&e.trigger&&e.trigger.k===g.k&&e.trigger.i===g.i);if(!mv)return e;const x={...e};if(sid)x.sessionId=sid;else delete x.sessionId;return x;}));}
     secEdit(g.n,g.k,g.i,txt);return;}
-  else if(a==='seDel'){if(!canEdit())return;S.dlg.confirm=true;}
-  else if(a==='seDelOk'){if(!canEdit())return;const g=S.dlg;S.dlg=null;secRemove(g.n,g.k,g.i);return;}
+  else if(a==='seDel'){if(!isGest())return;S.dlg.confirm=true;}
+  else if(a==='seDelOk'){if(!isGest())return;const g=S.dlg;S.dlg=null;secRemove(g.n,g.k,g.i);return;}
   else if(a==='autrePlus'){S.dlg={kind:'a',id:S.sel,nom:d.nom,pts:''};}
   else if(a==='openAutre'){S.dlg={kind:'u',id:S.sel,nom:d.nom};}
   else if(a==='nameOpen'){S.nameForm={kind:d.kind,nom:''};}
@@ -268,17 +267,17 @@ document.addEventListener('click',ev=>{
   else if(a==='rfAtDel'){S.rf.at.splice(+d.i,1);}
   else if((a==='rfDel'||a==='rfDelOk')&&!canRaceFull(S.rf&&S.rf.id))return; /* race en partie masquée : suppression au MJ et à la gestion */
   else if(a==='rfDel'){const g=S.rf,cr=S.creatures.find(c=>c.id===g.id);if(cr&&cr.done){g.err='Cette fiche de race est complète : elle ne peut pas être supprimée.';}else if(playedBy(raceRec(cr||{}).sing||'').length){g.err='Cette race est jouée par un personnage : elle ne peut pas être supprimée.';}else{g.err='';g.confirm=true;}}
-  else if(a==='rfDelOk'){const id=S.rf.id;S.rf=null;saveCreatures(S.creatures.filter(c=>c.id!==id));const m={...S.races};delete m[id];S.races=m;persist('meta/races',{byId:m});rebuildRaces();}
+  else if(a==='rfDelOk'){const id=S.rf.id;if(!canRaceFull(id)||raceMjHas(id))return;S.rf=null;saveCreatures(S.creatures.filter(c=>c.id!==id));const m={...S.races};delete m[id];S.races=m;persist('meta/races',{byId:m});rebuildRaces();}
   else if(a==='rfSave'&&S.rf&&!S.rf.hum&&rfPwCheck(S.rf)){S.rf.err='Enregistrement impossible. '+rfPwCheck(S.rf);refuse();}
   else if(a==='rfNomP'&&S.rf){S.rf.nomP=d.v;S.edDirty=true;}
   else if(a==='rfPwN'&&S.rf){const o=(S.rf.pwn=S.rf.pwn||{})[d.i]=(S.rf.pwn||{})[d.i]||{};o[d.f]=o[d.f]===d.v?'':d.v;S.rf.err='';}
   else if(a==='rfSave'&&S.rf&&!S.rf.unkOk&&rfUnkAsk(S.rf).length){S.rf.unkAsk=rfUnkAsk(S.rf);}
   else if(a==='rfSave'){const g=S.rf;delete g.unkOk;const rec=rfRec(g),sing=rec.sing,plur=((g.id&&S.creatures.find(c=>c.id===g.id))||{}).nom||sing;if(!sing)return;rec.pw=pwToIds(rec.pw,g.pwn);if(g.pwx){const ids=pwSlots(rec);let ch=false;const P={...S.pouvoirs};for(const k in g.pwx){const x=g.pwx[k],id=ids[+k];if(x&&x.dirty&&id&&id!=='?'&&P[id]){P[id]={...P[id],desc:(x.desc||'').trim(),fx:clone(x.fx||[])};ch=true;}}if(ch)savePouvoirs(P);}
-    if(refRows().some(r=>r.cr.id!==g.id&&nrm(r.x.sing)===nrm(sing))){g.err='Une autre race porte déjà ce nom.';render();return;}
+    if(S.creatures.some(c=>c.id!==g.id&&nrm(raceRec(c).sing)===nrm(sing))){g.err='Une autre race porte déjà ce nom.';render();return;}
     let list=clone(S.creatures),id=g.id;
-    if(!id){id=creSlug(plur)||('race-'+Date.now().toString(36));if(list.some(c=>c.id===id))id+='-'+Date.now().toString(36);list.push({id,nom:plur,fam:g.fam,done:false});if(!isGest())rec.eye=eyeAll(true); /* créée par un joueur : visible de toute la table */}
+    if(!id){id=creSlug(plur)||('race-'+Date.now().toString(36));if(list.some(c=>c.id===id))id+='-'+Date.now().toString(36);list.push({id,nom:plur,fam:g.fam,done:false});}
     else{const cr=list.find(c=>c.id===id);if(cr){cr.fam=g.fam;}}
-    {const pv=S.races[id]||{};for(const k of ['traits','infos','por'])if(pv[k])rec[k]=pv[k];}const old=S.races[id]&&S.races[id].sing;rec.eye=(S.races[id]&&S.races[id].eye)||eyeAll(false);saveRaceView(id,rec);saveCreatures(list);rebuildRaces();
+    {const pv=S.races[id]||{};for(const k of ['traits','infos','por'])if(pv[k])rec[k]=pv[k];}const old=S.races[id]&&S.races[id].sing;rec.eye=(S.races[id]&&S.races[id].eye)||eyeAll(!isGest()); /* créée hors MJ : visible de toute la table */saveRaceView(id,rec);saveCreatures(list);rebuildRaces();
     if(old&&old!==sing)for(const c of Object.values(S.chars))if(c.race===old){const n=clone(c);n.race=sing;saveChar(n);}
     S.rf=rfDraft(id);S.rf.err='';S.rf.saved=true;if(S.rfBlk){S.rfEd=false;S.rfBlk=null;}setTimeout(()=>toast('Race enregistrée'),0);}
   else if(a==='ptrSave'){const g=S.dlg,im=window._ptrImg;if(!g||!im)return;const s2=g.base*g.z,cv=document.createElement('canvas');cv.width=cv.height=256;
@@ -366,13 +365,13 @@ document.addEventListener('click',ev=>{
   else if(a==='cHide'){if(!canEditC(S.chars[d.id]))return;setCache(S.chars[d.id],!S.chars[d.id].cache);}
   else if(a==='cMoy'){if(!canEditC(S.chars[d.id]))return;const n=clone(S.chars[d.id]);n.horsMoyenne=!n.horsMoyenne;saveChar(n);return;}
   else if(a==='gestToggle'){if(!isGest()||(S.players[d.pid]||{}).role==='MJ')return;const p=clone(S.players[d.pid]);if(hasGest(p)&&gestCount()<=1)return;p.gestion=!hasGest(p);savePlayer(p);return;}
-  else if(a==='asPlayer'){S.asPlayer=true;S.rf=null;window.scrollTo(0,0);}
-  else if(a==='asPlayerOff'){S.asPlayer=false;}
+  else if(a==='asView'){asSet(d.v);window.scrollTo(0,0);}
+  else if(a==='asViewOff'){asOff();}
   else if(a==='partiToggle'){if(!isGest()||lastMJ(S.players[d.pid]))return; /* UX3 : MJ seulement */const p=clone(S.players[d.pid]);p.parti=!p.parti;savePlayer(p);return;}
   else if(a==='pDel'){if(!isGest())return;S.dlg={kind:'p',id:d.pid};}
-  else if(a==='cDel'){if(!cCanDel(S.chars[d.id]))return;S.cDelAsk=d.id;} /* passe UX (Z1-2, Z1-3) : confirmation en ligne sous l'en-tête */
+  else if(a==='cDel'){if(!cCanDel(S.chars[d.id]))return;if(mjHas(S.chars[d.id])){setTimeout(()=>toast(MJ_DEL),0);return;}S.cDelAsk=d.id;} /* passe UX (Z1-2, Z1-3) : confirmation en ligne sous l'en-tête */
   else if(a==='cDelNo'){S.cDelAsk=null;}
-  else if(a==='cDelOk'){const c=S.chars[d.id];S.cDelAsk=null;if(!cCanDel(c))return;const pj=c.type==='PJ';removeChar(c.id);if(S.sel===c.id){S.sel=null;S.view='team';if(!pj)S.teamSel='pnj';}setTimeout(()=>toast(pj?'Personnage supprimé':'PNJ supprimé'),0);}
+  else if(a==='cDelOk'){const c=S.chars[d.id];S.cDelAsk=null;if(!cCanDel(c)||mjHas(c))return;const pj=c.type==='PJ';removeChar(c.id);if(S.sel===c.id){S.sel=null;S.view='team';if(!pj)S.teamSel='pnj';}setTimeout(()=>toast(pj?'Personnage supprimé':'PNJ supprimé'),0);}
   else if(a==='logout'){try{localStorage.removeItem('xp.code');}catch(e){}location.reload();return;}
   else if(a==='dlgOk'){const g=S.dlg;S.dlg=null;
     if(g.kind==='a'){const c=S.chars[g.id],p=Math.floor(+g.pts);if(!(c&&p>=1&&p<=summary(c,S.events).dispo)){render();return;}
@@ -480,7 +479,7 @@ document.addEventListener('change',ev=>{
         clk({act:'ptrSave'});if(S.accueil&&S.accueil.cad){S.accueil={...S.accueil};delete S.accueil.cad;persist('meta/accueil',S.accueil);}clk({act:'gaCad',k:'acc',id:'qui'});}};im.src=rd.result;};rd.readAsDataURL(f);}
   else if(t.dataset.cf&&!canEditC(S.chars[t.dataset.id])){render();}
   else if(pfInput(t,'change')||riInput(t,'change')){}
-  else if(t.dataset.cf==='race'){if(S.chars[t.dataset.id].race&&!canEdit()&&S.chars[t.dataset.id].type!=='PNJ')return;let c=clone(S.chars[t.dataset.id]);c.race=t.value||null;if(c.race&&c.creation&&!c.spPred)c=grantPredSp(c);saveChar(c);}
+  else if(t.dataset.cf==='race'){if(t.value&&!raceNmSee(t.value)&&t.value!==S.chars[t.dataset.id].race)return;if(S.chars[t.dataset.id].race&&!canEdit()&&S.chars[t.dataset.id].type!=='PNJ')return;let c=clone(S.chars[t.dataset.id]);c.race=t.value||null;if(c.race&&c.creation&&!c.spPred)c=grantPredSp(c);saveChar(c);}
   else if(t.dataset.cf==='kanka'){if(!canEdit())return;const c=clone(S.chars[t.dataset.id]);const v=t.value.trim();if(v&&!/^https?:\/\//.test(v)){render();return;}c.kanka=v;saveChar(c);}
   else if(t.dataset.cfeal){const c0=S.chars[t.dataset.cfeal];if(!c0||!canEditC(c0))return;const c=clone(c0);if(t.checked)c.feal=true;else delete c.feal;saveChar(c);} /* lot 4 : PNJ humain féal non rattaché */
   else if(t.dataset.cf==='pj'){const c=clone(S.chars[t.dataset.id]);const v=t.value||null;if(v!==(c.pj||null)){c.pj=v;c.pjDate=v?today():null;}saveChar(c);}
