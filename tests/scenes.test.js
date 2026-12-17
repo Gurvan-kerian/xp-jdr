@@ -79,6 +79,11 @@ const scNotifTo=new Function(TS.slice(TS.indexOf('// [scNotifTo:début]'),TS.ind
       ok(/Tous les PJ/.test(T)&&/Kerian, Sloan/.test(T)&&/4 scènes/.test(T),'PJ présents, « Tous les PJ », nombre');
       ok(await page.evaluate(()=>!!document.querySelector('.fisep')),'résumé : séparateur');
       ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'pas de débordement');await shot(page,me+'-sc-ev',true);
+      await clk(page,'#chpe-p2 .chpeb');await wait(page);
+      ok(await page.evaluate(()=>{const e=document.getElementById('chpe-p2');return /3 scènes/.test(e.innerText)&&!e.querySelector('.chsc,.firich,[data-act="chScNew"],[data-act="chTxt"]')&&e.querySelector('.chpeb').getAttribute('aria-expanded')==='false'&&document.querySelectorAll('#chpe-p1 .chsc').length===1;}),'période repliée : en-tête et nombre de scènes, l\'autre inchangée');await shot(page,me+'-sc-repli',true);
+      await clk(page,'.chscf [data-v="rowen"]');await wait(page);ok(await page.evaluate(()=>/1 scène(?!s)/.test(document.getElementById('chpe-p2').innerText)&&!document.querySelector('#chpe-p2 .chsc')),'repliée : reste repliée, nombre selon le filtre');await clk(page,'.chscf [data-v=""]');await wait(page);
+      await go(page,"S.uni='chron';S.fi=null;S.chPage=null;S.chV='liste';");await clk(page,'.chrow.ux2ch[data-p="p2"]');await wait(page,200);ok(await names(page)==='Arrivée|Le bal|Les cartes|La course','depuis la Liste : période dépliée');
+      await clk(page,'#chpe-p1 .rbchev');await wait(page);await clk(page,'#chpe-p1 .chpeb');await wait(page);ok(await page.evaluate(()=>document.querySelectorAll('#chpe-p1 .chsc').length===1),'flèche et en-tête : replier puis déplier');
       await clk(page,'.chscf [data-v="rowen"]');await wait(page);ok(await names(page)==='Arrivée|Les cartes','filtre par PJ');
       await clk(page,'.chscf [data-v="kerian"]');await wait(page);await clk(page,'.chsc[data-id="s1"]');await wait(page);
       T=await page.evaluate(()=>document.getElementById('app').innerText);
