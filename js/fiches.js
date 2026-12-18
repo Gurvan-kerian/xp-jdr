@@ -1264,8 +1264,46 @@ function fi6Unlink(f){if(!f)return;const id=f.id;
 /* Nom d'une ligne de Situation : lien vers la fiche reliée si la personne la voit */
 const situNm=e=>e.f&&S.fiches[e.f]?fi6Ref(e.f,e.nom):`<b>${esc(e.nom)}</b>`;
 const situFk={fiefs:['lieu'],lieux:['lieu'],poss:['lieu','objet'],possN:['lieu','objet'],orgs:['org'],familles:['famille']}; /* lot 5 a : organisations ; lot 5 b : familles */
-function situFField(k,v){const G=situFk[k];if(!G)return '';const L=fiSort(fiAll().filter(x=>G.includes(x.genre)&&fiSee(x)));
-  return `<div class="field"><label for="dk-f">Fiche</label><select id="dk-f" data-dk="f"><option value="">— aucune (texte libre) —</option>${L.map(x=>`<option value="${esc(x.id)}"${x.id===v?' selected':''}>${esc((G.length>1?(x.genre==='lieu'?'Lieu · ':'Objet · '):'')+fiPath(x).filter(fiSee).map(p=>p.nom).concat([x.nom]).join(' › '))}</option>`).join('')}</select>${['poss','possN'].includes(k)?'<div class="muted small">Un objet choisi ici est inscrit sur la fiche de l\'objet (détenteur) ; un lieu, dans Résidence et lieux (propriétaire).</div>':''}</div>`;}
+/* 18/12 : choix de la fiche par recherche (remplace le champ Nom et la liste déroulante) :
+   catégorie fixée par le bloc (Possessions : Objets, Lieux ou Tout), accents et majuscules ignorés,
+   en dernier recours « texte libre » ou « Créer la fiche » (créée à l'enregistrement, révélée). */
+const SF_TAG={lieu:'Lieu',objet:'Objet',org:'Organisation',famille:'Famille'},SF_PL={lieu:'Lieux',objet:'Objets',org:'Organisations',famille:'Familles'};
+const SF_UN={lieu:['lieu','Aucun lieu'],objet:['objet','Aucun objet'],org:['organisation','Aucune organisation'],famille:['famille','Aucune famille']};
+const sfLab=x=>fiPath(x).filter(fiSee).map(p=>p.nom).concat([x.nom]).join(' › ');
+function sfSc(g){const G=situFk[g.k]||[];if(G.length<2)return G[0]||'';const v=g.f.sc;return v==='tout'||G.includes(v)?v:(G.includes('objet')?'objet':G[0]);}
+const sfGs=g=>{const sc=sfSc(g),G=situFk[g.k]||[];return sc==='tout'?G:[sc];};
+function sfList(g){const G=sfGs(g),q=nrm(g.f.nom||'');let L=fiAll().filter(x=>G.includes(x.genre)&&fiSee(x)).map(x=>({x,l:sfLab(x)}));
+  if(q)L=L.filter(o=>nrm(o.l).includes(q));
+  return L.sort((a,b)=>{if(q){const sa=nrm(a.x.nom).startsWith(q),sb=nrm(b.x.nom).startsWith(q);if(sa!==sb)return sa?-1:1;}return a.l.localeCompare(b.l,'fr',{sensitivity:'base'});});}
+function sfRes(g){const G=sfGs(g),tout=G.length>1,raw=(g.f.nom||'').trim(),L=sfList(g),sc=sfSc(g),multi=(situFk[g.k]||[]).length>1;
+  let h='<div class="sflist">'+L.slice(0,80).map(o=>`<button type="button" class="sfr" data-act="sfPick" data-id="${esc(o.x.id)}">${tout?`<span class="sftag">${SF_TAG[o.x.genre]}</span>`:''}<span>${esc(o.l)}</span></button>`).join('');
+  if(L.length>80)h+=`<div class="muted small sfmore">${L.length-80} autres : précise la recherche.</div>`;
+  if(!L.length)h+=`<div class="sfnone"><span class="muted">${raw?(tout?'Aucune fiche ne correspond.':SF_UN[sc][1]+' ne correspond.'):'Aucune fiche pour l\'instant.'}</span>${multi&&sc!=='tout'?`<button type="button" class="btn ghost" data-act="sfSc" data-v="tout">Chercher dans Tout</button>`:''}</div>`;
+  h+='</div>';
+  if(raw)h+=`<div class="sfout"><div class="sfoh">Pas dans la liste ?</div><button type="button" class="sfr" data-act="sfLibre">Ajouter « ${esc(raw)} » en texte libre</button>${G.slice().sort((a,b)=>(b==='objet')-(a==='objet')).map(x=>`<button type="button" class="sfr sfmk" data-act="sfMk" data-g="${x}">+ Créer la fiche ${SF_UN[x][0]} « ${esc(raw)} »</button>`).join('')}</div>`;
+  return h;}
+function sfField(g){const f=g.f,G=situFk[g.k]||[],x=f.f&&S.fiches[f.f],nom=(f.nom||'').trim();
+  const card=(t,s)=>`<div class="field"><label>Fiche</label><div class="sfsel"><span><b>${esc(t)}</b>${s?` <span class="muted small">· ${s}</span>`:''}</span><button type="button" class="btn ghost" data-act="sfClr">Changer</button></div>${['poss','possN'].includes(g.k)&&(x||f.mk)?'<div class="muted small">Un objet choisi ici est inscrit sur la fiche de l\'objet (détenteur) ; un lieu, dans Résidence et lieux (propriétaire).</div>':''}</div>`;
+  if(x)return card(x&&fiSee(x)?sfLab(x):(f.nom||x.nom),SF_TAG[x.genre]);
+  if(f.mk&&nom)return card(nom,'nouvelle fiche '+SF_UN[f.mk][0]+', créée à l\'enregistrement');
+  if(f.libre&&nom)return card(nom,'texte libre');
+  const sc=sfSc(g);
+  return `<div class="field"><label for="sfQ">Nom ou fiche</label><input id="sfQ" type="search" data-sfq="1" value="${esc(f.nom||'')}" placeholder="Chercher ${G.length>1&&sc==='tout'?'une fiche':'un'+(['org','famille'].includes(sc)?'e ':' ')+SF_UN[sc][0]}…" autocomplete="off">
+    ${G.length>1?`<div class="sfsc">${G.slice().sort((a,b)=>(b==='objet')-(a==='objet')).map(v=>`<button type="button" class="chip" data-act="sfSc" data-v="${v}" aria-pressed="${sc===v}">${SF_PL[v]}</button>`).join('')}<button type="button" class="chip" data-act="sfSc" data-v="tout" aria-pressed="${sc==='tout'}">Tout</button></div>`:''}
+    <div id="sfRes" class="sfres">${sfRes(g)}</div></div>`;}
+/* Actions de la recherche (fenêtre situEd) */
+function sfAct(a,d){const g=S.dlg;if(!g||g.kind!=='situEd'||!situFk[g.k])return false;const f=g.f;
+  if(a==='sfSc'){f.sc=d.v;render();return true;}
+  if(a==='sfPick'){const x=S.fiches[d.id];if(!x||!fiSee(x))return true;f.f=x.id;f.nom=x.nom;f.libre=false;f.mk='';g.err='';render();return true;}
+  if(a==='sfLibre'){if(!(f.nom||'').trim())return true;f.f='';f.libre=true;f.mk='';render();return true;}
+  if(a==='sfMk'){if(!(f.nom||'').trim()||!(situFk[g.k]||[]).includes(d.g)||!fiCanNew())return true;f.f='';f.libre=false;f.mk=d.g;render();return true;}
+  if(a==='sfClr'){f.f='';f.libre=false;f.mk='';render();setTimeout(()=>{const i=document.getElementById('sfQ');if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length);}catch(e){}}},0);return true;}
+  return false;}
+/* Fiche à créer à l'enregistrement (« + Créer la fiche ») : révélée, comme toute création depuis une fiche de PJ */
+function sfMake(g){const f=g.f,nom=(f.nom||'').trim();if(!f.mk||f.f||!nom||!fiCanNew()||!(situFk[g.k]||[]).includes(f.mk))return;
+  const now=new Date().toISOString(),nf={id:fiRid('f-'),genre:f.mk,nom,type:'',parent:'',kanka:'',vis:'rev',eye:Object.fromEntries(['desc','sait'].concat(FI6_EYE[f.mk]||[]).map(k=>[k,true])),desc:'',sait:[],notes:'',par:ME||'',cree:now,modif:now};
+  fiSave(nf,true);f.f=nf.id;f.mk='';}
+document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.sfq===undefined)return;const g=S.dlg;if(!g||g.kind!=='situEd')return;g.f.nom=t.value;g.f.f='';const r=document.getElementById('sfRes');if(r)r.innerHTML=sfRes(g);});
 /* Lignes d'objets calculées (Possessions) */
 /* 01/12 : objets détenus — collection détenue (objet parent d'autres objets détenus) = groupe pliable, ses objets non répétés à part ;
    groupe en Possessions notables dès qu'un de ses objets est Remarquable ; crayon → fenêtre (Terminer : perdu, détruit, cédé) ; ligne terminée grisée */
