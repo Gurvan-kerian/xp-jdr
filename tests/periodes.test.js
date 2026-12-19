@@ -66,7 +66,7 @@ const fill=async(page,sel,v)=>{await page.fill(sel,String(v));await page.dispatc
       ok(await page.evaluate(()=>document.querySelectorAll('.chb.sc').length)===5,'mois : rien entre les périodes');
       await shot(page,me+'-mois');
       const T=await go(page,EV('f-ev1'));
-      ok(/3 périodes, 12 avril – 8 mai 1900/.test(T),'page : étendue');ok(/Résumé général/.test(T)&&/dénouement/.test(T),'page : résumé général et résumés des périodes');
+      ok(/12 avril – 8 mai 1900 · 3 périodes/.test(T),'page : étendue');ok(/Résumé général/.test(T)&&/dénouement/.test(T),'page : résumé général et résumés des périodes');
       ok(await page.evaluate(()=>document.querySelectorAll('.chpe').length===3&&!!document.querySelector('.chpe .lk, .chpe a, .chpe [data-act="lnk"]')),'page : trois périodes, lien « @ » actif');
       ok(/12 – 14 avril 1900/.test(T)&&/27 – 28 avril 1900/.test(T),'page : dates courtes');
       await go(page,LIST);await page.click('.chrow.ux2ch:has-text("2/3")');await wait(page,400);ok(await page.evaluate(()=>{const r=document.getElementById('chpe-p2');return S.fi==='f-ev1'&&!!r&&r.getBoundingClientRect().top<innerHeight;}),'ligne « 2/3 » : ouvre sur la période');

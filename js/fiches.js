@@ -114,16 +114,17 @@ function fiSugList(q){const n=nrm(q),out=[],G=isGest();
   for(const c of Object.values(S.chars))if(vis(c))add('perso',c.id,c.court||c.nom,c.type==='PJ'?'PJ':'PNJ');
   for(const cr of raceCres()){const x=raceRec(cr);if(raceVisible(cr,x))add('race',cr.id,raceNm(x),'Race');}
   for(const s of S.secrets||[]){const r=ROMAN[s.n-1]||s.n,tt=titreVis(s)||(G&&s.titre);add('secret',String(s.n),'Secret '+r+(tt?' - '+s.titre:''),'Secret',G&&!!s.titre&&!titreVis(s));}
-  for(const f of fiAll())if(fiSee(f)&&!['agenda','rep','traj','regle'].includes(f.genre))add('fiche',f.id,f.genre==='evenement'?((f.num||'').trim()?f.num.trim()+' ':'')+f.nom:f.nom,f.genre==='evenement'?(f.type||'Événement'):f.genre==='scene'?'Scène':(f.type||(FI_G[f.genre]||{}).un||'fiche'),f.vis!=='rev'); /* lot 3 : événements proposés, agenda exclu */
+  for(const f of fiAll())if(fiSee(f)&&!['agenda','rep','traj','regle'].includes(f.genre))add('fiche',f.id,f.genre==='evenement'?((f.num||'').trim()?f.num.trim()+' ':'')+f.nom:f.nom,f.genre==='evenement'?(f.type||'Événement'):f.genre==='scene'?'Scène':f.genre==='campagne'?'Campagne':(f.type||(FI_G[f.genre]||{}).un||'fiche'),f.vis!=='rev'); /* lot 3 : événements proposés, agenda exclu ; 19/12 : campagnes */
   return out.sort((a,b)=>a.st-b.st||a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'})).slice(0,8);}
 
 /* ---------- Mentions : liens « @ » et rattachements, filtrés selon ce que la personne peut lire ---------- */
 const FI_MGRP=['Événements','Journaux et quêtes','Fiches','Personnages'];
 function fiMentions(t,id){const out=[];
-  for(const F of fiAll()){if(t==='fiche'&&F.id===id)continue;if(!fiSee(F)||F.genre==='rep'||F.genre==='traj')continue;const hits=[],sc=F.genre==='scene',ev=F.genre==='evenement'||F.genre==='agenda';
+  for(const F of fiAll()){if(t==='fiche'&&F.id===id)continue;if(!fiSee(F)||F.genre==='rep'||F.genre==='traj')continue;const hits=[],sc=F.genre==='scene'||F.genre==='campagne',ev=F.genre==='evenement'||F.genre==='agenda';
     if(ev&&t==='perso'&&(F.pj||[]).includes(id))hits.push('PJ impliqué'); /* lot 3 : événements et agenda */
     if(ev&&fiHas(F.lieux,t,id))hits.push('Lieux');
-    if(fiHas(F.desc,t,id)&&fiBlkSee(F,'desc'))hits.push(F.genre==='evenement'?'Résumé':F.genre==='agenda'?'Note':sc?'Texte':'Description');
+    if(fiHas(F.desc,t,id)&&fiBlkSee(F,'desc'))hits.push(F.genre==='evenement'||F.genre==='campagne'?'Résumé':F.genre==='agenda'?'Note':sc?'Texte':'Description');
+    if(F.genre==='campagne'&&(F.actes||[]).some(x=>(isGest()||x.vis==='rev')&&fiHas(x.desc,t,id)))hits.push('Actes'); /* 19/12 */
     if(chMulti(F)&&F.per.some(p=>fiHas(p.desc,t,id))&&!hits.includes('Résumé'))hits.push('Résumé'); /* 16/12 : résumés des périodes */
     if((F.sait||[]).some(it=>fiHas(it.txt,t,id)&&fiItSee(F,it)))hits.push("Ce que l'on sait");
     if((F.spec||[]).some(x=>fiHas(x.txt,t,id)&&fiSpecSee(x)))hits.push('Spécimens connus'); /* lot 8 b */
@@ -131,7 +132,7 @@ function fiMentions(t,id){const out=[];
     if(isGest()&&fiHas(F.notes,t,id))hits.push('Notes MJ');
     if(t==='fiche'&&F.parent===id)hits.push((FI_G[F.genre]||{}).sub||'fiche contenue');
     if(F.genre==='objet'&&fiBlkSee(F,'det')){if(t==='fiche'&&F.lieu&&F.lieu.f===id)hits.push('emplacement');if(t==='perso'&&(F.det||[]).some(x=>x.id===id))hits.push('détenteur');} /* lot 6 */
-    if(hits.length)out.push({grp:ev||sc?'Événements':'Fiches',o:{t:'fiche',id:F.id},nom:sc?((S.fiches[F.ev]||{}).nom?S.fiches[F.ev].nom+' › ':'')+F.nom:F.genre==='evenement'&&typeof chNumOf!=='function'&&(F.num||'').trim()?F.num.trim()+' '+F.nom:F.nom,prec:hits.join(', '),d:(ev||sc)&&F.debut&&F.debut.a?jrDjIso(F.debut):(F.dj||F.modif||F.cree||'')});}
+    if(hits.length)out.push({grp:ev||sc?'Événements':'Fiches',o:{t:'fiche',id:F.id},nom:F.genre==='scene'?((S.fiches[F.ev]||{}).nom?S.fiches[F.ev].nom+' › ':'')+F.nom:F.genre==='evenement'&&typeof chNumOf!=='function'&&(F.num||'').trim()?F.num.trim()+' '+F.nom:F.nom,prec:hits.join(', '),d:(ev||sc)&&F.debut&&F.debut.a?jrDjIso(F.debut):(F.dj||F.modif||F.cree||'')});}
   for(const c of Object.values(S.chars||{})){if(c.type!=='PNJ'||(t==='perso'&&c.id===id)||!vis(c))continue; /* lot 8 : textes du Portrait des PNJ */
     const hits=PN_POR.filter(([k])=>fiHas((c.por||{})[k],t,id)&&pnBlkSee(c,k)).map(([,l])=>'Portrait › '+l);
     if(hits.length)out.push({grp:'Personnages',o:{t:'perso',id:c.id},nom:fiCN(c),prec:hits.join(', '),d:c.modif||c.cree||''});}
@@ -166,7 +167,7 @@ function fiUniHome(){const G=isGest(),pl=(n,s,p)=>n+' '+(n>1?p:s);
   const fg=g=>nv(g,fiAll().filter(f=>f.genre===g&&fiSee(f)));
   const grp=(t,rows)=>`<div class="ux2grp"><div class="pgrp">${t}</div><div class="plst">${rows.join('')}</div></div>`;
   return `<div class="pghead"><h2>Univers</h2></div><div class="ux2home">`
-    +grp('Récit',[row('chron','chron','Chronique',chUniSum(),nv('evenement',chEvs().concat(fiAll().filter(x=>x.genre==='scene'&&fiSee(x))))),row('chrono','chrono','Histoire',cnt('chrono'),fg('chrono')),row('secrets','secrets','Secrets',sec,0,np)].concat(typeof trSum==='function'?[row('trame','trame','La Trame',trSum(),trNew())]:[]).concat(typeof ronSum==='function'?[row('ronce','ronce',"La galerie d'Albert Villefort",ronSum(),nv('ronce',ronL()))]:[]))
+    +grp('Récit',[row('chron','chron','Chronique',chUniSum(),nv('evenement',chEvs().concat(fiAll().filter(x=>(x.genre==='scene'||x.genre==='campagne')&&fiSee(x))))),row('chrono','chrono','Histoire',cnt('chrono'),fg('chrono')),row('secrets','secrets','Secrets',sec,0,np)].concat(typeof trSum==='function'?[row('trame','trame','La Trame',trSum(),trNew())]:[]).concat(typeof ronSum==='function'?[row('ronce','ronce',"La galerie d'Albert Villefort",ronSum(),nv('ronce',ronL()))]:[]))
     +grp('Société',[row('pnj','pnj','PNJ',pnjL.length+' PNJ',nv('pnj',pnjL)),row('famille','famille','Familles',cnt('famille'),fg('famille')),row('org','org','Organisations',cnt('org'),fg('org'))])
     +grp('Monde',[row('lieu','lieu','Lieux',cnt('lieu'),fg('lieu')),row('carte','carte','Cartes',cnt('carte'),fg('carte')),row('objet','objet','Objets',cnt('objet'),fg('objet'))])
     +grp('Féerie',[row('creatures','races','Races',rac,0),row('pouvoirs','pouvoirs','Pouvoirs et capacités',uniPwSum(),0),row('art','art','Arts obscurs',cnt('art'),fg('art')),row('bete','bete','Bestiaire',cnt('bete'),fg('bete'))])+`</div>`;}
@@ -2273,8 +2274,9 @@ function srRun(q0){const q=srQ(q0),N=[],T=[],G=isGest();if(q.length<2)return {N,
     nm('perso',o,[c.court||c.nom,c.nom!==c.court?c.nom:'',c.surnom,...(c.type==='PNJ'?pnAkaTxt(c):[])],sub,portrait(c));
     if(c.type==='PNJ')for(const [k,l] of PN_POR)if(pnBlkSee(c,k)&&tx('perso',o,fiCN(c),sub,'Portrait › '+l,(c.por||{})[k]))break;
     for(const x of c.fam||[])if(tx('perso',o,fiCN(c),sub,'Familiers',(x.nom||'')+(x.esp?' ('+x.esp+')':'')))break;} /* lot 7 */
-  for(const f of fiAll()){const sc=f.genre==='scene',g0=sc?'evenement':f.genre;if(!fiSee(f)||!SR_LAB[g0])continue;const o={t:'fiche',id:f.id},ev=f.genre==='evenement',nom=ev&&(f.num||'').trim()?f.num.trim()+' · '+f.nom:f.nom;
-    const sub=sc?'Scène'+(S.fiches[f.ev]?' · '+S.fiches[f.ev].nom:''):(f.type||cap1((FI_G[f.genre]||{}).un||(ev?'événement':f.genre==='carte'?'carte':'fiche')))+(f.parent&&S.fiches[f.parent]&&fiSee(S.fiches[f.parent])?' · '+S.fiches[f.parent].nom:'');
+  for(const f of fiAll()){const sc=f.genre==='scene',cp=f.genre==='campagne',g0=sc||cp?'evenement':f.genre;if(!fiSee(f)||!SR_LAB[g0])continue;const o={t:'fiche',id:f.id},ev=f.genre==='evenement',nom=ev&&(f.num||'').trim()?f.num.trim()+' · '+f.nom:f.nom;
+    if(cp)for(const x of f.actes||[])if((G||x.vis==='rev')&&x.nom){nm(g0,o,[x.nom],'Acte · '+f.nom,null,G&&(f.vis!=='rev'||x.vis!=='rev'));tx(g0,o,f.nom,'Acte · '+x.nom,'Résumé de l\'acte',x.desc);} /* 19/12 : actes */
+    const sub=sc?'Scène'+(S.fiches[f.ev]?' · '+S.fiches[f.ev].nom:''):cp?'Campagne':(f.type||cap1((FI_G[f.genre]||{}).un||(ev?'événement':f.genre==='carte'?'carte':'fiche')))+(f.parent&&S.fiches[f.parent]&&fiSee(S.fiches[f.parent])?' · '+S.fiches[f.parent].nom:'');
     nm(g0,o,[nom],sub,illOf('fiche',f.id),G&&f.vis!=='rev');
     const L=[[ev?'Résumé':sc?'Texte':'Description',fiBlkSee(f,'desc')&&f.desc]];
     if(chMulti(f))chPers(f).forEach((p,i)=>L.push(['Résumé de la période '+(i+1),p.desc])); /* 16/12 */
@@ -2716,7 +2718,7 @@ function ctBlocks(f,ed,G){const E=canEdit(),R=ctEras(f),op=S.ctOpen||{};let h=''
     /* passe UX (Z4-12) : ligne = date · nom · › ; œil et crayon sur la page de l'élément */
     const rows=V.map(x=>{const has=!!(x.txt||'').trim(),o=has&&op[x.id];
       return `<div class="ctel${x.rev?'':' fihid'}"><span class="ctdot" aria-hidden="true"></span><div class="ctbd"><div class="ctrw">${has?`<button type="button" class="ctt" data-act="ctTog" data-i="${esc(x.id)}" aria-expanded="${!!o}">`:'<div class="ctt">'}<span class="ctx">${(x.date||'').trim()?`<span class="ctd2">${esc(x.date)}</span> · `:''}<b>${esc(x.nom)}</b>${x.rev?'':` <span class="ux2prep">${EYE_C}préparé</span>`}</span>${has?`<span class="chev" aria-hidden="true">${o?'⌃':'⌄'}</span></button>`:'</div>'}<button type="button" class="ctgo" data-act="ctGo" data-i="${esc(x.id)}" aria-label="Ouvrir ${esc(x.nom)}">›</button></div>${o?fiRich(x.txt):''}</div></div>`;}).join('');
-    const ses=SE.length?`<details class="ctsd"><summary>Séances de la Chronique · ${SE.length}</summary>`+SE.map(s=>{const n=chNumOf(s),d=s.debut;return `<div class="ctses"><span class="chpil ${chCl(s)}">${esc(n||'')}</span><span class="ctsn">${lk({t:'fiche',id:s.id},s.nom)}</span><span class="muted small">${esc(chRangeShort(d,s.duree)+chPerMore(s))}</span></div>`;}).join('')+'</details>':''; /* UX2 : repliées, Scénarios seulement */
+    const ses=SE.length?`<details class="ctsd"><summary>Séances de la Chronique · ${SE.length}</summary>`+SE.map(s=>{const n=chNumOf(s),d=s.debut;return `<div class="ctses"><span class="chpil ${chCl(s)}">${esc(n||'')}</span><span class="ctsn">${lk({t:'fiche',id:s.id},s.nom)}</span><span class="muted small">${esc(chEvShort(s))}</span></div>`;}).join('')+'</details>':''; /* UX2 : repliées, Scénarios seulement */
     const body=(rows||(ses?'':'<div class="muted small">Aucun élément.</div>'))+ses+(ed?`<div class="radd"><button class="btn" data-act="ctEl" data-i="" data-e="${esc(e.id)}">+ Un élément</button></div>`:'');
     h+=`<section class="rblk ctera ctc-${esc(col)}"><div class="rbh"><button type="button" class="rbt" data-act="fiFold" data-k="${esc(k)}" aria-expanded="${!fold}" aria-controls="fb-${esc(k)}"><span class="tt"><span class="t">${esc(e.nom)}</span>${sum?`<span class="n">${esc(sum)}</span>`:''}</span><span class="chev" aria-hidden="true">${fold?'⌄':'⌃'}</span></button>${E?`<button type="button" class="edl" data-act="ctEra" data-i="${esc(e.id)}">${ICON.crayon} Ère</button>`:''}</div>${fold?'':`<div class="rbb" id="fb-${esc(k)}">${body}</div>`}</section>`;}
   if(!R.length)h+=`<div class="card empty">Aucune ère pour l'instant.</div>`;

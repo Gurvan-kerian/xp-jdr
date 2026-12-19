@@ -46,7 +46,7 @@ function viewUnivers(){
   if(!S.uni||S.uni==='home')return fiUniHome();
   if(S.uni==='pnj')return fiUniBack()+pnListView(); /* UX1 : PNJ dans l'Univers */
   if(FI_G[S.uni])return fiUniView();
-  if(S.uni==='chron'||S.uni==='evenement'||S.uni==='agenda'||S.uni==='scene')return chUniView(); /* lot 3 */
+  if(S.uni==='chron'||S.uni==='evenement'||S.uni==='agenda'||S.uni==='scene'||S.uni==='campagne')return chUniView(); /* lot 3 ; 19/12 : campagne */
   if(S.uni==='pouvoirs'){const m=/^(pw|cap):(.+)$/.exec(S.fi||'');return m?pwPageView(m[1],m[2]):fiUniBack()+viewUniPw();} /* lot 2 bis ; UX2 : page */
   if(S.uni==='creatures')return (S.rf?'':fiUniBack()+`<div class="pghead"><h2>Races</h2>${typeof canRaceEd==='function'&&canRaceEd(null)?`<button type="button" class="pbtn big" data-act="rfNew" aria-label="Nouvelle race">+</button>`:''}</div>`)+viewRaces(); /* passe UX (C3) : « + » d'en-tête */
   if(S.uni==='trame'&&typeof trView==='function')return trView(); /* 12/12 : La Trame */
@@ -93,7 +93,7 @@ function lotRecapSheet(g){const L=secLot();if(!L.length)return null;const xp=lot
     <div class="actions"><button class="btn" data-act="closeSheet">Fermer</button><button class="btn pri" data-act="lotOk">Valider et notifier</button></div></div></div>`;}
 /* Événement de découverte : celui de la session de rattachement */
 function secFoundEv(n,k,i){const e=secEv(n,k,i),ss=e&&e.sessionId&&sessById(e.sessionId),f=ss&&ss.evt&&S.fiches[ss.evt];if(!f||!fiSee(f))return '';
-  return `<span class="secev"><span class="chpil ${chCl(f)}">${esc(chNumOf(f)||'')}</span><span class="secevt">${lk({t:'fiche',id:f.id},f.nom)}</span><span class="secevd">· ${esc(chOk(f.debut)?chRangeShort(f.debut,f.duree)+chPerMore(f):'')}</span></span>`;}
+  return `<span class="secev"><span class="chpil ${chCl(f)}">${esc(chNumOf(f)||'')}</span><span class="secevt">${lk({t:'fiche',id:f.id},f.nom)}</span><span class="secevd">· ${esc(chOk(f.debut)?chEvShort(f):'')}</span></span>`;}
 function viewSecretList(){
   const L=S.secrets,tot=L.reduce((a,s)=>a+secPts(s),0),nt=L.filter(titreVis).length,nb=L.filter(s=>s.bonus).length,f=S.secFilter||'all',hp=(S.xpHelp||{}).sec;
   let h=lotBanner()+`<div class="secsum2"><span><b class="num">${tot} XP</b> · ${nt}/${L.length} titres · ${nb} bonus</span><button type="button" class="qbtn" data-act="xpHelp" data-k="sec" aria-label="Barème" aria-expanded="${!!hp}">?</button></div>`;
