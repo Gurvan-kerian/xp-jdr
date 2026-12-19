@@ -222,7 +222,7 @@ function refRead(){const g=S.rf,cr=g.id&&S.creatures.find(c=>c.id===g.id);if(!cr
     /* lot Races en tuiles (03/12) : avantages et désavantages dans un même bloc, un seul œil */
     h+=rBlk('avdv','Avantages et désavantages',nb('av')+' · '+nb('dv'),vis('av')&&vis('dv')?`<div class="rgrp">Avantages</div>${items(x.av,'av','p')}<div class="rgrp">Désavantages</div>${items(x.dv,'dv','n')}`:seal,{edit:'avdv',eye:eyeK('avdv','Avantages et désavantages')});
     const at=(x.at||[]).filter(a=>a&&a[0]),ty=(x.typ||[]).filter(t2=>t2&&t2[0]);
-    let ab=vis('at')?at.map(a=>`<div class="rit"><div><b>${esc(a[0])}</b>${a[1]?`<div class="d">${esc(a[1])}</div>`:''}${fxs('at',a[0])}</div></div>`).join(''):seal;
+    let ab=vis('at')?at.map(a=>`<div class="rit${S.atHl&&nrmA(a[0])===S.atHl?' athl':''}" data-atn="${esc(nrmA(a[0]))}"><div><b>${esc(a[0])}</b>${a[1]?`<div class="d">${esc(a[1])}</div>`:''}${fxs('at',a[0])}</div></div>`).join(''):seal;
     if(ty.length&&(vis('typ')))ab+=`<div class="rit"><div><b>${TYP}</b><div class="d">${ty.map(t2=>esc(t2[0])+(t2[1]?' (dans '+esc(t2[1])+')':'')).join(' et ')}</div></div></div>`;
     const na=at.length+(ty.length?1:0);
     h+=rBlk('at','Atouts féeriques',na?`2 à choisir parmi ${na}`:'',na?ab:(vis('at')?none:seal),{edit:'atyp',eye:eyeK('atyp','Atouts féeriques')});

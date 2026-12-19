@@ -71,13 +71,15 @@ function fiTypApply(g,from,to){to=(to||'').trim();if(!to||to===from)return;
   for(const f of fiAll())if(f.genre===g&&fiTyL(f).includes(from)&&fiSee(f)){const n=clone(f);fiTySet(n,fiTyL(f).map(t=>t===from?to:t).join(', '));fiSave(n,true);}render();}
 
 /* ---------- Textes : jetons « @ », lecture et éditeur ---------- */
-const FI_TOK=/@\[(perso|race|secret|fiche|img):([^|\]]+)\|([^\]]*)\]/g; /* lot 8 : img = image enregistrée dans l'appli (table images) */
+const FI_TOK=/@\[(perso|race|secret|fiche|img|pw|cap|atout):([^|\]]+)\|([^\]]*)\]/g; /* lot 8 : img = image enregistrée dans l'appli (table images) */
 const fiTokObj=(t,id)=>t==='secret'?{t:'secret',n:+id}:{t,id};
 function fiTokName(t,id){
   if(t==='perso'){const c=S.chars[id];return c?(c.court||c.nom):'';}
   if(t==='race'){const cr=crById(id);return cr?raceNm(raceRec(cr)):'';}
   if(t==='secret'){const s=secById(+id);return s?secLabel(s):'';}
   if(t==='fiche'){const f=S.fiches[id];return f?f.nom:'';}
+  if(t==='pw'||t==='cap'){const e=((t==='pw'?S.pouvoirs:S.capacites)||{})[id];return e?e.nom:'';} /* 19/12 : pouvoirs et capacités */
+  if(t==='atout'){const a=atTok(id);return a?a.nom:'';}
   return '';}
 const fiTokClean=s=>String(s||'').replace(/[\]|\n]/g,' ').trim();
 function fiInline(s){let out='',last=0;s=String(s||'');
@@ -114,6 +116,8 @@ function fiSugList(q){const n=nrm(q),out=[],G=isGest();
   for(const c of Object.values(S.chars))if(vis(c))add('perso',c.id,c.court||c.nom,c.type==='PJ'?'PJ':'PNJ');
   for(const cr of raceCres()){const x=raceRec(cr);if(raceVisible(cr,x))add('race',cr.id,raceNm(x),'Race');}
   for(const s of S.secrets||[]){const r=ROMAN[s.n-1]||s.n,tt=titreVis(s)||(G&&s.titre);add('secret',String(s.n),'Secret '+r+(tt?' - '+s.titre:''),'Secret',G&&!!s.titre&&!titreVis(s));}
+  for(const [t,M,l] of [['pw',S.pouvoirs,'Pouvoir'],['cap',S.capacites,'Capacité']])for(const [id,e] of Object.entries(M||{}))if(e&&e.nom&&elSeen(t,id))add(t,id,e.nom,l); /* 19/12 */
+  for(const cr of raceCres()){const x=raceRec(cr);if(!raceVisible(cr,x)||!blockVisible(cr,x,'at'))continue;for(const a of x.at||[])if(a&&a[0])add('atout',cr.id+'~'+a[0],a[0],'Atout · '+raceNm(x));}
   for(const f of fiAll())if(fiSee(f)&&!['agenda','rep','traj','regle'].includes(f.genre))add('fiche',f.id,f.genre==='evenement'?((f.num||'').trim()?f.num.trim()+' ':'')+f.nom:f.nom,f.genre==='evenement'?(f.type||'Événement'):f.genre==='scene'?'Scène':f.genre==='campagne'?'Campagne':(f.type||(FI_G[f.genre]||{}).un||'fiche'),f.vis!=='rev'); /* lot 3 : événements proposés, agenda exclu ; 19/12 : campagnes */
   return out.sort((a,b)=>a.st-b.st||a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'})).slice(0,8);}
 

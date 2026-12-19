@@ -189,6 +189,8 @@ function elSeen(t,id){if(isGest())return true;
   if(t==='pw'){if(Object.values(S.chars).some(c=>vis(c)&&(c.pw||[]).some(o=>o.id===id)))return true;
     return raceCres().some(cr=>{const x=raceRec(cr);return raceVisible(cr,x)&&pwSlots(x).some((v,i)=>v===id&&pwVisible(cr,x,i)&&!pwUnk(x,i));});}
   return elUses('cap',id).some(u=>{const x=raceRec(u.cr);return raceVisible(u.cr,x)&&blockVisible(u.cr,x,'cap');});}
+/* 19/12 : jeton « atout » = <race>~<nom de l'atout> ; retrouvé par nom (accents et majuscules ignorés) ; renommé ou retiré : texte simple */
+function atTok(id){const s=String(id||''),i=s.indexOf('~');if(i<1)return null;const cr=typeof crById==='function'&&crById(s.slice(0,i));if(!cr)return null;const x=raceRec(cr),k=nrmA(s.slice(i+1)),a=(x.at||[]).find(y=>y&&y[0]&&nrmA(y[0])===k);return a?{cr,x,nom:a[0]}:null;}
 function lnkOk(o){if(!o)return false;
   if(o.t==='perso'){const c=S.chars[o.id];return !!c&&vis(c);}
   if(o.t==='race'){const cr=crById(o.id);return !!cr&&raceVisible(cr,raceRec(cr));}
@@ -199,6 +201,7 @@ function lnkOk(o){if(!o)return false;
   if(o.t==='pw')return !!(S.pouvoirs&&S.pouvoirs[o.id])&&elSeen('pw',o.id);
   if(o.t==='cap')return !!(S.capacites&&S.capacites[o.id])&&elSeen('cap',o.id);
   if(o.t==='trame')return !!(S.trame&&S.trame[o.id]); /* La Trame : hypothèse ou lien */
+  if(o.t==='atout'){const a=atTok(o.id);return !!a&&raceVisible(a.cr,a.x)&&blockVisible(a.cr,a.x,'at');} /* 19/12 : atout d'une race (bloc Atouts féeriques) */
   if(o.t==='secret'){const s=secById(+o.n);if(!s)return false;if(o.k==='titre')return titreVis(s)||(isGest()&&!!s.titre);
     if(o.k&&o.k!=='bonus'){const x=((s.slots||{})[o.k]||[])[+o.i];return !!x&&(isGest()||!x.hid);}return true;}
   return false;}
@@ -240,6 +243,8 @@ function navGo(o){if(!lnkOk(o))return false;S.compMenu=false;
   else if(o.t==='fiche'){S.dlg=null;S.view='univers';S.uni=S.fiches[o.id].genre;S.fi=o.id;S.sec=null;S.rf=null;}
   else if(o.t==='jour'){const j=S.jour[o.id];S.dlg=null;S.view='sheet';S.sel=jrHost(j).id;S.shTab='jour';S.jrSel=j.genre==='quete'?'q':'j';S.jrOpen=j.id;S.jrHl=o.i||null;S.futForm.open=false;}
   else if(o.t==='race'){S.dlg=null;S.view='univers';S.uni='creatures';S.fi=null;S.rf=rfDraft(o.id);S.rfTab='por';S.rfEd=false;}
+  else if(o.t==='atout'){const a=atTok(o.id);S.dlg=null;S.view='univers';S.uni='creatures';S.fi=null;S.rf=rfDraft(a.cr.id);S.rfTab='nat';S.rfEd=false;S.rfFold={...(S.rfFold||{}),at:false};S.atHl=nrmA(a.nom);
+    setTimeout(()=>{const el=document.querySelector('[data-atn="'+CSS.escape(S.atHl||'')+'"]')||document.getElementById('rb-at');if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'});setTimeout(()=>{S.atHl=null;document.querySelectorAll('.rit.athl').forEach(e=>e.classList.remove('athl'));},2500);},80);return true;}
   else if(o.t==='trame'){S.dlg=null;S.view='univers';S.uni='trame';S.fi=null;S.sec=null;S.rf=null;S.trFocus={id:o.id};}
   else if(o.t==='secret'){S.dlg=null;S.view='univers';S.uni='secrets';S.fi=null;S.sec=+o.n;S.secHl=o.k?{k:o.k,i:+o.i||0}:null;}
   else if(o.t==='joueur'){S.dlg={kind:'pl',id:o.id,nav:true};return true;}
