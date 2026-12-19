@@ -46,3 +46,6 @@ Installation : `npm install` puis `npx playwright install chromium`, puis `npm t
   `node tests/scenes.test.js` (`SHOTS=dossier` pour des captures)
 - `droits-profils.test.js` (17/12/2026) : droits par profil, données inventées ; un marqueur dans chaque élément réservé au MJ, parcours automatique de l'appli (écrans, fenêtres, menus, suggestions, recherche, « @ », export) en gestion, joueur, Visiteur et dans les vues « Voir comme » ; actions interdites ; race jouée connue ; quêtes publiques par défaut ; PIN demandé à tous. À lancer pour tout changement de droit.
   `node tests/droits-profils.test.js`
+
+- `mobile-bas.test.js` (19/12/2026) : téléphone, données inventées : bas de l'accueil au-dessus de la barre de navigation ; liste « @ » visible et sans cacher la ligne en cours (clavier fermé, clavier ouvert simulé à 420 px, haut du texte, ordinateur), choix d'une fiche.
+  `node tests/mobile-bas.test.js`
