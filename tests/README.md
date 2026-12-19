@@ -49,3 +49,5 @@ Installation : `npm install` puis `npx playwright install chromium`, puis `npm t
 
 - `mobile-bas.test.js` (19/12/2026) : téléphone, données inventées : bas de l'accueil au-dessus de la barre de navigation ; liste « @ » visible et sans cacher la ligne en cours (clavier fermé, clavier ouvert simulé à 420 px, haut du texte, ordinateur), choix d'une fiche.
   `node tests/mobile-bas.test.js`
+- `regles-blocs.test.js` (19/12/2026) : Règles, données inventées : raccourci de l'en-tête, ordre des blocs, Barèmes de progression (lignes des PP), texte d'un bloc à sous-titres, boutons des images reliées (une image sur deux lignes) et visionneuse, Pages à ranger, droits MJ / joueur, liens d'une page vers une ligne calculée, sous-titre renommé (liens suivis), nouveau bloc, suppression d'un bloc bloquée, recherche.
+  `node tests/regles-blocs.test.js`

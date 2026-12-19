@@ -106,7 +106,7 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
     console.log('4. Règles et recherche');
     {const {page,errs,ctx}=await open(browser,base,db,'anne');
       let t=await go(page,"S.view='rules'");
-      ok(['Barèmes d\'XP','Points de personnage','Profils et points de personnage','Récompenses','Gestion de fief','Pages du livre'].every(x=>t.toLowerCase().includes(x.toLowerCase())),'6 sections');
+      ok(['Manœuvres de combat','Compétences, spécialités et Fortune','Profils et points de personnage','Gestion de fief','Barèmes de progression','Création','Récompenses'].every(x=>t.toLowerCase().includes(x.toLowerCase()))&&!/Pages du livre\n/i.test(t),'7 blocs (19/12), plus de bloc Pages du livre');
       ok(!/Rattrapage|Alerte de gains|Changer de code/.test(t)&&!await E(page,()=>!!document.querySelector('.rgtabs')),'fonctionnement de l\'appli, bas de page et sous-onglets retirés');
       t=await go(page,"S.shFold={'rg-b':false}");
       ok(/5 XP × niveau visé/.test(t)&&/Féerie 3 → 4 : 20 XP/.test(t),'formule en clair avec exemple');

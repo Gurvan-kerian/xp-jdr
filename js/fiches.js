@@ -2295,7 +2295,8 @@ function srRun(q0){const q=srQ(q0),N=[],T=[],G=isGest();if(q.length<2)return {N,
   for(const s of S.secrets||[]){const o={t:'secret',n:s.n};if(!lnkOk(o))continue;const lab=secLabel(s,G);nm('secret',o,[lab],'Secret');}
   if(typeof trSrch==='function')for(const x of trSrch())tx('trame',{t:'trame',id:x.id},TR_T,x.sub,'',x.txt); /* La Trame : hypothèses et textes des liens */
   /* UX3 : Règles (lignes des sections ; les pages du livre sont des fiches « regle ») */
-  if(typeof rgData==='function'){const D=rgData();for(const [k,t] of RG_SEC)for(const [lab,txt] of D[k]||[]){const o={t:'regles',k,l:lab};if(!nm('regle',o,[lab],'Règles · '+t))tx('regle',o,lab,'Règles · '+t,'',txt);}}
+  if(typeof rgData==='function'){const D=rgData();for(const [k,t] of rgSecs()){for(const [lab,txt] of D[k]||[]){const o={t:'regles',k,l:lab};if(!nm('regle',o,[lab],'Règles · '+t))tx('regle',o,lab,'Règles · '+t,'',txt);}
+    const T=rgTxt(k);if(T.trim()){const o={t:'regles',k,l:'txt'};for(const st of rgSubs(T))nm('regle',{...o,l:'s:'+st},[st],'Règles · '+t);tx('regle',o,t,'Règles','Texte du bloc',T);}}} /* 19/12 : texte des blocs */
   N.sort((a,b)=>a.st-b.st||a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'}));
   const sk=x=>x.g+':'+(x.o.id||x.o.n||(x.o.k+'|'+x.o.l));const seen=new Set(N.map(sk));
   return {N,T:T.filter(x=>!seen.has(sk(x))).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'}))};}
@@ -2579,62 +2580,117 @@ document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.da
   if(k==='pn')P.pre[i].n=t.value;else if(k==='pr')P.pre[i].r=t.value;else if(k==='psp')P.pre[i].sp=t.value;else P[k]=t.value;});
 document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.aop==='pt'&&S.aoPd){if(S.dlg&&S.dlg.kind==='aoReg')S._fiRedraw=true;S._force=true;render();}});
 
-/* ---------- Règles en images (26/11/2026, import Kanka fin) ----------
-   Collection « fiches », genre « regle » : {id, genre:'regle', nom, ord, imgs:[uid], kanka, vis:'rev'}.
+/* ---------- Règles en images (26/11/2026, import Kanka fin) ; rangées dans les blocs des Règles (19/12/2026) ----------
+   Collection « fiches », genre « regle » : {id, genre:'regle', nom, ord, imgs:[uid], kanka, vis:'rev', bloc, lien:{uid:[clé de ligne]}}.
+   bloc : clé d'un bloc des Règles (RG_SEC ou meta/regles.blocs) ; absent ou inconnu → « Pages à ranger » (rg-l). ord : ordre dans le bloc.
+   Clé de ligne : 'l:'+nrm(libellé) (ligne calculée d'un bloc) ou 's:'+nrm(sous-titre) (« ## » du texte du bloc) ; image sans ligne = toute la page.
+   meta/regles : {txt:{<bloc>:texte}, blocs:[{k,t}]} (texte libre de chaque bloc, blocs ajoutés).
    Image uid : vignette portraits/ill-rg-<id>-<uid>, grande image table images (même clé).
    Affichage : imgs dans l'ordre, puis les images de la note absentes de imgs (ajoutées à la main).
-   Lecture pour tous ; gestion en mode édition : notes (créer, renommer, supprimer) et images (ajouter, ordre, retirer). */
+   Lecture pour tous ; MJ et gestion : pages (créer, modifier, supprimer), images (ajouter, ordre, retirer, lignes), texte des blocs, blocs ajoutés. */
 const rgPre=f=>'ill-rg-'+f.id+'-';
 const rgNotes=()=>fiAll().filter(f=>f.genre==='regle').sort((a,b)=>((+a.ord||0)-(+b.ord||0))||(a.nom||'').localeCompare(b.nom||'','fr',{sensitivity:'base'}));
+const rgKeys=()=>RG_SEC.map(x=>x[0]).concat(((S.rgCfg&&S.rgCfg.blocs)||[]).map(b=>b.k));
+const rgBk=f=>f&&f.bloc&&rgKeys().includes(f.bloc)?f.bloc:'rg-l';
+const rgNotesOf=k=>rgNotes().filter(f=>rgBk(f)===k);
+const rgTxt=k=>String(((S.rgCfg&&S.rgCfg.txt)||{})[k]||'');
+const rgSubs=t=>String(t||'').split('\n').map(l=>l.trim()).filter(l=>/^##\s+\S/.test(l)).map(l=>l.replace(/^##\s+/,'').trim());
 function rgImgs(f){const P=S.ptr||{},pre=rgPre(f),L=(f.imgs||[]).map(u=>pre+u).filter(k=>P[k]),seen=new Set(L);
   return L.concat(Object.keys(P).filter(k=>k.startsWith(pre)&&!seen.has(k)).sort());}
 const rgNb=n=>n+' image'+(n>1?'s':'');
-function rgPane(){const E=canEdit(),f=S.rgNote&&S.fiches[S.rgNote];
-  if(f&&f.genre==='regle')return rgNoteView(f);S.rgNote=null;
-  const L=rgNotes();let h='';
-  if(!S.fichesReady)return `<div class="card empty">Chargement…</div>`;
-  h+=L.length?`<div class="plst rglst">${L.map(n=>{const K=rgImgs(n),im=K.length&&S.ptr[K[0]];
-    return `<button type="button" class="pli rgli" data-act="rgOpen" data-id="${esc(n.id)}"><span class="rgth">${im?`<img src="${im}" alt="">`:''}</span><span class="ptx"><b>${esc(n.nom)}</b><small>${rgNb(K.length)}</small></span><span aria-hidden="true" class="pch">›</span></button>`;}).join('')}</div>`
-    :`<div class="muted small">Aucune page du livre pour l'instant.</div>`;
-  if(E)h+=`<div class="radd"><button class="btn" data-act="rgNoteEd" data-id="">+ Page du livre</button></div>`;
-  return h;}
+/* Lignes d'un bloc auxquelles relier une image : lignes calculées, puis sous-titres du texte */
+function rgLinesOf(k){const D=typeof rgData==='function'?rgData():{},L=(D[k]||[]).map(r=>({lk:'l:'+nrm(r[0]),lab:r[0]}));
+  for(const t of rgSubs(rgTxt(k)))if(!L.some(x=>x.lk==='s:'+nrm(t)))L.push({lk:'s:'+nrm(t),lab:t});return L;}
+function rgLineImgs(bk,lk){const out=[];for(const f of rgNotesOf(bk)){const K=rgImgs(f),pre=rgPre(f),Lk=f.lien||{};K.forEach((k,i)=>{if((Lk[k.slice(pre.length)]||[]).includes(lk))out.push({k,lab:f.nom+' · '+(i+1)+' / '+K.length});});}return out;}
+function rgLineBtn(bk,lk){const L=rgLineImgs(bk,lk);if(!L.length)return '';const im=S.ptr&&S.ptr[L[0].k];
+  return ` <button type="button" class="rglb" data-act="rgLView" data-b="${esc(bk)}" data-l="${esc(lk)}">${im?`<img src="${im}" alt="">`:''}<span>${L.length>1?'Pages du livre · '+L.length:'Page du livre'} ›</span></button>`;}
+/* Texte libre du bloc : chaque « ## sous-titre » porte le bouton de ses images */
+function rgTxtHtml(k){const t=rgTxt(k);if(!t.trim())return '';const seg=[];let cur={h:'',L:[]};
+  for(const l of t.split('\n')){if(/^\s*##\s+\S/.test(l)){seg.push(cur);cur={h:l.trim().replace(/^##\s+/,'').trim(),L:[]};}else cur.L.push(l);}seg.push(cur);
+  return `<div class="rgtx">${seg.map(s=>(s.h?`<h4 class="fih">${fiInline(s.h)}</h4>`:'')+(s.L.join('\n').trim()?fiRich(s.L.join('\n'),true):'')+(s.h?`<div class="rgtxb">${rgLineBtn(k,'s:'+nrm(s.h))}</div>`:'')).join('')}</div>`;}
+function rgTxtBlk(k){const t=rgTxt(k),n=rgSubs(t).length,E=canEdit();
+  return rgTxtHtml(k)+(E?`<div class="rgpen"><button type="button" class="ibtn" data-act="rgTxtEd" data-b="${esc(k)}" aria-label="Modifier le texte du bloc">${ICON.crayon}</button><span class="muted small">${t.trim()?'Texte du bloc'+(n?' · '+n+' sous-titre'+(n>1?'s':''):''):'Ajouter un texte au bloc'}</span></div>`:'');}
+function rgPagesBlk(k){const E=canEdit(),L=rgNotesOf(k);if(!L.length&&!E)return '';
+  let h=`<div class="rgpg"><div class="rgpgh">${ICON.livre}Pages du livre</div>`;
+  h+=L.length?`<div class="plst rglst">${L.map(n=>{const K=rgImgs(n),im=K.length&&S.ptr[K[0]],nl=Object.values(n.lien||{}).filter(x=>x&&x.length).length;
+    return `<button type="button" class="pli rgli" data-act="rgOpen" data-id="${esc(n.id)}"><span class="rgth">${im?`<img src="${im}" alt="">`:''}</span><span class="ptx"><b>${esc(n.nom)}</b><small>${rgNb(K.length)}${nl?' · '+nl+' reliée'+(nl>1?'s':'')+' à des lignes':''}</small></span><span aria-hidden="true" class="pch">›</span></button>`;}).join('')}</div>`
+    :`<div class="muted small">Aucune page pour ce bloc.</div>`;
+  if(E&&k!=='rg-l')h+=`<div class="radd"><button class="btn" data-act="rgNoteEd" data-id="" data-b="${esc(k)}">+ Page du livre</button></div>`;
+  return h+'</div>';}
 function rgNoteView(f){const E=canEdit(),K=rgImgs(f);
   let h=`<h2 style="margin-top:2px">${esc(f.nom)}</h2><div class="muted small">${rgNb(K.length)}${K.length?' · toucher pour agrandir':''}</div>`;
-  if(E)h+=`<div style="margin:8px 0"><button type="button" class="edl" data-act="rgNoteEd" data-id="${esc(f.id)}">${ICON.crayon} Renommer, supprimer</button></div>`;
+  if(E)h+=`<div style="margin:8px 0"><button type="button" class="edl" data-act="rgNoteEd" data-id="${esc(f.id)}">${ICON.crayon} Bloc, lignes, renommer, supprimer</button></div>`;
   h+=K.length?`<div class="rggrid">${K.map((k,i)=>`<div class="rgcell"><button type="button" class="rgimg" data-act="rgView" data-id="${esc(f.id)}" data-i="${i}" aria-label="Agrandir l'image ${i+1} sur ${K.length}"><img src="${S.ptr[k]}" alt=""></button>${E?`<div class="rgtools"><button type="button" class="ibtn" data-act="rgMv" data-k="${esc(k)}" data-v="-1" aria-label="Avancer l'image ${i+1}"${i?'':' disabled'}>‹</button><button type="button" class="ibtn" data-act="rgMv" data-k="${esc(k)}" data-v="1" aria-label="Reculer l'image ${i+1}"${i<K.length-1?'':' disabled'}>›</button>${S.confirm==='rgd:'+k?`<button type="button" class="ibtn rgko" data-act="rgDelOk" data-k="${esc(k)}" aria-label="Confirmer le retrait de l'image ${i+1}">Retirer ?</button>`:`<button type="button" class="ibtn" data-act="rgDel" data-k="${esc(k)}" aria-label="Retirer l'image ${i+1}">✕</button>`}</div>`:''}</div>`).join('')}</div>`
     :'<div class="card empty">Aucune image pour l\'instant.</div>';
   if(E)h+=`<div class="radd"><label class="btn" style="cursor:pointer">+ Ajouter une image<input type="file" accept="image/*" data-ptrfile="${esc(rgPre(f)+fiRid('u'))}" data-plab="${esc(f.nom)}" hidden></label></div><div class="muted small">La vignette se recadre, l'image entière reste visible en grand.</div>`;
   return h;}
 function rgSave(f,K){const n=clone(f),pre=rgPre(f);n.imgs=K.map(k=>k.slice(pre.length));fiSave(n);}
-function rgSheet(g){if(g.kind!=='rgNote'||!canEdit())return null;const f=g.id&&S.fiches[g.id];
-  return fiShell(g,f?'Note : '+f.nom:'Nouvelle note',`<h2>${f?esc(f.nom):'Nouvelle note'}</h2>
+function rgCfgSave(o){S.rgCfg=o;persist('meta/regles',o);}
+function rgSheet(g){if(!canEdit())return null;
+  if(g.kind==='rgTxt'){const sc=rgSecs().find(x=>x[0]===g.b);if(!sc)return null;const cust=!!sc[3],np=rgNotesOf(g.b).length;
+    return fiShell(g,'Texte du bloc : '+sc[1],`<h2>${esc(sc[1])}</h2>
+      ${cust?`<div class="field"><label for="rgBn">Nom du bloc</label><input id="rgBn" type="text" data-fin="nom" value="${esc(g.nom||'')}" autocomplete="off"></div>`:''}
+      <div class="field"><span class="flab">Texte du bloc</span><div class="fiedw"><div id="fiEd" class="fied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texte du bloc" spellcheck="true">${fiEdHtml(g.txt)}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div>
+      <div class="muted small">« ## » en début de ligne : un sous-titre, auquel relier des images des pages du livre (crayon de la page). « - » : une liste ; « *** » seul : un séparateur ; <b>@</b> : un lien vers une fiche.</div></div>
+      ${g.err?`<div class="small" role="alert" style="color:var(--bad)">${esc(g.err)}</div>`:''}
+      <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="rgTxtSave">Enregistrer</button></div>
+      ${cust?`<div class="fidel">${np?`<div class="muted small">Pour supprimer ce bloc, range d'abord ses ${np} page${np>1?'s':''} dans un autre bloc.</div>`:g.confirm?`<div class="muted small">Supprimer le bloc « ${esc(sc[1])} » et son texte ?</div><div class="actions"><button class="btn ghost" data-act="rgBlkNo">Annuler</button><button class="btn" style="color:var(--bad)" data-act="rgBlkDelOk">Confirmer</button></div>`:`<button class="btn ghost" style="color:var(--bad)" data-act="rgBlkDel">Supprimer le bloc</button>`}</div>`:''}`);}
+  if(g.kind!=='rgNote')return null;const f=g.id&&S.fiches[g.id],SC=rgSecs().filter(x=>x[0]!=='rg-l');
+  const bsel=`<select id="rgBl" data-fin="bloc">${g.bloc==='rg-l'?'<option value="rg-l" selected>— à ranger —</option>':''}${SC.map(([k,t])=>`<option value="${esc(k)}"${g.bloc===k?' selected':''}>${esc(t)}</option>`).join('')}<option value="__new"${g.bloc==='__new'?' selected':''}>+ Nouveau bloc…</option></select>`;
+  let im='';if(f){const K=rgImgs(f),pre=rgPre(f),LL=g.bloc&&g.bloc!=='__new'?rgLinesOf(g.bloc):[];
+    im=`<div class="field"><span class="flab">Images et lignes reliées</span><div class="muted small">Une image reliée s'ouvre aussi depuis sa ligne ; elle peut servir à plusieurs lignes. Les sous-titres du texte du bloc sont proposés.</div>${K.length?K.map((k,i)=>{const u=k.slice(pre.length),on=(g.lien[u]||[]).filter(x=>LL.some(l=>l.lk===x));
+      return `<div class="rglk"><span class="rgth"><img src="${S.ptr[k]}" alt=""></span><span class="rglkn">${i+1}</span><span class="rglkp"><button type="button" class="rgpill" data-act="rgLk" data-u="${esc(u)}" data-l="" aria-pressed="${!on.length}">Toute la page</button>${LL.map(l=>`<button type="button" class="rgpill" data-act="rgLk" data-u="${esc(u)}" data-l="${esc(l.lk)}" aria-pressed="${on.includes(l.lk)}">${esc(l.lab)}</button>`).join('')}</span></div>`;}).join(''):'<div class="muted small">Aucune image pour l\'instant.</div>'}</div>`;}
+  return fiShell(g,f?'Page : '+f.nom:'Nouvelle page du livre',`<h2>${f?esc(f.nom):'Nouvelle page du livre'}</h2>
     <div class="field"><label for="rgNm">Titre</label><input id="rgNm" type="text" data-fin="nom" value="${esc(g.nom||'')}" autocomplete="off"></div>
-    <div class="field"><label for="rgOr">Ordre dans la liste</label><input id="rgOr" type="number" data-fin="ord" value="${esc(String(g.ord||''))}"></div>
+    <div class="field"><label for="rgBl">Bloc</label>${bsel}</div>
+    ${g.bloc==='__new'?`<div class="field"><label for="rgNb">Nom du nouveau bloc</label><input id="rgNb" type="text" data-fin="nbl" value="${esc(g.nbl||'')}" autocomplete="off"><div class="muted small">Ajouté à la fin des Règles.</div></div>`:''}
+    <div class="field"><label for="rgOr">Ordre dans le bloc</label><input id="rgOr" type="number" data-fin="ord" value="${esc(String(g.ord||''))}"></div>
+    ${im}
     ${g.err?`<div class="small" role="alert" style="color:var(--bad)">${esc(g.err)}</div>`:''}
     <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="rgNoteSave">${f?'Enregistrer':'Créer'}</button></div>
-    ${f?`<div class="fidel">${g.confirm?`<div class="muted small">Supprimer « ${esc(f.nom)} » et ses ${rgNb(rgImgs(f).length)} ?</div><div class="actions"><button class="btn ghost" data-act="rgNoteNo">Annuler</button><button class="btn" style="color:var(--bad)" data-act="rgNoteDelOk">Confirmer</button></div>`:`<button class="btn ghost" style="color:var(--bad)" data-act="rgNoteDel">Supprimer la note</button>`}</div>`:''}`);}
+    ${f?`<div class="fidel">${g.confirm?`<div class="muted small">Supprimer « ${esc(f.nom)} » et ses ${rgNb(rgImgs(f).length)} ?</div><div class="actions"><button class="btn ghost" data-act="rgNoteNo">Annuler</button><button class="btn" style="color:var(--bad)" data-act="rgNoteDelOk">Confirmer</button></div>`:`<button class="btn ghost" style="color:var(--bad)" data-act="rgNoteDel">Supprimer la page</button>`}</div>`:''}`);}
+const rgGoSec=k=>{S.rgNote=null;S.confirm=null;S.shFold={...(S.shFold||{}),[k]:false};render();requestAnimationFrame(()=>{const el=document.getElementById('sec-'+k);if(el)el.scrollIntoView({block:'start'});});};
 function rgAct(a,d){const g=S.dlg;if(typeof rgPageAct==='function'&&rgPageAct(a,d))return true; /* UX3 */
   if(a==='rgTab'){S.rgTab=d.v==='img'?'img':'';S.rgNote=null;S.confirm=null;window.scrollTo(0,0);render();return true;}
-  if(a==='rgOpen'){const f=S.fiches[d.id];if(!f||f.genre!=='regle')return true;S.rgTab='img';S.rgNote=f.id;S.shFold={...(S.shFold||{}),'rg-l':false};S.confirm=null;window.scrollTo(0,0);render();return true;}
-  if(a==='rgBack'){S.rgNote=null;S.confirm=null;S.shFold={...(S.shFold||{}),'rg-l':false};render();requestAnimationFrame(()=>{const el=document.getElementById('sec-rg-l');if(el)el.scrollIntoView({block:'start'});});return true;}
+  if(a==='rgOpen'){const f=S.fiches[d.id];if(!f||f.genre!=='regle')return true;S.rgTab='img';S.rgNote=f.id;S.confirm=null;window.scrollTo(0,0);render();return true;}
+  if(a==='rgBack'){const f=S.rgNote&&S.fiches[S.rgNote];rgGoSec(d.k||(f?rgBk(f):'rg-m'));return true;}
   if(a==='rgView'){const f=S.fiches[d.id];if(!f)return true;const K=rgImgs(f),L=K.map((k,i)=>({k,lab:f.nom+' · '+(i+1)+' / '+K.length})),i=+d.i||0;if(!L[i])return true;fiViewer(S.ptr[L[i].k],L[i].k,L[i].lab,{L,i});return true;}
+  if(a==='rgLView'){const L=rgLineImgs(d.b,d.l);if(!L.length)return true;fiViewer(S.ptr[L[0].k],L[0].k,L[0].lab,{L,i:0});return true;}
   if(!canEdit())return true;
-  if(a==='rgNoteEd'){const f=d.id&&S.fiches[d.id];fiOpenDlg({kind:'rgNote',id:f?f.id:'',nom:f?f.nom:'',ord:f?(f.ord||''):(rgNotes().length+1)});render();return true;}
+  if(a==='rgTxtEd'){const sc=rgSecs().find(x=>x[0]===d.b);if(!sc)return true;fiOpenDlg({kind:'rgTxt',b:d.b,nom:sc[1],txt:rgTxt(d.b)});render();return true;}
+  if(a==='rgTxtSave'&&g&&g.kind==='rgTxt'){const ed=document.getElementById('fiEd'),txt=ed?fiSer(ed):(g.txt||''),C=clone(S.rgCfg||{}),sc=rgSecs().find(x=>x[0]===g.b);if(!sc)return true;
+    if(sc[3]){const nom=(g.nom||'').trim();if(!nom){g.err='Le nom du bloc est obligatoire.';S._fiRedraw=true;render();return true;}C.blocs=(C.blocs||[]).map(b=>b.k===g.b?{...b,t:nom}:b);}
+    /* sous-titre renommé (même nombre de sous-titres) : ses images restent reliées */
+    const o=rgSubs(rgTxt(g.b)),nv=rgSubs(txt),M={};if(o.length===nv.length)o.forEach((t,i)=>{if(nrm(t)!==nrm(nv[i]))M['s:'+nrm(t)]='s:'+nrm(nv[i]);});
+    if(Object.keys(M).length)for(const f of rgNotesOf(g.b)){let ch=false;const n=clone(f);for(const u in n.lien||{}){const L=n.lien[u].map(x=>M[x]||x);if(L.join()!==n.lien[u].join()){n.lien[u]=L;ch=true;}}if(ch)fiSave(n);}
+    C.txt={...(C.txt||{}),[g.b]:txt};if(!txt.trim())delete C.txt[g.b];FI_AT=null;S.dlg=null;rgCfgSave(C);render();setTimeout(()=>toast('Enregistré'),0);return true;}
+  if(a==='rgBlkDel'&&g){g.confirm=true;S._fiRedraw=true;render();return true;}
+  if(a==='rgBlkNo'&&g){g.confirm=false;S._fiRedraw=true;render();return true;}
+  if(a==='rgBlkDelOk'&&g&&g.kind==='rgTxt'){if(rgNotesOf(g.b).length)return true;const C=clone(S.rgCfg||{});C.blocs=(C.blocs||[]).filter(b=>b.k!==g.b);if(C.txt)delete C.txt[g.b];S.dlg=null;rgCfgSave(C);render();setTimeout(()=>toast('Bloc supprimé'),0);return true;}
+  if(a==='rgNoteEd'){const f=d.id&&S.fiches[d.id],bk=f?rgBk(f):(d.b&&rgKeys().includes(d.b)?d.b:RG_SEC[0][0]);
+    fiOpenDlg({kind:'rgNote',id:f?f.id:'',nom:f?f.nom:'',bloc:bk,nbl:'',lien:clone((f&&f.lien)||{}),ord:f?(f.ord||''):(rgNotesOf(bk).length+1)});render();return true;}
+  if(a==='rgLk'&&g&&g.kind==='rgNote'){const L=g.lien[d.u]||[];if(!d.l)delete g.lien[d.u];else{const n=L.includes(d.l)?L.filter(x=>x!==d.l):L.concat(d.l);if(n.length)g.lien[d.u]=n;else delete g.lien[d.u];}S._fiRedraw=true;render();return true;}
   if(a==='rgNoteSave'&&g&&g.kind==='rgNote'){const nom=(g.nom||'').trim();if(!nom){g.err='Le titre est obligatoire.';S._fiRedraw=true;render();return true;}
+    let bk=g.bloc;if(bk==='__new'){const t=(g.nbl||'').trim();if(!t){g.err='Donne un nom au nouveau bloc.';S._fiRedraw=true;render();return true;}
+      const ex=rgSecs().find(x=>nrm(x[1])===nrm(t));if(ex)bk=ex[0];else{const C=clone(S.rgCfg||{});bk=fiRid('rx-');C.blocs=(C.blocs||[]).concat({k:bk,t});rgCfgSave(C);}}
     const now=new Date().toISOString(),f=g.id&&S.fiches[g.id],n=f?clone(f):{id:fiRid('f-'),genre:'regle',nom:'',ord:0,imgs:[],kanka:'',vis:'rev',par:ME||'',cree:now};
-    n.nom=nom;n.ord=+g.ord||0;S.dlg=null;if(!f){S.rgTab='img';S.rgNote=n.id;}fiSave(n);setTimeout(()=>toast('Enregistré'),0);return true;}
+    n.nom=nom;n.ord=+g.ord||0;if(bk&&bk!=='rg-l')n.bloc=bk;
+    /* liens vers des lignes du bloc choisi seulement */
+    const LL=rgLinesOf(bk).map(x=>x.lk),Lk={};for(const u in g.lien||{}){const L=(g.lien[u]||[]).filter(x=>LL.includes(x));if(L.length)Lk[u]=L;}if(Object.keys(Lk).length)n.lien=Lk;else delete n.lien;
+    S.dlg=null;if(!f){S.rgTab='img';S.rgNote=n.id;}fiSave(n);setTimeout(()=>toast('Enregistré'),0);return true;}
   if(a==='rgNoteDel'&&g){g.confirm=true;S._fiRedraw=true;render();return true;}
   if(a==='rgNoteNo'&&g){g.confirm=false;S._fiRedraw=true;render();return true;}
-  if(a==='rgNoteDelOk'&&g&&g.kind==='rgNote'){const f=S.fiches[g.id];if(!f)return true;let p=false;
+  if(a==='rgNoteDelOk'&&g&&g.kind==='rgNote'){const f=S.fiches[g.id];if(!f)return true;let p=false;const bk=rgBk(f);
     for(const k of rgImgs(f)){fiBigDel(k);if(S.ptr&&S.ptr[k]){const m={...S.ptr};delete m[k];S.ptr=m;persistDel('portraits/'+k);p=true;}}
     if(p){S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});}
-    const m={...S.fiches};delete m[f.id];S.fiches=m;persistDel('fiches/'+f.id);S.dlg=null;S.rgNote=null;render();setTimeout(()=>toast('Note supprimée'),0);return true;}
+    const m={...S.fiches};delete m[f.id];S.fiches=m;persistDel('fiches/'+f.id);S.dlg=null;rgGoSec(bk);setTimeout(()=>toast('Page supprimée'),0);return true;}
   const f=S.rgNote&&S.fiches[S.rgNote];if(!f)return true;const K=rgImgs(f),i=K.indexOf(d.k);
   if(a==='rgMv'){const j=i+(+d.v||0);if(i<0||j<0||j>=K.length)return true;[K[i],K[j]]=[K[j],K[i]];rgSave(f,K);return true;}
   if(a==='rgDel'){S.confirm='rgd:'+d.k;render();return true;}
-  if(a==='rgDelOk'){if(i<0)return true;S.confirm=null;fiBigDel(d.k);const m={...S.ptr};delete m[d.k];S.ptr=m;persistDel('portraits/'+d.k);S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});K.splice(i,1);rgSave(f,K);return true;}
+  if(a==='rgDelOk'){if(i<0)return true;S.confirm=null;fiBigDel(d.k);const m={...S.ptr};delete m[d.k];S.ptr=m;persistDel('portraits/'+d.k);S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});K.splice(i,1);const n=clone(f),u=d.k.slice(rgPre(f).length);if(n.lien&&n.lien[u]){delete n.lien[u];}n.imgs=K.map(k=>k.slice(rgPre(f).length));fiSave(n);return true;}
   return true;}
-FI_DLG.add('rgNote');
+FI_DLG.add('rgNote');FI_DLG.add('rgTxt');FI_ED.add('rgTxt');
+document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.id==='rgBl'&&S.dlg&&S.dlg.kind==='rgNote'){S.dlg.bloc=t.value;S._fiRedraw=true;render();}});
 
 /* ---------- Chronologies (26/11/2026, import Kanka fin) ----------
    Fiche genre « chrono » (règle des fiches) : desc, eres:[{id, nom, deb, fin, col, seances}], els:[{id, era, nom, date, an, txt, rev, cree, par}].

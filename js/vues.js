@@ -448,8 +448,13 @@ function pcSheet(g){const c=S.chars[g.id];if(!c)return null;const ed=canEditC(c)
   return h+`</div></div>`;}
 function newPSheet(){return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Nouveau joueur"><div class="in"><div class="shd"><h2>Nouveau joueur</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="frow"><div class="field"><label for="np-n">Nom</label><input id="np-n" type="text" data-np="nom" value="${esc(S.newP.nom)}"></div><div class="field"><label for="np-r">Rôle</label><select id="np-r" data-np="role">${['Joueur','MJ'].map(r=>`<option${S.newP.role===r?' selected':''}>${r}</option>`).join('')}</select></div></div><div class="actions"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="addP">Ajouter</button></div></div></div>`;}
 /* UX3 (28/11/2026) : Règles en une page, 6 sections repliables, formules en clair ; fonctionnement de l'appli retiré */
-const rgLine=(lab,txt,x)=>`<div class="rgr"><b>${esc(lab)}</b><span>${esc(txt)}${x&&x.pp?` <button type="button" class="lnk" data-act="rgPP" data-p="${esc(x.pp)}">Tableau de PP · ${x.n} élément${x.n>1?'s':''} ›</button>`:''}</span></div>`;
-const RG_SEC=[['rg-c','Création','creation'],['rg-b','Barèmes d\'XP','couts'],['rg-p','Points de personnage','profils'],['rg-pf','Profils et points de personnage','profils'],['rg-r','Récompenses','couts'],['rg-f','Gestion de fief','fief'],['rg-l','Pages du livre','']];
+/* 19/12/2026 : bk = bloc de la ligne ; bouton « Page(s) du livre » quand des images y sont reliées */
+const rgLine=(lab,txt,x,bk)=>`<div class="rgr"><b>${esc(lab)}</b><span>${esc(txt)}${x&&x.pp?` <button type="button" class="lnk" data-act="rgPP" data-p="${esc(x.pp)}">Tableau de PP · ${x.n} élément${x.n>1?'s':''} ›</button>`:''}${bk&&typeof rgLineBtn==='function'?rgLineBtn(bk,'l:'+nrm(lab)):''}</span></div>`;
+/* 19/12/2026 : blocs dans l'ordre choisi ; Points de personnage fusionné dans Barèmes de progression ; plus de bloc « Pages du livre » (chaque page a son bloc) */
+const RG_SEC=[['rg-m','Manœuvres de combat',''],['rg-cs','Compétences, spécialités et Fortune',''],['rg-pf','Profils et points de personnage','profils'],['rg-f','Gestion de fief','fief'],['rg-b','Barèmes de progression','couts'],['rg-c','Création','creation'],['rg-r','Récompenses','couts']];
+/* Blocs affichés : fixes, puis blocs ajoutés (meta/regles.blocs), puis « Pages à ranger » s'il en reste */
+function rgSecs(){const L=RG_SEC.slice();for(const b of (S.rgCfg&&S.rgCfg.blocs)||[])if(b&&b.k&&b.t)L.push([b.k,b.t,'',1]);
+  if(typeof rgNotes==='function'&&rgNotes().some(f=>rgBk(f)==='rg-l'))L.push(['rg-l','Pages à ranger','']);return L;}
 const xpv=n=>n+' XP × niveau visé';
 /* Contenu des sections en lignes [libellé, texte] (aussi utilisé par la recherche globale) */
 function rgData(){const R=RULES,P=STAGES,v=PRM;
@@ -483,18 +488,19 @@ function rgData(){const R=RULES,P=STAGES,v=PRM;
     ['Points de personnage',`PP = rang de chaque profil, + ${v.ppMaj} pour le majeur, + ${v.ppMin} pour le mineur ; non dépensés à la création : perdus.`],
     ['Spécialité offerte','L\'activité principale achetée à la création offre une spécialité, choisie à la création (proposée par le tableau de PP).'],
     ['Fin de création',`${v.trPJ} traits de caractère · ${v.xpStart} XP de départ · validation par le MJ.`]];
-  return {'rg-c':c,'rg-b':b,'rg-p':pp,'rg-pf':pf,'rg-r':r};}
+  return {'rg-c':c,'rg-b':b.concat(pp),'rg-pf':pf,'rg-r':r};}
 function viewRules(){const f=S.rgNote&&S.fiches&&S.fiches[S.rgNote];
-  if(f&&f.genre==='regle')return `${crumb(['Règles','data-act="rgBack"'],['Pages du livre','data-act="rgBack"'],[''])}`+rgNoteView(f);
-  const D=rgData(),E=canEdit(),d=pVerDate();
+  if(f&&f.genre==='regle'){const bk=rgBk(f),sc=rgSecs().find(x=>x[0]===bk);return `${crumb(['Règles','data-act="rgBack"'],[sc?sc[1]:'Règles',`data-act="rgBack" data-k="${esc(bk)}"`],[''])}`+rgNoteView(f);}
+  const D=rgData(),E=canEdit(),d=pVerDate(),SC=rgSecs();
   const pen=(tab,t)=>E&&tab?`<div class="rgpen"><button type="button" class="ibtn" data-act="rgParam" data-v="${tab}" aria-label="Modifier ${esc(t)} dans Paramètres" title="Modifier dans Paramètres">${ICON.crayon}</button><span class="muted small">Modifier dans Paramètres</span></div>`:'';
-  const body=k=>k==='rg-f'?(typeof fgRules==='function'?fgRules():''):k==='rg-l'?rgPane():`<div class="rgl">${D[k].map(r=>rgLine(r[0],r[1],r[2])).join('')}</div>`;
-  const sum={'rg-c':'Caractéristiques, compétences, Contact, langues, PP','rg-b':'Féerie, Masque, caractéristiques, compétences, paliers, arts obscurs','rg-p':'PP gagnés par rang de profil, titre, profil d\'un PNJ','rg-pf':'6 profils · compétences, titres, tableaux de PP','rg-r':'Secrets, races, Rang d\'héritage, part des PNJ','rg-f':'Caractéristiques, ressources, population, difficultés','rg-l':(()=>{const L=typeof rgNotes==='function'?rgNotes():[];return L.length+' page'+(L.length>1?'s':'');})()};
-  const toc=`<nav class="rgtoc only-pc" aria-label="Sommaire des règles">${RG_SEC.map(([k,t])=>`<button type="button" class="chip" data-act="rgGo" data-k="${k}">${esc(t)}</button>`).join('')}</nav>`;
-  const secs=RG_SEC.map(([k,t,tab])=>`<div id="sec-${k}">${cBlk(k,esc(t),esc(sum[k]),pen(tab,t)+body(k))}</div>`).join('');
+  const body=k=>(k==='rg-f'?(typeof fgRules==='function'?fgRules():''):D[k]?`<div class="rgl">${D[k].map(r=>rgLine(r[0],r[1],r[2],k)).join('')}</div>`:'')+(k==='rg-l'?'':rgTxtBlk(k))+rgPagesBlk(k);
+  const sum0={'rg-c':'Caractéristiques, compétences, Contact, langues, PP','rg-b':'Féerie, Masque, caractéristiques, compétences, paliers, arts obscurs, PP gagnés, titre de profil','rg-pf':'6 profils · compétences, titres, tableaux de PP','rg-r':'Secrets, races, Rang d\'héritage, part des PNJ','rg-f':'Caractéristiques, ressources, population, difficultés','rg-l':'Pages sans bloc : choisis leur bloc avec le crayon'};
+  const sum=k=>{const st=rgSubs(rgTxt(k)),n=rgNotesOf(k).length,a=sum0[k]||st.join(', ');return esc(a)+(n?`<span class="rgnb">${ICON.livre}${n} page${n>1?'s':''} du livre</span>`:'');};
+  const toc=`<nav class="rgtoc only-pc" aria-label="Sommaire des règles">${SC.map(([k,t])=>`<button type="button" class="chip" data-act="rgGo" data-k="${k}">${esc(t)}</button>`).join('')}</nav>`;
+  const secs=SC.map(([k,t,tab])=>`<div id="sec-${k}">${cBlk(k,esc(t),sum(k),pen(tab,t)+body(k))}</div>`).join('');
   return `<div class="rgwrap"><div class="rgside"><h2 style="margin-top:4px">Règles</h2>${toc}</div><div class="rgmain">${secs}<div class="muted small" style="margin-top:10px">${d?'Règles en vigueur depuis le '+fmtDate(d):''}${d&&isTech()?' · ':''}${isTech()?'<button type="button" class="lnk" data-act="rgParam" data-v="couts">Versions</button>':''}</div></div></div>`;
 }
-const SHFOLD_RG=['rg-c','rg-b','rg-p','rg-pf','rg-r','rg-f','rg-l']; /* sections repliées par défaut */
+const SHFOLD_RG=['rg-m','rg-cs','rg-pf','rg-f','rg-b','rg-c','rg-r','rg-l']; /* sections repliées par défaut */
 function rgPageAct(a,d){
   if(a==='rgGo'){S.shFold={...(S.shFold||{}),[d.k]:false};S.rgNote=null;render();requestAnimationFrame(()=>{const el=document.getElementById('sec-'+d.k);if(el)el.scrollIntoView({block:'start'});});return true;}
   if(a==='rgPP'){if(typeof pfDraft!=='function'||!PROFILS.includes(d.p))return true;S.dlg={...pfDraft(d.p),tab:'tab',ro:true};render();return true;} /* passe UX (Z6-2) */
@@ -563,7 +569,7 @@ function shStuck(){const t=document.querySelector('#app .tabs6'),hd=document.que
   const on=!!t&&t.getBoundingClientRect().bottom<hb+2;document.body.style.setProperty('--hdb',Math.max(0,Math.round(hb))+'px');{const ap=document.getElementById('app');if(ap){const r=ap.getBoundingClientRect();document.body.style.setProperty('--stkl',Math.round(r.left)+'px');document.body.style.setProperty('--stkw',Math.round(r.width)+'px');}}
   if(document.body.classList.contains('shstuck')!==on){document.body.classList.toggle('shstuck',on);const x=document.querySelector('#app .shstk');if(x)x.setAttribute('aria-hidden',String(!on));if(S.shPick){S._force=true;render();}}}
 if(typeof window.addEventListener==='function'){window.addEventListener('scroll',shStuck,{passive:true});window.addEventListener('resize',shStuck);} /* tests Node : pas de window réel */
-const SHFOLD0={fut:true,'pg-fut':true,lang:true,notab:true,'rg-b':true,'rg-p':true,'rg-pf':true,'rg-r':true,'rg-f':true,'rg-l':true,'pu-c':true,'pu-p':true,'pu-t':true,'pu-a':true,'pu-f':true,'pu-fr':true,'pu-ft':true,'pu-fe':true,'pu-fp':true};
+const SHFOLD0={fut:true,'pg-fut':true,lang:true,notab:true,'rg-m':true,'rg-cs':true,'rg-b':true,'rg-pf':true,'rg-r':true,'rg-f':true,'rg-l':true,'pu-c':true,'pu-p':true,'pu-t':true,'pu-a':true,'pu-f':true,'pu-fr':true,'pu-ft':true,'pu-fe':true,'pu-fp':true};
 const shFolded=(k,empty)=>{const f=(S.shFold||{})[k];return f==null?(!!SHFOLD0[k]||!!empty):f;};
 /* lot 4 : empty = encart vide, replié par défaut (Relations, Situation) */
 function cBlk(k,title,sum,body,add,empty){const fold=shFolded(k,empty),id='cb-'+k;

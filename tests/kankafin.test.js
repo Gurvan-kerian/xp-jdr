@@ -122,7 +122,7 @@ const SHOTS=process.env.SHOTS;
         await click(page,'[data-act="rgNoteEd"][data-id=""]');await wait(page);await page.fill('#rgNm','Tableaux de PP');await click(page,'[data-act="rgNoteSave"]');await wait(page,300);
         const nid=await page.evaluate(()=>S.rgNote);ok(!!nid&&db.get('fiches/'+nid).genre==='regle'&&db.get('fiches/'+nid).nom==='Tableaux de PP','note créée et ouverte');
         ok(/Ajouter une image/.test(await txt(page)),'bouton Ajouter une image');
-        t=await rules(page,'img','rg1');ok(/Renommer, supprimer/.test(t),'note : renommer, supprimer');
+        t=await rules(page,'img','rg1');ok(/Bloc, lignes, renommer, supprimer/.test(t),'note : bloc, lignes, renommer, supprimer');
         await click(page,'[data-act="rgMv"][data-k="ill-rg-rg1-2"][data-v="1"]');await wait(page,300);ok(db.get('fiches/rg1').imgs.join()==='1,2','ordre des images modifié');
         await click(page,'[data-act="rgDel"][data-k="ill-rg-rg1-2"]');await wait(page);await click(page,'[data-act="rgDelOk"][data-k="ill-rg-rg1-2"]');await wait(page,300);
         ok(db.get('fiches/rg1').imgs.join()==='1'&&!db.get('portraits/ill-rg-rg1-2'),'image retirée (vignette supprimée)');

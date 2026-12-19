@@ -210,7 +210,7 @@ const sheet=page=>page.evaluate(()=>document.getElementById('sheetRoot').innerTe
     {const {page,errs,ctx}=await open(browser,base,db,'lorenzo');
       let t=await go(page,"S.view='rules';S.rgNote=null;S.shFold={'rg-c':false,'rg-b':false,'rg-pf':false}");
       ok(await E(page,()=>getComputedStyle(document.querySelector('#app .rgtoc')).display==='none'),'Z6-1 : sommaire masqué au téléphone');
-      ok(await E(page,()=>{const h=[...document.querySelectorAll('#app .rgmain > div[id^=sec-]')].map(d=>d.id);return h[0]==='sec-rg-c';}),'Z6-3 : section « Création » en tête');
+      ok(await E(page,()=>{const h=[...document.querySelectorAll('#app .rgmain > div[id^=sec-]')].map(d=>d.id);return h.slice(0,7).join()==='sec-rg-m,sec-rg-cs,sec-rg-pf,sec-rg-f,sec-rg-b,sec-rg-c,sec-rg-r';}),'19/12 : blocs dans l\'ordre choisi');
       ok(/Masque 4/.test(t)&&/Points de Contact/.test(t)&&/Prestance et en Entregent/.test(t)&&/Spécialité offerte/.test(t),'Z6-3 : règle du livre (Masque 4, Contact, spécialité offerte)');
       ok(/Enseignement/.test(t)&&/−1 ou −2 XP/.test(t),'Z6-3 : ligne Enseignement');
       ok(!/Titre : /.test(t)&&/Tableau de PP · /.test(t),'Z6-2 : « Titre » retiré ; lien vers le tableau de PP');
