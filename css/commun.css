@@ -1603,3 +1603,6 @@ button.gatb{font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .hrdep .field{margin:0}.hrdep #herQ{width:70px}.hrdep select{width:100%}
 .hrh{margin-top:8px}.hrh summary{cursor:pointer}
 .hrhl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+/* 20/12 : vignette dans les options du choix définitif (fiche de race) */
+.rchip.rchth{display:inline-flex;align-items:center;gap:6px}
+.rchip.rchth .illt{border-radius:4px;object-fit:cover;flex:none}

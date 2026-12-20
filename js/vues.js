@@ -681,7 +681,7 @@ function viewSheetTab(c,tab){
     h+=cBlk('avdv','Avantages et désavantages',`${av.length} + ${dv.length}`,(av.length?`<div class="fsub">Avantages</div>`+av.map(e=>item(e[0],e[1],fxLines('av',e[0]))).join(''):'')+(dv.length?`<div class="fsub">Désavantages</div>`+dv.map(e=>item(e[0],e[1],fxLines('dv',e[0]))).join(''):'')||shNone);
     const capL=(x.cap||[]).filter(e=>e&&e[0]);
     const cap=capL.map(e=>{const cid=capIdByName(S.capacites||{},e[0]),th=cid?illThumb('cap',cid,48):'',nm=capLk(e);return th?`<div class="fi fil">${th}<div><b>${nm}</b>${e[1]?`<div class="s">${esc(e[1])}</div>`:''}${fxLines('cap',e[0])}</div></div>`:`<div class="fi"><b>${nm}</b>${e[1]?`<div class="s">${esc(e[1])}</div>`:''}${fxLines('cap',e[0])}</div>`;}).join('')+(c.accru?`<div class="fi"><b>${accLk(c.accru)}</b><div class="fxs${fm==='d'?'':' off'}">Effet : ${esc(c.accru)} +1 · démasqué seulement</div></div>`:'')
-      +(c.capx&&c.capx.nom?`<div class="fi"><b>${capLk([c.capx.nom,'',c.capx.v])}</b><div class="s">Choix définitif de la création</div>${fxLines('cap',c.capx.nom)}</div>`:''); /* lot C */
+      +(c.capx&&c.capx.nom?(()=>{const cid=capIdByName(S.capacites||{},c.capx.nom),th=cid?illThumb('cap',cid,48):'',b=`<b>${capLk([c.capx.nom,'',c.capx.v])}</b><div class="s">Choix définitif de la création</div>${fxLines('cap',c.capx.nom)}`;return th?`<div class="fi fil">${th}<div>${b}</div></div>`:`<div class="fi">${b}</div>`;})():''); /* lot C ; 20/12 : vignette comme les capacités de la race */
     h+=cBlk('cap','Capacités naturelles',String(capL.length+(c.accru?1:0)+(c.capx&&c.capx.nom?1:0)),cap||shNone);
     const at=atoutsOf(c).filter(a=>a&&a.nom);
     h+=cBlk('at','Atouts féeriques',String(at.length),at.map(a=>{const d=(x.at||[]).find(e=>e&&nrmA(e[0])===nrmA(a.nom));

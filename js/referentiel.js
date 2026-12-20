@@ -228,7 +228,7 @@ function refRead(){const g=S.rf,cr=g.id&&S.creatures.find(c=>c.id===g.id);if(!cr
     h+=rBlk('at','Atouts féeriques',na?`2 à choisir parmi ${na}`:'',na?ab:(vis('at')?none:seal),{edit:'atyp',eye:eyeK('atyp','Atouts féeriques')});
     h+=rBlk('comp','Compétences de prédilection','par profil',rCompBlock(x,G,vis),{edit:'comp',eye:eyeK('comp','Compétences de prédilection')});}
   else{/* Pouvoirs et capacités */
-    const ch=(x.choix||[]).length?`<div class="sub2">Choix définitif (une seule option)</div><div style="display:flex;flex-wrap:wrap;gap:6px">${x.choix.map(o=>`<span class="rchip${o[0]==='acc'?' grp':''}">${o[0]==='acc'?accLk(o[1]):capLk([o[1],'',o[2]])}</span>`).join('')}</div>`:'';
+    const ch=(x.choix||[]).length?`<div class="sub2">Choix définitif (une seule option)</div><div style="display:flex;flex-wrap:wrap;gap:6px">${x.choix.map(o=>{const cid=capIdByName(S.capacites||{},o[0]==='acc'?ACC_CAP:o[1]),th=cid?illThumb('cap',cid,22):'';return `<span class="rchip${o[0]==='acc'?' grp':''}${th?' rchth':''}">${th}${o[0]==='acc'?accLk(o[1]):capLk([o[1],'',o[2]])}</span>`;}).join('')}</div>`:'';
     const nb=k=>String(((x[k]||[]).filter(a=>a&&a[0])).length);
     h+=rBlk('cap','Capacités naturelles',nb('cap')+((x.choix||[]).length?' + choix':''),vis('cap')?items(x.cap,'cap')+ch:seal,{edit:'cap',eye:eyeK('cap','Capacités naturelles')});
     const sl=pwSlots(x);
