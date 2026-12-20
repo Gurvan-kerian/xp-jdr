@@ -1,4 +1,4 @@
-/* Rang d'héritage calculé (20/12/2026) ; vignette du choix définitif sur l'onglet Féerie (20/12, v=20261220b) : règle des étoiles, plafond sur le rang disponible, dépenses par tous les joueurs, 3 derniers événements, historique et annulation. Usage : node tests/heritage.test.js — données inventées. */
+/* Rang d'héritage calculé (20/12/2026) ; vignette du choix définitif sur l'onglet Féerie (20/12, v=20261220b), vignettes des pouvoirs et du choix sur la fiche de race (v=20261220c) : règle des étoiles, plafond sur le rang disponible, dépenses par tous les joueurs, 3 derniers événements, historique et annulation. Usage : node tests/heritage.test.js — données inventées. */
 const fs=require('fs'),path=require('path'),http=require('http');
 const {loadApp}=require('./harness.js');
 let chromium;try{({chromium}=require('playwright'));}catch(e){({chromium}=require('/opt/npm-tools/node_modules/playwright'));}
@@ -17,7 +17,8 @@ const DOCS={'meta/schema':{v:2},'players/lorenzo':{id:'lorenzo',nom:'Lorenzo',ro
   'players/anne':{id:'anne',nom:'Anne',role:'Joueur',persos:['kerian']},
   'chars/kerian':{...ch('kerian','Kerian'),capx:{nom:'Sens décuplé',v:'vision'}},
   'meta/capacites':{byId:{'cap-sens':{id:'cap-sens',nom:'Sens décuplé',rev:true,var:[{id:'v-vue',nom:'vision',fx:[]}]}}},
-  'meta/races':{byId:{elfes:{sing:'Elfe',plur:'Elfes',car:{},cap:[],choix:[['acc','Agilité'],['cap','cap-sens','v-vue']],traits:[],eye:{fiche:true,cap:true},pw:{m:[],d:[],p:'',l:''}}}},'meta/creatures':{list:[{id:'elfes',nom:'Elfes',fam:'trad'}]},
+  'meta/races':{byId:{elfes:{sing:'Elfe',plur:'Elfes',car:{},cap:[],choix:[['acc','Agilité'],['cap','cap-sens','v-vue']],traits:[],eye:{fiche:true,cap:true,pw:[true,true,true,true,true,true,true,true]},pw:{m:['pw-a'],d:[],p:'',l:''}}}},
+  'meta/pouvoirs':{byId:{'pw-a':{id:'pw-a',nom:'Coup d\'œil',rev:true}}},'meta/creatures':{list:[{id:'elfes',nom:'Elfes',fam:'trad'}]},
   'meta/calendrier':{date:{a:1900,m:5,j:10}},
   'meta/heritage':{score:'6',delta:0,deps:[{id:'hd-ant',q:7,at:12,lab:'Dépenses antérieures',ant:true}]},
   'gains/all':{events:[]}};
@@ -75,10 +76,11 @@ const fill=async(page,sel,v)=>{await page.fill(sel,String(v));await page.dispatc
     for(const [me,lab] of [['anne','Joueur'],['lorenzo','MJ'],['gaston','Gestion']]){
       console.log(lab);const {page,errs,ctx}=await open(browser,base,db,me,{width:420,height:900});
       const t=await txt(page);
-      if(me==='anne'){const fe=await page.evaluate(PIX=>{S.ptr=S.ptr||{};S.ptr[illId('cap','cap-sens')]=PIX;window.__PIX=PIX;S.view='sheet';S.sel='kerian';S.shTab='feer';S.dlg=null;S._force=true;render();const b=[...document.querySelectorAll('#app .fi')].find(x=>/Choix définitif/.test(x.textContent));const r=b?{img:!!b.querySelector('img.illt'),t:b.textContent}:null;S.view='team';S._force=true;render();return r;},PIX);
+      if(me==='anne'){const fe=await page.evaluate(PIX=>{S.ptr=S.ptr||{};S.ptr[illId('cap','cap-sens')]=PIX;window.__PIX=PIX;S.ptr[illId('pw','pw-a')]=PIX;S.view='sheet';S.sel='kerian';S.shTab='feer';S.dlg=null;S._force=true;render();const b=[...document.querySelectorAll('#app .fi')].find(x=>/Choix définitif/.test(x.textContent));const r=b?{img:!!b.querySelector('img.illt'),t:b.textContent}:null;S.view='team';S._force=true;render();return r;},PIX);
         ok(fe&&fe.img&&/Sens décuplé \(vision\)/.test(fe.t),'choix définitif : vignette et précision');
-        const rc=await page.evaluate(()=>{S.view='univers';S.uni='creatures';S.rf=rfDraft('elfes');const out=[];for(const b of [...document.querySelectorAll('x')]);for(const t of ['nat','pw','cap','pouv','fiche','info','por']){S.rfTab=t;S._force=true;render();const c=[...document.querySelectorAll('#app .rchip')];if(c.length){out.push(...c.map(x=>({img:!!x.querySelector('img.illt'),t:x.textContent})));break;}}S.rf=null;S.view='team';S._force=true;render();return out;});
-        ok(rc.length===2&&rc.find(x=>/Sens décuplé \(vision\)/.test(x.t)&&x.img),'fiche de race : vignette sur l\'option du choix définitif');}
+        const rc=await page.evaluate(()=>{S.view='univers';S.uni='creatures';S.rf=rfDraft('elfes');const out=[];for(const b of [...document.querySelectorAll('x')]);for(const t of ['nat','pw','cap','pouv','fiche','info','por']){S.rfTab=t;S._force=true;render();const c=[...document.querySelectorAll('#app .rchip')];if(c.length){out.push(...c.map(x=>({img:!!x.querySelector('img.illt'),t:x.textContent})));const p=[...document.querySelectorAll('#app .rslot')].find(x=>/Coup d'œil/.test(x.textContent));window.__pwImg=!!(p&&p.querySelector('img.illt'));break;}}S.rf=null;S.view='team';S._force=true;render();return out;});
+        ok(rc.length===2&&rc.find(x=>/Sens décuplé \(vision\)/.test(x.t)&&x.img),'fiche de race : vignette sur l\'option du choix définitif');
+        ok(await page.evaluate(()=>window.__pwImg),'fiche de race : vignette des pouvoirs');}
       if(me==='anne'){ok(/Rang d'héritage 6/.test(t)&&/★ 12(?!\s*\/)/.test(t),'ligne : rang calculé 6 et ★ 12 sans « / 30 »');}
       await clk(page,'[data-act="herOpen"]');await wait(page);
       let s=await sheet(page);

@@ -234,7 +234,7 @@ function refRead(){const g=S.rf,cr=g.id&&S.creatures.find(c=>c.id===g.id);if(!cr
     const sl=pwSlots(x);
     for(const [lab,a,b] of PWG){let body='',kn=0;
       for(let i=a;i<b;i++){const v=pwVisible(cr,x,i),u=pwUnk(x,i);if(v&&sl[i]&&sl[i]!=='?'&&(G||!u))kn++;
-        body+=`<div class="rslot${v?'':' hid'}"><span>${v?(u&&!G?'<span class="mq-unk">Inconnu</span>':sl[i]&&sl[i]!=='?'?pwLk(x,i)+(u?' <i class="muted small">(inconnu pour la table)</i>':''):u?'<span class="mq-unk">Inconnu</span>':'<span class="mq-unk">—</span>'):'<span class="mq-unk">Scellé</span>'}</span>${G?rfPwEye(S.rf,i,PW_LAB[i]):''}</div>`;}
+        body+=`<div class="rslot${v?'':' hid'}"><span class="rslth">${v?(u&&!G?'<span class="mq-unk">Inconnu</span>':sl[i]&&sl[i]!=='?'?illThumb('pw',sl[i],22)+pwLk(x,i)+(u?' <i class="muted small">(inconnu pour la table)</i>':''):u?'<span class="mq-unk">Inconnu</span>':'<span class="mq-unk">—</span>'):'<span class="mq-unk">Scellé</span>'}</span>${G?rfPwEye(S.rf,i,PW_LAB[i]):''}</div>`;}
       h+=rBlk('pw'+a,lab,`${kn} / ${b-a}`,body,{edit:'pw'});}}
   return h;}
 const vis0=c=>vis(c);
