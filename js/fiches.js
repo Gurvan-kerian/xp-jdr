@@ -2370,7 +2370,7 @@ document.addEventListener('keydown',ev=>{if(S.gate)return;const t=ev.target,typi
    max (rang maximum, 7), cSort (XP par sort, 5), nReq (sorts du niveau inférieur pour monter, 2), niv:[4 noms propres].
    Sorts dans la fiche : sorts:[{id,nom,niv(1-4),type,act,cib,dur,por,res,zon,desc,fx}] ; illustration ill-sort-<id>.
    Personnage : c.arts = {<id de l'art>:{cur,d,sorts:[id]}} ; rang acheté comme une compétence (clé « art:<id> »), sort = achat « aosort:<art>:<sort> ».
-   Onglet Progrès : section invisible tant qu'aucun art n'est débloqué ; le MJ (gestion) débloque quand les prérequis sont atteints. */
+   Onglet Progrès : section invisible tant qu'aucun art n'est débloqué ; le MJ seul débloque quand les prérequis sont atteints. */
 const AO_NIV=['Apprenti','Adepte','Maître','Grand maître'];
 const AO_PACT=new Set(['aoRegOpen','aoRegClose','aoTab','aoPComp','aoPRit','aoPAdd','aoPDel','aoPReset','aoPSave']);
 const AO_RG=['1-2','3-4','5-6','7'];
@@ -2453,7 +2453,7 @@ function aoProgBlock(c,s,ir){if(!c||c.type!=='PJ')return '';const U=Object.keys(
       ${nv>=1?`<div class="ln${canL?' dispo':''}"><span>Apprendre un sort<small>${avail.length?avail.length+' sort'+(avail.length>1?'s':'')+' accessible'+(avail.length>1?'s':''):'aucun sort accessible pour l\'instant'}</small></span>${ed?`<button class="bb" data-act="aoLearn" data-id="${esc(c.id)}" data-f="${esc(f.id)}"${canL?'':' disabled'} aria-label="Apprendre un sort pour ${k} XP">+ ${k}</button>`:''}</div>`:`<div class="ln"><span class="muted small">Les sorts s'apprennent à partir du rang 1.</span></div>`}</div>`;
     if(G&&canEdit()&&!cur&&!K.length&&!aoAtt(c,f).length)b+=`<div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="lnk-bad" data-act="aoLock" data-id="${esc(c.id)}" data-f="${esc(f.id)}">Retirer l'art</button></div>`;
     h+=`<div class="card" style="margin-bottom:10px"><div class="prof-head"><b>${lk({t:'fiche',id:f.id},f.nom)}</b><span style="display:flex;gap:6px;align-items:center"><span class="pill acc">${top?esc(aoPill(f,top)):'débloqué'}</span><span class="pill">Sorts ${K.length}</span></span></div>${b}</div>`;}
-  for(const f of L)h+=`<div class="card aounl" style="margin-bottom:10px"><div class="row2"><span><span class="pill plan">MJ</span> <b>${esc(f.nom)}</b> : prérequis atteints</span><button class="btn pri" data-act="aoUnlock" data-id="${esc(c.id)}" data-f="${esc(f.id)}">Débloquer</button></div><div class="muted small" style="margin-top:4px">Visible de la gestion seulement. La compétence apparaît au rang 0 ; le joueur achète ensuite les rangs.</div></div>`;
+  for(const f of L)h+=`<div class="card aounl" style="margin-bottom:10px"><div class="row2"><span><span class="pill plan">MJ</span> <b>${esc(f.nom)}</b> : prérequis atteints</span><button class="btn pri" data-act="aoUnlock" data-id="${esc(c.id)}" data-f="${esc(f.id)}">Débloquer</button></div><div class="muted small" style="margin-top:4px">Visible du MJ seulement. La compétence apparaît au rang 0 ; le joueur achète ensuite les rangs.</div></div>`;
   return h?`<h2>Arts obscurs</h2>`+h:'';}
 /* ---------- Fiche d'art : sous-titre et blocs ---------- */
 function aoSub(f){const o=f.org&&S.fiches[f.org];return [aoComp(f)?'compétence cachée':'sans compétence',o?(fiSee(o)?lk({t:'fiche',id:o.id},o.nom):''):''].filter(Boolean);}
