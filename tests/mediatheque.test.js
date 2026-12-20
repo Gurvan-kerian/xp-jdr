@@ -228,6 +228,18 @@ const goImages=page=>E(page,()=>{S.view='univers';S.uni='images';S.fi=null;S.dlg
     ok(!db3.get('media/im-txt').catsOff&&!(db3.get('media/im-txt').cats||[]).includes('ev'),'remise par « + Catégorie » (redevient automatique)');
     ok(!T.errs.length,'aucune erreur'+(T.errs.length?' : '+T.errs.slice(0,3).join(' | '):''));
     await T.ctx.close();
+
+    console.log('11. « + » de la page Images : image libre');
+    const D4=demoDocs();const db4=fakeDb(D4);const P=await open(browser,base,db4,'anne');await goImages(P.page);
+    await P.page.locator('label.pbtn input[data-ptrfile]').setInputFiles({name:'b.png',mimeType:'image/png',buffer:Buffer.from(BLUE.split(',')[1],'base64')});
+    let okp=false;for(let i=0;i<30;i++){okp=await E(P.page,()=>!!(S.dlg&&S.dlg.kind==='ptr'));if(okp)break;await P.page.waitForTimeout(150);}
+    ok(okp,'cadrage ouvert après le choix du fichier');
+    if(okp){await click(P.page,'[data-act="ptrSave"]');await P.page.waitForTimeout(500);}
+    const lib=db4.rows.find(r=>r.coll==='media'&&/^im-/.test(r.id)&&!['im-kerian','im-libre','im-cave'].includes(r.id));
+    ok(!!lib&&!Object.keys(lib.data.use||{}).length,'image libre créée dans la médiathèque (sans emplacement)');
+    ok(await E(P.page,()=>!!(S.dlg&&S.dlg.kind==='mdImg')),'sa fenêtre s\'ouvre pour la nommer');
+    ok(!P.errs.length,'aucune erreur'+(P.errs.length?' : '+P.errs.slice(0,3).join(' | '):''));
+    await P.ctx.close();
   }catch(e){fails++;console.log('  ✗ exception : '+(e&&e.stack||e));}
   await browser.close();srv.close();
   console.log(fails?`\n${fails} échec(s)`:'\nTout est vert.');process.exit(fails?1:0);
