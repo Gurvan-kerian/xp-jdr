@@ -61,7 +61,7 @@ document.addEventListener('click',ev=>{
     if(S.pushSub&&old!==ME){const js=S.pushSub.toJSON(),ep=js.endpoint;for(const pp of Object.values(S.players)){if(pp.id!==ME&&(pp.push||[]).some(x=>x.endpoint===ep)){const n=clone(pp);n.push=n.push.filter(x=>x.endpoint!==ep);savePlayer(n);}}
       const me=S.players[ME];if(me&&!(me.push||[]).some(x=>x.endpoint===ep)){const n=clone(me);n.push=[...(n.push||[]),{endpoint:ep,keys:js.keys}];savePlayer(n);}}}
   else if(a==='pTab'){S.pTab=d.v;}
-  else if(/^fxc/.test(a)){if(!isGest()&&!(S.rf&&canRaceEd(S.rf.id))&&!(S.dlg&&S.dlg.kind==='elEdit'&&canElEd(S.dlg.k,S.dlg.id||'')))return;fxcAct(a,d);}
+  else if(/^fxc/.test(a)){if(!isGest()&&!(S.rf&&canRaceEd(S.rf.id))&&!(S.dlg&&S.dlg.kind==='elEdit'&&canElEd(S.dlg.k,S.dlg.id||''))&&!(S.dlg&&S.dlg.kind==='aoSortEd'&&canEdit()))return;fxcAct(a,d);if(d.c==='dlg'&&S.dlg&&S.dlg._k)S._fiRedraw=true;} /* 20/12 : effets d'un sort (fenêtre des fiches) redessinés */
   else if(EL_ACTS.has(a)){if(!isGest()&&a!=='elFilt'&&!(refUser()&&(a!=='elEdit'||canElEd(d.k,d.id||''))&&!(a==='elDelOk'&&S.dlg&&S.dlg.id&&elUses(S.dlg.k,S.dlg.id).some(u=>!elUseSeen(S.dlg.k,u)))))return;if(elAct(a,d)===false)return;}
   else if(a==='pwToggle'){S.pwOpen={...(S.pwOpen||{}),[d.id]:!(S.pwOpen||{})[d.id]};}
   else if(a==='pwPick'){if(!canEditC(S.chars[d.id]))return;S.dlg={kind:'pwPick',id:d.id,i:+d.i};}

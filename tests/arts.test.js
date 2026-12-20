@@ -88,8 +88,12 @@ const SHOTS=process.env.SHOTS;
         ok(/coût d'un sort/i.test(t)&&/rang maximum/i.test(t)&&/sorts requis/i.test(t),'Paramètres › Coûts et gains d\'XP : arts obscurs');
         await page.evaluate(()=>{S.view='univers';S.uni='art';S.fi='dru';S._force=true;render();});
         await click(page,'[data-act="aoSortEd"][data-s=""]');await wait(page);
+        await click(page,'[data-act="fxcNew"][data-c="dlg"]');await wait(page);
+        ok(await page.evaluate(()=>!!document.querySelector('[data-act="fxcAdd"]')&&!document.querySelector('[data-act="fxcNew"]')),'sort : « + Effet » ouvre l\'éditeur d\'effet (correctif du 20/12)');
+        await click(page,'[data-act="fxcT"][data-c="dlg"][data-v="rap"]');await wait(page);
+        await page.fill('[data-fxcf="txt"][data-c="dlg"]','Soigne 1 PdV');await wait(page);await click(page,'[data-act="fxcAdd"][data-c="dlg"]');await wait(page);ok(await page.evaluate(()=>(S.dlg.fx||[]).length===1&&/Soigne 1 PdV/.test(document.querySelector('.fxl').innerText)),'effet ajouté et affiché');
         await page.evaluate(()=>{const g=S.dlg;g.nom='Amulette de Lugnasad';g.niv=3;aoAct('aoSortSave',{});});await wait(page,300);
-        ok(db.get('fiches/dru').sorts.some(x=>x.nom==='Amulette de Lugnasad'&&x.niv===3),'nouveau sort enregistré');
+        ok(db.get('fiches/dru').sorts.some(x=>x.nom==='Amulette de Lugnasad'&&x.niv===3&&(x.fx||[]).length===1),'nouveau sort enregistré, avec son effet');
         ok(errs.length===0,'aucune erreur'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}
       console.log('3. Joueur après déblocage');
       {const {page,errs,ctx}=await open(browser,base,db,'anne');
