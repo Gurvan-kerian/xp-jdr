@@ -2437,6 +2437,8 @@ function aoPreOne(c,p){if(p.t==='race')return nrm(c.race||'')===nrm(p.n||'');
   return !p.sp||specsOf(c).some(s=>nrm(s.nom).includes(nrm(p.sp)));} /* spécialité : nom contenant le mot (ex. « Connaissance du druidisme ») */
 const aoPreOk=(c,f)=>(f.pre||[]).every(p=>aoPreOne(c,p));
 const aoUnlockable=c=>c&&c.type==='PJ'?aoArts().filter(f=>aoComp(f)&&!aoOwn(c,f.id)&&(f.pre||[]).length&&aoPreOk(c,f)):[];
+/* Score d'âme (20/12) : Esprit + Sang Froid + niveau de maîtrise (1er niveau = 1…), par art ; à partir du rang 1 seulement */
+function aoAme(c,f){const o=aoOwn(c,f.id);if(!o||!((o.cur||0)>=1))return null;const m=aoTopIx(c,f)+1;if(m<1)return null;const e=lv(c,'carac:Esprit'),sg=lv(c,'carac:Sang Froid');return {e,s:sg,m,v:e+sg+m};}
 /* ---------- Onglet Progrès : section « Arts obscurs » (entre Capacités féeriques et Ressources générales) ---------- */
 function aoProgBlock(c,s,ir){if(!c||c.type!=='PJ')return '';const U=Object.keys(c.arts||{}).map(id=>S.fiches[id]).filter(f=>f&&f.genre==='art'),G=isGest()&&!S.visit,L=G?aoUnlockable(c):[];
   if(!U.length&&!L.length)return '';const ed=canEditC(c),OB=!!S.onlyBuy;let h='';
@@ -2445,6 +2447,7 @@ function aoProgBlock(c,s,ir){if(!c||c.type!=='PJ')return '';const U=Object.keys(
     if(OB&&!row&&!canL)continue;
     const nxt=cur<aoMax(f)?cur+1:0,gt=nxt?aoGate(c,'art:'+f.id,nxt):'',Lc=aoCompLv(f,cur),Ln=nxt?aoCompLv(f,nxt):null,nw=Ln&&(!Lc||Ln.id!==Lc.id);
     let b=row;
+    {const am=aoAme(c,f);if(am)b+=`<div class="small aoame" style="padding-top:6px" title="Points d'âme à dépenser pour utiliser l'art">Score d'âme : <b class="num">${am.v}</b> <span class="muted">(Esprit ${am.e} + Sang Froid ${am.s} + ${esc(aoLvCom(f,top))} ${am.m})</span></div>`;} /* 20/12 : score d'âme */
     if(nxt)b+=`<div class="muted small" style="padding-top:6px">Rang ${nxt}${nw&&aoLvSee(f,Ln,c)?` (<b>${esc(aoLvLab(f,Ln))}</b>)`:''} : <b class="num">${lvlCost('art',nxt)} XP</b>${gt?` · <span class="bad">${esc(gt)}</span>`:nw&&Lc?` · sorts ${esc(aoLvName(f,Lc))} ✓`:''}</div>`;
     {const A=aoLvs(f).filter(L=>L.mode==='attr'&&(aoHas(c,f,L)||G));if(A.length)b+=`<div class="aoatt" style="margin-top:8px">${A.map(L=>{const has=aoHas(c,f,L),pw=+L.pre>0&&cur<+L.pre;
       return `<div class="ln${has?' acqd':''}${L.h?' fihid':''}"><span>${esc(aoLvLab(f,L))}<small>attribué par le MJ${+L.pre>0?' · prérequis : rang '+(+L.pre):''}${L.h?' · préparé':''}</small>${pw&&!has?`<small class="bad">⚠ prérequis non atteint (rang ${cur})</small>`:''}</span>${G&&!S.visit?(has?`<button class="lnk-bad" data-act="aoAttX" data-id="${esc(c.id)}" data-f="${esc(f.id)}" data-l="${esc(L.id)}">Retirer</button>`:`<button class="btn" data-act="aoAtt" data-id="${esc(c.id)}" data-f="${esc(f.id)}" data-l="${esc(L.id)}">Attribuer</button>`):'<span class="muted small">attribué</span>'}</div>`;}).join('')}</div>`;} /* lot 6 ter : niveaux attribués */
