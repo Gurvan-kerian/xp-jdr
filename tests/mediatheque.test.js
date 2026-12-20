@@ -200,6 +200,25 @@ const goImages=page=>E(page,()=>{S.view='univers';S.uni='images';S.fi=null;S.dlg
     ok(rep2.faits===0&&rep2.deja===2,'relance sans doublon (déjà faites : '+rep2.deja+')');
     ok(!M.errs.length,'migration : aucune erreur'+(M.errs.length?' : '+M.errs.slice(0,3).join(' | '):''));
     await M.ctx.close();
+
+    console.log('10. Image dans un texte (chargée sous son image) et catégorie automatique retirée');
+    const D3=demoDocs();D3['media/im-txt']={use:{'ill-txt-a1':1},cree:'2026-12-13T10:00:00Z',par:'anne',w:64,h:48,ko:1,fmt:'png'};D3['fiches/ev1'].desc='Avant @[img:ill-txt-a1|Le bal] après';
+    const db3=fakeDb(D3);db3.IMG['im-txt']=RED;
+    const T=await open(browser,base,db3,'lorenzo');
+    await E(T.page,()=>{navGo({t:'fiche',id:'ev1'});render();});
+    let src='';for(let i=0;i<30;i++){src=await E(T.page,()=>{const im=document.querySelector('img[data-big="ill-txt-a1"]');return im?im.src:'';});if(/^data:image\/png;base64,iVBOR/.test(src))break;await T.page.waitForTimeout(150);}
+    ok(/^data:image\/png;base64,iVBOR/.test(src),'image du texte affichée (grande image de l\'image)');
+    await goImages(T.page);await click(T.page,'.mdt[data-id="im-txt"]');
+    ok(await T.page.locator('[data-act="mdCatOff"][data-v="ev"]').count()===1,'catégorie automatique « Événements » retirable');
+    await click(T.page,'[data-act="mdCatOff"][data-v="ev"]');await T.page.waitForTimeout(300);
+    ok(JSON.stringify(db3.get('media/im-txt').catsOff)==='["ev"]','retrait enregistré');
+    await click(T.page,'.sheet [data-act="closeSheet"]');await click(T.page,'[data-act="mdF"][data-v="ev"]');
+    ok(await T.page.locator('#mdGrid .mdt[data-id="im-txt"]').count()===0,'absente du filtre Événements');
+    await click(T.page,'.mdt[data-id="im-txt"]').catch(()=>{});await goImages(T.page);await click(T.page,'[data-act="mdF"][data-v="all"]');await click(T.page,'.mdt[data-id="im-txt"]');
+    await click(T.page,'[data-act="mdCatAdd"]');await T.page.selectOption('#mdCatSel','ev');await click(T.page,'[data-act="mdCatOk"]');await T.page.waitForTimeout(300);
+    ok(!db3.get('media/im-txt').catsOff&&!(db3.get('media/im-txt').cats||[]).includes('ev'),'remise par « + Catégorie » (redevient automatique)');
+    ok(!T.errs.length,'aucune erreur'+(T.errs.length?' : '+T.errs.slice(0,3).join(' | '):''));
+    await T.ctx.close();
   }catch(e){fails++;console.log('  ✗ exception : '+(e&&e.stack||e));}
   await browser.close();srv.close();
   console.log(fails?`\n${fails} échec(s)`:'\nTout est vert.');process.exit(fails?1:0);

@@ -10,7 +10,9 @@ const MD_ROLES={por:'Portrait',fm:'Forme masquée',fd:'Forme démasquée',pri:'I
 let MEDIA_OF={},MD_RAW=null,MD_TXT=null,MD_TXT_T=0;
 const mdNewId=()=>'im-'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
 const mdAll=()=>S.media||{};
-function mdIndex(){const M={};for(const [id,m] of Object.entries(mdAll()))for(const k of Object.keys((m&&m.use)||{}))M[k]=id;MEDIA_OF=M;MD_TXT=null;}
+function mdIndex(){const M={};for(const [id,m] of Object.entries(mdAll()))for(const k of Object.keys((m&&m.use)||{}))M[k]=id;MEDIA_OF=M;MD_TXT=null;
+  /* 20/12 : une grande image demandée avant l'arrivée de la médiathèque (FI_ASK, une seule demande) est redemandée sous son image */
+  if(typeof FI_ASK!=='undefined'&&typeof FI_BIG!=='undefined')for(const k of [...FI_ASK])if(M[k]&&!FI_BIG[k])FI_ASK.delete(k);}
 /* ---------- enveloppe de DB.img ---------- */
 function mdWrap(db){if(!db||!db.img||db.img.md)return;const raw=db.img;MD_RAW=raw;
   db.img={md:true,raw,get:k=>raw.get(MEDIA_OF[k]||k),set:(k,data,w,h)=>mdNew(k,data,w,h),del:k=>{mdUnuse(k);return Promise.resolve();}};}
@@ -55,8 +57,8 @@ function mdUses(id){const m=mdAll()[id];return Object.keys((m&&m.use)||{}).map(k
 const mdUsesSeen=id=>mdUses(id).filter(u=>isGest()||u.see);
 function mdSee(id){if(isGest())return true;const U=mdUses(id);return !U.length||U.some(u=>u.see);}
 const mdMjOnly=id=>mdUses(id).some(u=>u.hid);
-function mdCats(id){const m=mdAll()[id]||{},s=new Set();mdUsesSeen(id).forEach(u=>s.add(u.cat));(m.cats||[]).forEach(c=>MD_CL[c]&&s.add(c));if(!s.size&&m.cat0&&MD_CL[m.cat0])s.add(m.cat0);return s;}
-const mdAuto=id=>new Set(mdUsesSeen(id).map(u=>u.cat));
+function mdCats(id){const m=mdAll()[id]||{},s=new Set(),off=new Set(m.catsOff||[]);mdUsesSeen(id).forEach(u=>{if(!off.has(u.cat))s.add(u.cat);});(m.cats||[]).forEach(c=>MD_CL[c]&&s.add(c));if(!s.size&&m.cat0&&MD_CL[m.cat0])s.add(m.cat0);return s;}
+const mdAuto=id=>{const off=new Set(((mdAll()[id]||{}).catsOff)||[]);return new Set(mdUsesSeen(id).map(u=>u.cat).filter(c=>!off.has(c)));};
 function mdDefName(k){const s=mdSlot(k);if(!s||s.lab===k)return '';if(s.role==='Portrait')return 'Portrait de '+s.lab;if(s.role==='En-tête'||s.role==='Illustration'||s.role==='Image'||s.role==='Galerie'||s.role==='Galerie de la table'||s.role==='Bandeau')return s.lab;return s.lab+' — '+s.role.toLowerCase();}
 function mdName(id){const m=mdAll()[id]||{};if(m.nom)return m.nom;const U=mdUsesSeen(id);return U.length?mdDefName(U[0].k)||'Image':'Image';}
 function mdThumb(id){const P=S.ptr||{};if(P[id])return P[id];for(const k of Object.keys(((mdAll()[id]||{}).use)||{}))if(P[k])return P[k];return null;}
@@ -133,7 +135,7 @@ function mdSheet(g){if(g.kind==='mdPick')return mdPickSheet(g);const id=g.id,m=m
   const th=mdThumb(id),dt=m.cree?String(m.cree).slice(0,10).split('-').reverse().join('/'):'',who=m.par&&S.players[m.par]?S.players[m.par].nom:'';
   let h=`<div class="blkhd mdhd">${g.edNom?`<input id="mdNom" type="text" value="${esc(m.nom||mdName(id))}" aria-label="Nom de l'image" autocomplete="off"><button type="button" class="btn" data-act="mdNomNo">Annuler</button><button type="button" class="btn pri" data-act="mdNomOk">Enregistrer</button>`:`<h2>${esc(mdName(id))}</h2>${E?`<button type="button" class="ibtn sm" data-act="mdNomEd" aria-label="Renommer l'image">${ICON.crayon}</button>`:''}`}<button type="button" class="ibtn sm" data-act="closeSheet" aria-label="Fermer">✕</button></div>`;
   h+=`<div class="mdprev">${th?`<button type="button" class="mdbig" data-act="mdZoom" data-id="${esc(id)}" aria-label="Agrandir"><img src="${th}" alt=""></button>`:''}<div class="muted small">${dt?`Envoyée le ${dt}${who?' par '+esc(who):''}<br>`:''}${m.w?`${m.w} × ${m.h} px · `:''}${m.ko?m.ko+' Ko':''}${m.fmt?' · '+esc(m.fmt.toUpperCase()):''}<div class="mdbtns"><button type="button" class="btn ghost sm" data-act="mdZoom" data-id="${esc(id)}">Agrandir</button>${D?`<label class="btn ghost sm" style="cursor:pointer">Remplacer<input type="file" accept="image/*" data-mdrep="${esc(id)}" hidden></label>`:''}</div></div></div>`;
-  h+=`<div class="mdsec"><h3 class="rs">Catégories</h3><div class="mdchs">${[...auto].map(c=>mdChip(esc(MD_CL[c]),'','auto')).join('')}${man.map(c=>mdChip(esc(MD_CL[c]),E?mdX('mdCatDel',c,MD_CL[c]):'')).join('')}${E&&!g.addCat?`<button type="button" class="mdadd" data-act="mdCatAdd">+ Catégorie</button>`:''}</div>
+  h+=`<div class="mdsec"><h3 class="rs">Catégories</h3><div class="mdchs">${[...auto].map(c=>mdChip(esc(MD_CL[c]),E?mdX('mdCatOff',c,MD_CL[c]):'','auto')).join('')}${man.map(c=>mdChip(esc(MD_CL[c]),E?mdX('mdCatDel',c,MD_CL[c]):'')).join('')}${E&&!g.addCat?`<button type="button" class="mdadd" data-act="mdCatAdd">+ Catégorie</button>`:''}</div>
     ${g.addCat?`<div class="mdline"><select id="mdCatSel" aria-label="Catégorie à ajouter">${MD_CATS.filter(([k])=>!auto.has(k)&&!man.includes(k)).map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select><button type="button" class="btn" data-act="mdCatNo">Annuler</button><button type="button" class="btn pri" data-act="mdCatOk">Ajouter</button></div>`:''}${auto.size?'<div class="muted small">En bleu : d\'après les endroits où l\'image est utilisée.</div>':''}</div>`;
   const SUR=(m.sur||[]).filter(mdSurSee);
   h+=`<div class="mdsec"><h3 class="rs">Sur l'image</h3><div class="mdchs">${SUR.map(x=>mdChip(`<button type="button" class="lk" data-act="mdSurGo" data-t="${esc(x.t)}" data-id="${esc(x.id)}">${esc(mdSurLab(x))}</button>`,E?mdX('mdSurDel',x.t+'|'+x.id,mdSurLab(x)):'','sur')).join('')}${E&&!g.addSur?`<button type="button" class="mdadd" data-act="mdSurAdd">+ Fiche</button>`:''}${!SUR.length&&!E?'<span class="muted small">—</span>':''}</div>
@@ -208,7 +210,8 @@ function mdAct(a,d){const g=S.dlg;const G=g&&g.kind==='mdImg'?g:null;const m=G&&
   if(a==='mdNomOk'){const i=document.getElementById('mdNom'),v=i?i.value.trim():'';if(!G)return true;G.edNom=false;put(x=>{if(v)x.nom=v;else delete x.nom;return x;});return true;}
   if(a==='mdCatAdd'){if(G){G.addCat=true;S._fiRedraw=true;render();}return true;}
   if(a==='mdCatNo'){if(G){G.addCat=false;S._fiRedraw=true;render();}return true;}
-  if(a==='mdCatOk'){const s=document.getElementById('mdCatSel');if(!G||!s||!s.value)return true;G.addCat=false;put(x=>{x.cats=[...new Set([...(x.cats||[]),s.value])];return x;});return true;}
+  if(a==='mdCatOk'){const s=document.getElementById('mdCatSel');if(!G||!s||!s.value)return true;G.addCat=false;const v=s.value,au=new Set(mdUsesSeen(G.id).map(u=>u.cat));put(x=>{x.catsOff=(x.catsOff||[]).filter(c=>c!==v);if(!au.has(v))x.cats=[...new Set([...(x.cats||[]),v])];if(!x.catsOff.length)delete x.catsOff;return x;});return true;}
+  if(a==='mdCatOff'){put(x=>{x.catsOff=[...new Set([...(x.catsOff||[]),d.v])];return x;});return true;}
   if(a==='mdCatDel'){put(x=>{x.cats=(x.cats||[]).filter(c=>c!==d.v);return x;});return true;}
   if(a==='mdSurAdd'){if(G){G.addSur=true;G.surQ='';S._fiRedraw=true;render();const i=document.getElementById('mdSurQ');if(i)i.focus();}return true;}
   if(a==='mdSurNo'){if(G){G.addSur=false;S._fiRedraw=true;render();}return true;}
