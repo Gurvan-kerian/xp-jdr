@@ -2443,7 +2443,7 @@ function aoAme(c,f){const o=aoOwn(c,f.id);if(!o||!((o.cur||0)>=1))return null;co
 function aoProgBlock(c,s,ir){if(!c||c.type!=='PJ')return '';const U=Object.keys(c.arts||{}).map(id=>S.fiches[id]).filter(f=>f&&f.genre==='art'),G=isGest()&&!S.visit,L=G?aoUnlockable(c):[];
   if(!U.length&&!L.length)return '';const ed=canEditC(c),OB=!!S.onlyBuy;let h='';
   for(const f of U){const o=aoOwn(c,f.id),cur=o.cur||0,top=aoTop(c,f),nv=top?1:0,K=aoKnown(c,f.id).map(id=>aoSortOf(f,id)).filter(Boolean),row=ir('art:'+f.id);
-    const avail=aoAvail(c,f),k=aoCSort(f),canL=ed&&nv>=1&&avail.length&&k<=s.dispo;
+    const avail=aoAvail(c,f),k=aoCSort(f),canL=ed&&nv>=1&&avail.length&&k-2<=s.dispo; /* 20/12 : enseignement possible (−2 au plus) */
     if(OB&&!row&&!canL)continue;
     const nxt=cur<aoMax(f)?cur+1:0,gt=nxt?aoGate(c,'art:'+f.id,nxt):'',Lc=aoCompLv(f,cur),Ln=nxt?aoCompLv(f,nxt):null,nw=Ln&&(!Lc||Ln.id!==Lc.id);
     let b=row;
@@ -2516,7 +2516,7 @@ function aoSheet(g){const f=S.fiches[g.f];if(!f)return null;
   if(g.kind==='aoLearn'){const c=S.chars[g.c];if(!c)return null;const L=aoAvail(c,f).sort((a,b)=>aoLvIx(f,aoLvRef(f,a.niv))-aoLvIx(f,aoLvRef(f,b.niv))||a.nom.localeCompare(b.nom,'fr')),k=aoCSort(f),dispo=summary(c,S.events).dispo;
     return fiShell(g,'Apprendre un sort',`<div class="shd"><h2>Apprendre un sort</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="muted small">${esc(fiCN(c))} · ${esc(f.nom)} · ${k} XP le sort · ${dispo} XP disponibles</div>
       ${L.map(x=>`<label class="kkrad"><input type="radio" name="aoL" data-act="aoPick" data-s="${esc(x.id)}"${g.pick===x.id?' checked':''}> <b>${esc(x.nom)}</b> <span class="muted small">· ${esc(aoLvName(f,aoLvRef(f,x.niv)))}${x.act?' · '+esc(x.act):''}</span></label>`).join('')||'<div class="muted small">Aucun sort accessible.</div>'}
-      ${ensSeg(g.ens||0,'aoEns')}
+      ${ensSeg(g.ens||0,'aoEns')}${Math.max(0,k-(g.ens||0))>dispo?'<div class="bad small" role="status" style="margin-top:6px">XP insuffisants : choisis un enseignement.</div>':''}
       <div class="actions" style="margin-top:10px"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="aoLearnOk"${g.pick&&Math.max(0,k-(g.ens||0))<=dispo?'':' disabled'}>Apprendre · ${Math.max(0,k-(g.ens||0))} XP</button></div>`);}
   return null;}
 function aoAct(a,d){const g=S.dlg;
