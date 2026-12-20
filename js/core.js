@@ -2,7 +2,8 @@
 /* ---------- Application ---------- */
 const ORDER=['kerian','massetoc','rowen','sloan','theodule','maral','ismael','anselme'];
 if(location.hash==='#dates'){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}window.__openDates=true;}
-function jrHashRead(){const sc=(location.hash||'').match(/^#sc-(.+)$/);if(sc){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}window.__openSc=decodeURIComponent(sc[1]);return true;} /* 17/12 : scène */
+function jrHashRead(){const ev=(location.hash||'').match(/^#evo-(.+)$/);if(ev){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}window.__openEvo=decodeURIComponent(ev[1]);return true;} /* 20/12 : évolution d'un PJ */
+  const sc=(location.hash||'').match(/^#sc-(.+)$/);if(sc){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}window.__openSc=decodeURIComponent(sc[1]);return true;} /* 17/12 : scène */
   const m=(location.hash||'').match(/^#jr-([^~]+)(?:~(.+))?$/);if(!m)return false;try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}window.__openJr={id:decodeURIComponent(m[1]),i:m[2]?decodeURIComponent(m[2]):null};return true;} /* lot « Notifications des Carnets » (03/12) */
 jrHashRead();if(typeof window.addEventListener==='function')window.addEventListener('hashchange',()=>{if(jrHashRead()&&typeof render==='function'){S._force=true;render();}});
 {const m=location.hash.match(/^#secret-(\d+)$/);if(m){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}window.__openSec=+m[1];}}
@@ -17,7 +18,7 @@ const kankaHref=(lien,nom)=>(lien&&/^https?:\/\//.test(lien))?lien:KANKA_URL+'/s
 const NAV_KEYS=['view','sel','shTab','uni','sec','ptab','forme','fi','teamSel','cwId','cwStep'];
 function navSave(){try{const o={};for(const k of NAV_KEYS)o[k]=S[k];o.pv=S.plan&&S.plan.view;sessionStorage.setItem('xp.nav',JSON.stringify(o));}catch(e){}}
 if(window.__openSec){S.view='univers';S.uni='secrets';S.sec=window.__openSec;}
-(function navLoad(){if(window.__openDates||window.__openSec||window.__openJr||window.__openSc)return;try{const o=JSON.parse(sessionStorage.getItem('xp.nav')||'null');if(!o)return;for(const k of NAV_KEYS)if(o[k]!==undefined&&o[k]!==null)S[k]=o[k];if(o.pv)S.plan.view=o.pv;}catch(e){}})();
+(function navLoad(){if(window.__openDates||window.__openSec||window.__openJr||window.__openSc||window.__openEvo)return;try{const o=JSON.parse(sessionStorage.getItem('xp.nav')||'null');if(!o)return;for(const k of NAV_KEYS)if(o[k]!==undefined&&o[k]!==null)S[k]=o[k];if(o.pv)S.plan.view=o.pv;}catch(e){}})();
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const fmtDate=d=>{if(!d)return '';const [y,m,j]=d.split('-');return `${j}/${m}/${y.slice(2)}`;};
@@ -58,7 +59,16 @@ function persist(path,data){if(S.visit)return;if(writesLocked()){if(!S.lockMsg){
 function persistDel(path){if(S.visit||writesLocked())return;if(DB)chain(path,()=>DB.doc(path).delete());}
 function setSync(st,msg){S.sync=st;const el=document.getElementById('sync');if(!el)return;el.className='sync '+(st==='ok'?'ok':st==='err'?'err':'');
   el.querySelector('span').textContent=msg||(st==='ok'?'Synchronisé':st==='loading'?'Connexion…':st==='local'?'Hors ligne':'Erreur');}
-function saveChar(c){c=fxSync(c);S.chars[c.id]=c;render();persist('chars/'+c.id,c);}
+function saveChar(c){c=fxSync(c);evoWatch(S.chars[c.id],c);S.chars[c.id]=c;render();persist('chars/'+c.id,c);}
+/* 20/12 : notification « Évolution de [PJ] » aux comptes MJ — achat en XP ou en PP (ni création, ni gain en jeu, ni dépense « autre ») ;
+   annulation d'un achat du jour = mise à jour silencieuse ; 2,5 s d'attente (enregistrement), un envoi par PJ */
+const evoOk=a=>!!a&&!!a.key&&!a.crea&&!a.gain&&!/^autre:/.test(a.key)&&!/· offerte/.test(a.label||'');
+const EVO_T={};
+function evoWatch(o,c){try{if(!o||!c||c.type!=='PJ'||!ME||S.visit||S.asView)return;
+  const A0=o.achats||[],A1=c.achats||[],i0=new Set(A0.map(a=>a.id)),i1=new Set(A1.map(a=>a.id)),d=today();
+  const add=A1.some(a=>!i0.has(a.id)&&evoOk(a)),rem=A0.some(a=>!i1.has(a.id)&&evoOk(a)&&a.date===d);if(!add&&!rem)return;
+  const p=EVO_T[c.id];if(p)clearTimeout(p.t);const silent=!add&&(!p||p.silent),from=ME;
+  EVO_T[c.id]={silent,t:setTimeout(()=>{delete EVO_T[c.id];if(typeof notify==='function')notify({kind:'evo',cId:c.id,day:d,from,silent});},2500)};}catch(e){}}
 function savePlayer(p){S.players[p.id]=p;render();persist('players/'+p.id,p);}
 function saveEvents(ev){S.events=ev;render();persist('gains/all',{events:ev});}
 /* Passe UX (Z1-3) : un PJ se supprime par le MJ seulement ; un PNJ (féal compris) par tout identifié hors Visiteur qui peut le modifier */

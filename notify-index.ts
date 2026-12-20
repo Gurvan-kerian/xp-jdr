@@ -1,5 +1,5 @@
 // La Belle Appli — envoi des notifications (Supabase Edge Function « notify »)
-// v13 (03/12/2026) : type « jrEnt » (nouvelle entrée de journal ou de quête) ; v14 : type « refus » (date écartée par le MJ) ; v15 (17/12/2026) : type « scene » (nouvelle scène de la Chronique)
+// v13 (03/12/2026) : type « jrEnt » (nouvelle entrée de journal ou de quête) ; v14 : type « refus » (date écartée par le MJ) ; v15 (17/12/2026) : type « scene » (nouvelle scène de la Chronique) ; v16 (20/12/2026) : type « evo » (évolution d'un PJ, aux comptes MJ ; mise à jour silencieuse à l'annulation)
 // Secrets à définir dans Supabase : VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
 import webpush from "npm:web-push@3.6.7";
 
@@ -69,6 +69,36 @@ function scNotifTo(rows: any[], sId: string, from: any): any {
   return { to, title: "Nouvelle scène", body: `${qui} a ajouté « ${s.nom || ""} »${f && f.nom ? ` à ${f.nom}` : ""}`, tag: "sc-" + sId, hash: "#sc-" + encodeURIComponent(sId) };
 }
 // [scNotifTo:fin]
+// Évolution d'un PJ (20/12/2026) : achats du jour en XP ou en PP (ni création, ni gain en jeu, ni dépense « autre »), aux comptes MJ, jamais l'auteur.
+// [evoNotifTo:début] (repris, sans ses types, par tests/evolution.test.js)
+function evoLab(a: any): string {
+  const l = String(a.label || "").replace(/ · enseignement −\d+$/, "");
+  const m = /^PP (.+?) - [\d,.]+ - (.+)$/.exec(l);
+  return m ? `${m[2]} (PP ${m[1]})` : l;
+}
+function evoNotifTo(rows: any[], cId: string, day: string, from: any, silent: boolean): any {
+  const c = (rows.find((r) => r.coll === "chars" && r.id === cId) || {}).data;
+  if (!c || c.type !== "PJ") return null;
+  const ok = (a: any) => a && a.key && !a.crea && !a.gain && !/^autre:/.test(a.key) && !/· offerte/.test(a.label || "") && a.date === day;
+  const L: any[] = [], byKey: any = {};
+  for (const a of (Array.isArray(c.achats) ? c.achats : []).filter(ok)) {
+    const lv = typeof a.from === "number" && typeof a.to === "number" && !/^(atout|spec)$/.test(a.key) && !/^(pp|aosort):/.test(a.key);
+    if (lv) {
+      if (byKey[a.key]) { byKey[a.key].to = a.to; continue; }
+      byKey[a.key] = { nm: evoLab(a).replace(/\s+\d+$/, ""), from: a.from, to: a.to }; L.push(byKey[a.key]);
+    } else L.push({ t: evoLab(a) });
+  }
+  const items = L.map((x) => x.t || `${x.nm} ${x.from} → ${x.to}`);
+  if (!items.length && !silent) return null;
+  const players = rows.filter((r) => r.coll === "players");
+  const au = players.find((r) => r.id === from);
+  const qui = !au ? "Quelqu'un" : au.data?.role === "MJ" ? "Le Docte" : (au.data?.nom || "Quelqu'un");
+  const court = c.court || c.nom || "PJ";
+  const to = players.filter((r) => r.id !== from && !r.data?.parti && r.data?.role === "MJ").map((r) => r.id);
+  return { to, title: `Évolution de ${court}`, body: items.length ? `${qui} a fait évoluer ${court} : ${items.join(" · ")}` : `${court} : évolution annulée`,
+    tag: "evo-" + cId + "-" + day, hash: "#evo-" + encodeURIComponent(cId), silent: !!silent };
+}
+// [evoNotifTo:fin]
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
@@ -175,6 +205,12 @@ Deno.serve(async (req) => {
     const set = new Set(R.to);
     only = (r) => set.has(r.id);
     msg = { title: R.title, body: R.body, tag: R.tag, url: APP_URL + R.hash };
+  } else if (p.kind === "evo") {
+    const R = evoNotifTo(rows, String(p.cId || ""), String(p.day || ""), p.from || null, !!p.silent);
+    if (!R) return json({ sent: 0, info: "rien à notifier" });
+    const set = new Set(R.to);
+    only = (r) => set.has(r.id);
+    msg = { title: R.title, body: R.body, tag: R.tag, url: APP_URL + R.hash, silent: R.silent, renotify: !R.silent } as any;
   } else return json({ error: "type inconnu" }, 400);
 
   webpush.setVapidDetails(APP_URL, Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);

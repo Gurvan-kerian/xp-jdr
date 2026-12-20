@@ -357,6 +357,7 @@ function appWide(app){let on=false;
   app.classList.toggle('w2',on);}
 function render(){
   if(S.gate)return;
+  if(window.__openEvo&&typeof evoHashGo==='function')evoHashGo(); /* 20/12 : notification d'une évolution */
   if(window.__openSc&&typeof chScHashGo==='function')chScHashGo(); /* 17/12 : notification d'une scène */
   if(window.__openJr&&typeof jrHashGo==='function')jrHashGo(); /* lot « Notifications des Carnets » */
   if(typeof CA_BUSY!=='undefined'&&CA_BUSY&&Date.now()-CA_G.t0<4000){CA_PEND=true;return;}

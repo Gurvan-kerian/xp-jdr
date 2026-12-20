@@ -4,7 +4,7 @@ self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('push',e=>{
   let d={};try{d=e.data?e.data.json():{};}catch(_){d={body:e.data&&e.data.text()};}
   e.waitUntil(self.registration.showNotification(d.title||'La Belle Appli',{
-    body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||undefined,data:{url:d.url||'./'}
+    body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||undefined,data:{url:d.url||'./'},silent:!!d.silent,renotify:!!(d.tag&&d.renotify)
   }));
 });
 self.addEventListener('notificationclick',e=>{

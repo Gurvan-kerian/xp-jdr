@@ -1295,3 +1295,7 @@ function cwInput(t,ev){const ds=t.dataset;
   const v=ds.num?(t.value===''?'':+t.value):t.value;
   if(ev==='input'&&t.tagName!=='SELECT'){const b=clone(b0);b.d=b.d||{};cwPath(b.d,ds.cwf,v);S.brouillons={...S.brouillons,[b.id]:b};S.cwPend=b;return true;}
   const b=clone(b0);b.d=b.d||{};cwPath(b.d,ds.cwf,v);S.cwPend=null;cwSave(b);S._force=true;render();return true;}
+
+/* 20/12 : appui sur une notification « Évolution » → fiche du PJ, onglet Progrès, historique des achats */
+function evoHashGo(){const id=window.__openEvo;if(!id||!S.ready||!S.playersReady||!S.id||S.id.state!=='ok')return;window.__openEvo=null;
+  if(!S.chars[id])return;S.view='sheet';S.sel=id;S.shTab='prog';S._force=true;setTimeout(()=>{render();setTimeout(()=>{const e=document.getElementById('cb-pg-hist');if(e&&e.scrollIntoView)e.scrollIntoView({block:'start'});},60);},0);}
