@@ -71,6 +71,11 @@ const goImages=page=>E(page,()=>{S.view='univers';S.uni='images';S.fi=null;S.dlg
     await goImages(page);
     ok(await page.locator('#mdGrid .mdt').count()===3,'MJ : 3 images (préparée comprise)');await SHOT(page,'1page');
     ok(/1 non utilisée/.test(await page.locator('.mdcnt').innerText()),'compteur « 3 images · 1 non utilisée »');
+    ok((await page.locator('#mdGrid .mdgh').allInnerTexts()).map(t=>t.split(/\s/)[0].toLowerCase()).join(',')==='personnages,lieux,scènes','« Toutes » : intertitres par catégorie dans l\'ordre des puces');
+    await E(page,()=>{const m={...S.media['im-libre'],cats:['sc','per']};S.media={...S.media,'im-libre':m};mdIndex();S._force=true;render();});
+    ok(await page.locator('#mdGrid .mdt[data-id="im-libre"]').count()===2,'image à deux catégories : dans chacun de ses groupes');
+    ok((await page.locator('#mdGrid .mdgrp').first().locator('.mdnm').allInnerTexts()).join('|')==='Ambiance du bal|Portrait de Kerian','tri par nom dans un groupe');
+    await E(page,()=>{const m={...S.media['im-libre'],cats:['sc']};S.media={...S.media,'im-libre':m};mdIndex();render();});
     ok(await page.locator('.mdt[data-id="im-kerian"] .mdbd').innerText()==='×1','pastille « ×1 »');
     ok(await page.locator('.mdt[data-id="im-libre"] .mdbd.non').count()===1,'pastille « Non utilisée »');
     ok(await page.locator('.mdt[data-id="im-kerian"] .mdnm').innerText()==='Portrait de Kerian','nom d\'office d\'après l\'emplacement');

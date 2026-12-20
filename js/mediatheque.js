@@ -122,7 +122,12 @@ function mdFilterL(){let L=mdList();const f=S.mdF||'all',q=nrm(S.mdQ||''),sur=S.
 function mdTile(id,sel){const n=mdUsesSeen(id).length,th=mdThumb(id);
   return `<button type="button" class="mdt${sel?' on':''}" data-act="${sel===undefined?'mdOpen':'mdPickSel'}" data-id="${esc(id)}" aria-label="${esc(mdName(id))}"${sel!==undefined?` aria-pressed="${!!sel}"`:''}><img src="${th||mdThSrc(id)}"${mdThBig(id)} alt=""><span class="mdnm">${esc(mdName(id))}</span>${sel===undefined?`<span class="mdbd${n?'':' non'}">${n?'×'+n:'Non utilisée'}</span>`:sel?'<span class="mdck" aria-hidden="true">✓</span>':''}</button>`;}
 function mdChips(cur,act){const C=[['all','Toutes'],['non','Non utilisées'],...MD_CATS];return `<div class="chips mdchips">${C.map(([k,l])=>`<button type="button" class="chip" data-act="${act}" data-v="${k}" aria-pressed="${cur===k}">${esc(l)}</button>`).join('')}</div>`;}
-function mdGridHtml(){const L=mdFilterL();return L.length?`<div class="mdgrid">${L.map(id=>mdTile(id)).join('')}</div>`:`<div class="card empty">${mdList().length?'Aucune image ne correspond.':'Pas encore d\'image.'}</div>`;}
+/* 20/12 : tri par nom ; vue « Toutes » groupée par catégorie (une image figure dans chacune de ses catégories) */
+const mdByName=L=>L.slice().sort((x,y)=>mdName(x).localeCompare(mdName(y),'fr',{sensitivity:'base',numeric:true}));
+function mdGridHtml(){const L=mdFilterL();if(!L.length)return `<div class="card empty">${mdList().length?'Aucune image ne correspond.':'Pas encore d\'image.'}</div>`;
+  if((S.mdF||'all')!=='all')return `<div class="mdgrid">${mdByName(L).map(id=>mdTile(id)).join('')}</div>`;
+  const C={};L.forEach(id=>{const cs=mdCats(id);if(!cs.size)(C._=C._||[]).push(id);else cs.forEach(c=>(C[c]=C[c]||[]).push(id));});
+  return MD_CATS.concat([['_','Sans catégorie']]).filter(([k])=>C[k]&&C[k].length).map(([k,l])=>`<section class="mdgrp"><h3 class="rs mdgh">${esc(l)} <span class="muted small">${C[k].length}</span></h3><div class="mdgrid">${mdByName(C[k]).map(id=>mdTile(id)).join('')}</div></section>`).join('');}
 function mdView(){const E=mdCan();if(S.mdF===undefined){try{S.mdF=localStorage.getItem('xp.mdF')||'all';}catch(e){S.mdF='all';}}
   const sur=S.mdSur?mdSurLab(S.mdSur):'';
   let h=fiUniBack()+`<div class="pghead"><h2>Images</h2>${typeof fiQ==='function'?fiQ('md',"Chaque image n'est enregistrée qu'une fois : les fiches, galeries, textes et l'accueil la montrent sans la copier. Pour la réutiliser, choisis « Médiathèque » au moment d'ajouter une image."):''}${E?`<label class="pbtn big" style="cursor:pointer" aria-label="Envoyer une image">+<input type="file" accept="image/*" data-ptrfile="${mdNewId()}" data-plab="Médiathèque" data-ptrthen="mdlib" data-mdnew="1" hidden></label>`:''}</div>`;
