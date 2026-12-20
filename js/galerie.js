@@ -35,7 +35,7 @@ const gaAddIn=(c,role)=>`<input type="file" accept="image/*" data-ptrfile="${esc
 function gaGrid(c){const E=gaCan(c),K=gaKeys(c);
   return `${E&&K.length&&typeof fiQ==='function'?fiQ('gal',`⋮ : donner un rôle à l'image (${gaRolesOf(c).map(r=>GA_ROLES[r].toLowerCase()).join(', ')}), la supprimer.`):''}<div class="gagrid">${K.map(k=>gaTile(c,k,E)).join('')}${E?`<label class="gaadd"><b aria-hidden="true">+</b>Ajouter une image${gaAddIn(c,'')}</label>`:''}</div>${!K.length&&!E?'<div class="muted small">Pas encore d\'image.</div>':''}`;} /* passe UX (Z4-6) : aide derrière « ? » */
 /* PJ : onglet Galerie */
-function gaView(c){const E=gaCan(c);return fiBlk('ga-'+c.id,'Galerie',String(gaKeys(c).length),gaGrid(c),{plus:''})+(E?'':'');}
+function gaView(c){const E=gaCan(c);return fiBlk('ga-'+c.id,'Galerie',String(gaKeys(c).length),gaGrid(c),{plus:''})+(E?'':'')+(typeof mdAppBlk==='function'?mdAppBlk('perso',c.id):'');}
 /* PNJ : bloc Galerie (avant « Sur la carte ») */
 function gaPnBlk(c){const K=gaKeys(c);if(!K.length&&!gaCan(c))return '';return fiBlk('pn-gal','Galerie',String(K.length),gaGrid(c));}
 /* Passe UX — lot D (01/12/2026) : galerie des lieux et des objets — f.gal = [clés gal-<id>-<aléa>] ; ajout image par image, agrandir, supprimer ;
@@ -102,7 +102,7 @@ function gaAct(a,d){if(/^gaCad/.test(a))return gaCadAct(a,d); /* lot 6 ter : rec
 /* ---------- Image dans un texte (éditeur « @ ») ---------- */
 let GA_RNG=null;
 function gaEdTool(root){const ed=root&&root.querySelector('#fiEd');if(!ed||root.querySelector('.gatool'))return;const w=ed.closest('.fiedw');if(!w)return;
-  const t=document.createElement('div');t.className='gatool';t.innerHTML=`<label class="gatb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/></svg> Image<input type="file" accept="image/*" data-gaedimg="1" hidden></label>${S.dlg&&(S.dlg.kind==='chSc'||S.dlg.kind==='chTxt')?`<button type="button" class="gatb" data-edins="h">Sous-titre</button><button type="button" class="gatb" data-edins="s">Séparateur</button>`:''}`;w.before(t);}
+  const t=document.createElement('div');t.className='gatool';t.innerHTML=`<label class="gatb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/></svg> Image<input type="file" accept="image/*" data-gaedimg="1" hidden></label>${typeof mdPickOk==='function'&&mdPickOk()?`<button type="button" class="gatb" data-mdtxtopen="1">Médiathèque</button>`:''}${S.dlg&&(S.dlg.kind==='chSc'||S.dlg.kind==='chTxt')?`<button type="button" class="gatb" data-edins="h">Sous-titre</button><button type="button" class="gatb" data-edins="s">Séparateur</button>`:''}`;w.before(t);}
 /* Chronique (17/12) : sous-titre = « ## » au début de la ligne du curseur ; séparateur = ligne « *** » */
 document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.closest('[data-edins]'))ev.preventDefault();});
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-edins]');if(!b)return;ev.preventDefault();const ed=document.getElementById('fiEd');if(!ed)return;const s=window.getSelection();

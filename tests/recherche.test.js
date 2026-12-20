@@ -104,7 +104,7 @@ const SHOTS=process.env.SHOTS;
         await page.evaluate(()=>kkRun());await page.waitForFunction(()=>S.kk&&S.kk.step==='fin',null,{timeout:30000});
         const p=await page.evaluate(()=>S.pouvoirs['pw-charme']);ok(p.act==='Féérie + Prestance'&&p.type==='actif'&&p.desc==='Texte de l\'appli'&&/entities\/1$/.test(p.kanka),'import : activation, type et lien ajoutés ; description inchangée');
         await wait(page,400);const sv=db.get('meta/pouvoirs');ok(sv&&sv.byId['pw-charme'].act==='Féérie + Prestance','catalogue enregistré');
-        ok(await page.evaluate(()=>!!S.ptr['ill-pw-pw-charme'])&&!!db.imgs['ill-pw-pw-charme'],'illustration enregistrée (vignette et grande image)');
+        ok(await page.evaluate(()=>!!S.ptr['ill-pw-pw-charme'])&&(()=>{const m=db.rows.find(r=>r.coll==='media'&&r.data&&r.data.use&&r.data.use['ill-pw-pw-charme']);return !!m&&!!db.imgs[m.id];})(),'illustration enregistrée (vignette et grande image, médiathèque 20/12)');
         const G={format:'xp-import',v:1,genre:'cap',date:'2026-11-26',items:[{id:'cap-ailes',kanka:'https://app.kanka.io/w/350361/entities/2',data:{nom:'Ailes',kanka:'https://app.kanka.io/w/350361/entities/2',type:'actif',desc:'Ailes de Kanka'},imgs:[{k:'ill-cap-cap-ailes',th:PX,big:PX}]}]};
         await page.evaluate(F=>{S.kk={step:'apercu',F,nomF:'g.json',mode:'maj'};kkPlan();},G);
         if(process.env.DBG)console.log(await page.evaluate(()=>JSON.stringify({i:S.kk.plan[0].imgTodo.length,u:S.kk.plan[0].up,k:S.kk.plan[0].keep,a:S.kk.plan[0].act})));ok(await page.evaluate(()=>S.kk.plan[0].imgTodo.length===0&&S.kk.plan[0].up.slice().sort().join()==='desc,kanka'&&S.kk.plan[0].keep.join()==='type'),'capacité : illustration existante gardée, type gardé, description vide remplie');

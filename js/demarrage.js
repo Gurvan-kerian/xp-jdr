@@ -7,7 +7,7 @@ function start(){
   const timer=setTimeout(()=>{if(!S.ready&&!S.gate){setSync('err','Données injoignables pour l\'instant');}},10000);
   getDb().then(db=>{
     if(!db){setSync('local');S.ready=true;render();return;}
-    DB=db;
+    DB=db;if(typeof mdWrap==='function')mdWrap(db); /* 20/12 : médiathèque — DB.img résout l'emplacement vers son image */
     const on=(path,f)=>db.doc(path).onSnapshot(snap=>{if(snap.metadata.hasPendingWrites)return;f(snap.data());afterLoad();},()=>{});
     db.collection('chars').onSnapshot(snap=>{
       if(snap.metadata.hasPendingWrites)return;
@@ -31,6 +31,7 @@ function start(){
     on('meta/cartes',x=>{S.caCfg=x||null;});
     on('meta/fiefs',x=>{S.fgCfg=x||null;if(S.paramsReady)applyParams();});
     on('meta/listes',x=>{if(typeof listesApply==='function')listesApply(x);}); /* lot 6 ter : listes de l'appli */
+    db.collection('media').onSnapshot(snap=>{if(snap.metadata.hasPendingWrites)return;const m={};snap.docs.forEach(d=>{const x=d.data();if(x)m[d.id]=x;});S.media=m;if(typeof mdIndex==='function')mdIndex();render();},()=>{}); /* 20/12 : médiathèque */
     on('meta/ronce',x=>{S.ronce=x||null;}); /* 05/12 : galerie commune (La galerie d'Albert Villefort depuis le 12/12) */
     on('meta/regles',x=>{S.rgCfg=x||null;}); /* 19/12 : texte des blocs des Règles, blocs ajoutés */
     on('meta/accueil',x=>{S.accueil=x||null;}); /* UX3 : texte d'accueil */ /* lot 7 : réglages des fiefs */ /* lot Cartes : catégories et moyens de déplacement */ /* lot 8 : comptes rendus d'import Kanka */

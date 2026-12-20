@@ -20,6 +20,7 @@ const FI_IC={
   pouvoirs:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M5 18.5h14"/>',
   perso:'<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/>',
   trame:'<circle cx="6" cy="7" r="2.3"/><circle cx="18" cy="6" r="2.3"/><circle cx="12" cy="18" r="2.3"/><path d="M8.2 7.2 C11 9 14 5 15.8 6.4 M7 9.2 C8 13 10 15 10.6 16 M17.4 8.2 C17 12 15 15 14 16.4"/>',
+  images:'<rect x="3" y="6.5" width="14" height="11" rx="1.5"/><path d="M7 4h12.5A1.5 1.5 0 0 1 21 5.5V15"/><circle cx="8" cy="10.5" r="1.4"/><path d="M3.5 16l4-3.5 3 2.5 2.5-2 3.5 3"/>',
   ronce:'<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/>',
   bete:'<path d="M4 15c2-6 6-9 11-9 2.5 0 4.5 1 5 3-1.5-.5-3 0-3.5 1.5L15 16c-1 2-3 3-5 3H6"/><path d="M15 9.5h.01"/><path d="M8 19l-1 2M11 19l-.5 2"/>'
 };
@@ -171,7 +172,7 @@ function fiUniHome(){const G=isGest(),pl=(n,s,p)=>n+' '+(n>1?p:s);
   const fg=g=>nv(g,fiAll().filter(f=>f.genre===g&&fiSee(f)));
   const grp=(t,rows)=>`<div class="ux2grp"><div class="pgrp">${t}</div><div class="plst">${rows.join('')}</div></div>`;
   return `<div class="pghead"><h2>Univers</h2></div><div class="ux2home">`
-    +grp('Récit',[row('chron','chron','Chronique',chUniSum(),nv('evenement',chEvs().concat(fiAll().filter(x=>(x.genre==='scene'||x.genre==='campagne')&&fiSee(x))))),row('chrono','chrono','Histoire',cnt('chrono'),fg('chrono')),row('secrets','secrets','Secrets',sec,0,np)].concat(typeof trSum==='function'?[row('trame','trame','La Trame',trSum(),trNew())]:[]).concat(typeof ronSum==='function'?[row('ronce','ronce',"La galerie d'Albert Villefort",ronSum(),nv('ronce',ronL()))]:[]))
+    +grp('Récit',[row('chron','chron','Chronique',chUniSum(),nv('evenement',chEvs().concat(fiAll().filter(x=>(x.genre==='scene'||x.genre==='campagne')&&fiSee(x))))),row('chrono','chrono','Histoire',cnt('chrono'),fg('chrono')),row('secrets','secrets','Secrets',sec,0,np)].concat(typeof trSum==='function'?[row('trame','trame','La Trame',trSum(),trNew())]:[]).concat(typeof ronSum==='function'?[row('ronce','ronce',"La galerie d'Albert Villefort",ronSum(),nv('ronce',ronL()))]:[]).concat(typeof mdSum==='function'?[row('images','images','Images',mdSum(),0)]:[]))
     +grp('Société',[row('pnj','pnj','PNJ',pnjL.length+' PNJ',nv('pnj',pnjL)),row('famille','famille','Familles',cnt('famille'),fg('famille')),row('org','org','Organisations',cnt('org'),fg('org'))])
     +grp('Monde',[row('lieu','lieu','Lieux',cnt('lieu'),fg('lieu')),row('carte','carte','Cartes',cnt('carte'),fg('carte')),row('objet','objet','Objets',cnt('objet'),fg('objet'))])
     +grp('Féerie',[row('creatures','races','Races',rac,0),row('pouvoirs','pouvoirs','Pouvoirs et capacités',uniPwSum(),0),row('art','art','Arts obscurs',cnt('art'),fg('art')),row('bete','bete','Bestiaire',cnt('bete'),fg('bete'))])+`</div>`;}
@@ -290,6 +291,7 @@ function fiFicheView(f){
   if((f.genre==='lieu'||f.genre==='objet')&&typeof gaFiBlk==='function')h+=gaFiBlk(f,comp); /* passe UX (lot D) : galerie des lieux et des objets */
   if(OT)h+=ogBlocks(f,OT); /* lot 5 a */
   if(f.genre==='famille')h+=faBlocks(f); /* lot 5 b */
+  if(typeof mdAppBlk==='function')h+=mdAppBlk('fiche',f.id); /* 20/12 : médiathèque, « Sur l'image » */
   if(OT&&OT!=='ctx')return h+fiComp(comp);
   /* Mentions (UX2 : sans les fiches déjà listées dans la fiche) */
   const M=fiMentDedup(fiMentions('fiche',f.id).filter(m=>!(m.o&&m.o.t==='fiche'&&S.fiches[m.o.id]&&S.fiches[m.o.id].parent===f.id)&&!/^Situation · /.test(m.prec||'')),h); /* UX2 : sans ce que les blocs listent déjà ; lot 4 : ni ce qui est déjà lié plus haut */
@@ -335,6 +337,7 @@ function fiSheet(g){
   if(/^prt[A-Z]/.test(g.kind))return prtSheet(g); /* lot Parenté */
   if(g.kind==='objHold')return objHoldSheet(g); /* 01/12 */
   if(/^ga[A-Z]/.test(g.kind)&&typeof gaSheet==='function')return gaSheet(g); /* lot 6 : galerie */
+  if(/^md[A-Z]/.test(g.kind)&&typeof mdSheet==='function')return mdSheet(g); /* 20/12 : médiathèque */
   if(g.kind==='fmEd'&&typeof fmSheet==='function')return fmSheet(g); /* lot 7 : familiers */
   if(/^ao[A-Z]/.test(g.kind))return aoSheet(g); /* arts obscurs */
   if(/^ct[A-Z]/.test(g.kind))return ctSheet(g); /* chronologies */
@@ -403,13 +406,19 @@ function fiListes(){if(S.fiLv==='app'&&typeof lsView==='function')return fiLvMen
 
 /* ---------- Visionneur d'image plein écran (vignettes de fiche et portraits) ---------- */
 const FI_BIG={};
+/* 20/12 (médiathèque) : WebP quand le navigateur sait l'encoder, sinon JPEG ; plafonds par sorte d'image (taille du texte base64) */
+let MD_MT=null;
+function mdMime(){if(MD_MT)return MD_MT;try{const c=document.createElement('canvas');c.width=c.height=2;MD_MT=/^data:image\/webp/.test(c.toDataURL('image/webp',.8))?'image/webp':'image/jpeg';}catch(e){MD_MT='image/jpeg';}return MD_MT;}
+const MD_ENC={big:{px:1600,q:.8,qmin:.6,max:450*1024*4/3},carte:{px:2600,q:.8,qmin:.55,max:1536*1024*4/3},rg:{px:2000,q:.85,qmin:.65,max:900*1024*4/3}};
+function mdEncode(im,so){const P=MD_ENC[so]||MD_ENC.big,w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,P.px/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+  const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);const MT=mdMime();
+  let q=P.q,data=cv.toDataURL(MT,q);while(data.length>P.max&&q>P.qmin+.001){q=Math.max(P.qmin,q-.05);data=cv.toDataURL(MT,q);}
+  return {data,w:cv.width,h:cv.height};}
 function fiBigSave(ill,im){if(!im||!DB||!DB.img||S.visit||writesLocked())return;
   const mf=/^ill-fiche-/.test(ill)&&S.fiches[ill.slice(10)],isMap=!!mf&&mf.genre==='carte'; /* lot Cartes : grande image jusqu'à 2600 px */
-  const w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,(isMap?2600:1600)/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);
-  const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);
-  let q=.85,data=cv.toDataURL('image/jpeg',q);while(data.length>(isMap?3800000:900000)&&q>.45){q-=.1;data=cv.toDataURL('image/jpeg',q);}
-  if(isMap&&(mf.iw!==cv.width||mf.ih!==cv.height)){const n=clone(mf);n.iw=cv.width;n.ih=cv.height;delete CA_V[mf.id];fiSave(n,true);}
-  FI_BIG[ill]=data;DB.img.set(ill,data).catch(e=>{console.error(e);toast("Grande image non enregistrée (script SQL du lot 1 à installer)");});}
+  const e=mdEncode(im,isMap?'carte':/^ill-rg-/.test(ill)?'rg':'big'),data=e.data;
+  if(isMap&&(mf.iw!==e.w||mf.ih!==e.h)){const n=clone(mf);n.iw=e.w;n.ih=e.h;delete CA_V[mf.id];fiSave(n,true);}
+  FI_BIG[ill]=data;DB.img.set(ill,data,e.w,e.h).catch(e=>{console.error(e);toast("Grande image non enregistrée");});}
 function fiBigDel(ill){delete FI_BIG[ill];if(DB&&DB.img&&!S.visit&&!writesLocked())DB.img.del(ill).catch(()=>{});}
 let FI_VW=null;
 function fiViewer(src,big,title,nav){const prev0=FI_VW&&FI_VW.prev;fiViewerClose(true);if(!src)return;
@@ -515,6 +524,7 @@ function fiAct(a,d){
     n.det=(n.det||[]).map(x=>{if(x.id!==c.id)return x;const y={...x};if(a==='objEnd')y.fin=(typeof chNow==='function'&&chNow())||{};else delete y.fin;return y;});S.dlg=null;fiSave(n,true);setTimeout(()=>toast(a==='objEnd'?'Terminé':'Repris'),0);return true;}
   if(/^sr[A-Z]/.test(a)&&srAct(a,d))return true; /* recherche globale */
   if(/^ga[A-Z]/.test(a)&&typeof gaAct==='function'&&gaAct(a,d))return true; /* lot 6 : galerie */
+  if(/^md[A-Z]/.test(a)&&typeof mdAct==='function'&&mdAct(a,d))return true; /* 20/12 : médiathèque */
   if(/^fm[A-Z]/.test(a)&&typeof fmAct==='function'&&fmAct(a,d))return true; /* lot 7 : familiers */
   if(/^ls[A-Z]/.test(a)&&typeof lsAct==='function')return lsAct(a,d); /* lot 6 ter : listes de l'appli */
   if(/^ao[A-Z]/.test(a)){if(AO_PACT.has(a)){aoParamAct(a,d);render();return true;}if(aoAct(a,d))return true;} /* arts obscurs */
@@ -965,6 +975,7 @@ function pnPage(c){const G=isGest(),E=canEditC(c),comp=[];let h='';
   if(E)for(const [k,l] of [['orgs','Organisation'],['titres','Titre'],['familles','Famille'],['lieux','Lieu']]){comp.push([l,'situEd',` data-k="${k}"`]);if(k==='familles')comp.push(['Lien de parenté','prtEd',` data-c="${esc(c.id)}"`]);} /* lot Parenté */ /* passe UX (Z4-7) : ajouts dans « Compléter » */
   if(E&&!m&&!isFeal(c))comp.push(['Alias','pnAlias','']); /* rattacher un alias (identité secrète) */
   h+=gaPnBlk(c); /* lot 6 : galerie */
+  if(typeof mdAppBlk==='function')h+=mdAppBlk('perso',c.id); /* 20/12 : médiathèque */
   h+=caOnMap('perso',c.id,comp); /* passe UX (Z4-5) */
   /* PJ liés */
   const fp=isFeal(c)&&vis(S.chars[c.pj])?S.chars[c.pj]:null;

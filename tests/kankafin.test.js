@@ -156,7 +156,7 @@ const SHOTS=process.env.SHOTS;
           await page.evaluate(()=>kkRun());await page.waitForFunction(()=>S.kk&&S.kk.step==='fin',null,{timeout:30000});const rep=await page.evaluate(()=>S.kk.rep);
           ok(!rep.err.length&&!rep.imgKo.length,'import '+F.genre+' : '+rep.nNew+' créé(s), '+rep.nMaj+' mis à jour, '+rep.imgOk+' image(s)');}
         ok(db.get('fiches/f-kk1').els.length===1&&db.get('fiches/f-kk1').vis==='rev'&&!!db.get('portraits/ill-fiche-f-kk1'),'chronologie importée avec son image');
-        ok(db.get('fiches/f-kk2').genre==='regle'&&!!db.get('portraits/ill-rg-f-kk2-2')&&!!db.imgs['ill-rg-f-kk2-2'],'règle en images importée (vignettes et grandes images)');
+        ok(db.get('fiches/f-kk2').genre==='regle'&&!!db.get('portraits/ill-rg-f-kk2-2')&&(()=>{const m=db.rows.find(r=>r.coll==='media'&&r.data&&r.data.use&&r.data.use['ill-rg-f-kk2-2']);return !!m&&!!db.imgs[m.id];})(),'règle en images importée (vignettes et grandes images, médiathèque 20/12)');
         ok(JSON.stringify(db.get('chars/fab').pnpw.pw)!==undefined,'import PNJ exécuté');
         t=await rules(page,'img');ok(/Compétences/.test(t),'règle importée visible dans Règles en images');
         ok(errs.length===0,'aucune erreur'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}

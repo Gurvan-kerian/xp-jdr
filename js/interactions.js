@@ -35,6 +35,7 @@ document.addEventListener('click',ev=>{
   else if(a==='closeSheet'&&S.dlg&&S.dlg.nav){navBack();return;}
   else if(a==='closeSheet'&&S.dlg&&S.dlg.kind==='elEdit'&&S.dlg.back){S.dlg=S.dlg.back;}
   else if(a==='closeSheet'&&S.dlg&&S.dlg.kind==='ptr'&&S.dlg.back){S.dlg=S.dlg.back;window._ptrImg=null;}
+  else if(a==='closeSheet'&&S.dlg&&S.dlg.kind==='mdPick'&&S.dlg.back){S.dlg=S.dlg.back;S._force=true;} /* 20/12 : médiathèque */
   else if(a==='closeSheet'&&S.dlg&&(S.dlg.kind==='caCat'||S.dlg.kind==='caTyp')&&typeof caPdCancel==='function'){caPdCancel();} /* 01/12/2026 : fermer = annuler */
   else if(a==='closeSheet'&&S.dlg&&S.dlg.kind==='prtRatt'&&S.dlg.back){S.dlg=S.dlg.back;S._force=true;}
   else if(a==='closeSheet'){S.sheet=null;S.asheet=null;S.dlg=null;if(S.id.state==='ok')S.pinF=null;}
@@ -286,8 +287,8 @@ document.addEventListener('click',ev=>{
     S.rf=rfDraft(id);S.rf.err='';S.rf.saved=true;if(S.rfBlk){S.rfEd=false;S.rfBlk=null;}setTimeout(()=>toast('Race enregistrée'),0);}
   else if(a==='ptrSave'){const g=S.dlg,im=window._ptrImg;if(!g||!im)return;const s2=g.base*g.z,cv=document.createElement('canvas');cv.width=cv.height=256;
     const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,256,256);cx.drawImage(im,(20-g.x)/s2,(20-g.y)/s2,220/s2,220/s2,0,0,256,256);
-    let q=.82,data=cv.toDataURL('image/jpeg',q);while(data.length>60000&&q>.4){q-=.1;data=cv.toDataURL('image/jpeg',q);}
-    if(!g.recrop)fiBigSave(g.cid,im);S.ptr={...(S.ptr||{}),[g.cid]:data};S.dlg=g.back||null;window._ptrImg=null;persist('portraits/'+g.cid,{img:data,t:Date.now()});S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});if(typeof gaAfterPtr==='function'&&!g.recrop){if(g.then)gaAfterPtr(g);else if(S.chars[g.cid])gaPtrPortrait(g.cid);}render();return;} /* lot 6 : galerie */
+    const MT=typeof mdMime==='function'?mdMime():'image/jpeg';let q=.78,data=cv.toDataURL(MT,q);while(data.length>40000&&q>.4){q-=.08;data=cv.toDataURL(MT,q);}
+    if(!g.recrop){if(g.md&&typeof mdUse==='function'){mdUse(g.cid,g.md);if(FI_BIG[g.md])FI_BIG[g.cid]=FI_BIG[g.md];}else fiBigSave(g.cid,im);} /* 20/12 : image choisie dans la médiathèque = pas de nouvelle grande image */S.ptr={...(S.ptr||{}),[g.cid]:data};S.dlg=g.back||null;window._ptrImg=null;persist('portraits/'+g.cid,{img:data,t:Date.now()});S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});if(typeof gaAfterPtr==='function'&&!g.recrop){if(g.then)gaAfterPtr(g);else if(S.chars[g.cid])gaPtrPortrait(g.cid);}if(g.then==='mdlib'&&typeof mdAfterLib==='function')mdAfterLib(g);render();return;} /* lot 6 : galerie */
   else if(a==='ptrDel'){if(!S.ptr||!S.ptr[d.id])return;fiBigDel(d.id);const m={...S.ptr};delete m[d.id];S.ptr=m;persistDel('portraits/'+d.id);S.ptrV=Date.now();persist('meta/portraits',{v:S.ptrV});}
   else if(a==='atBuy'||a==='atBuyO'){const c0=S.chars[S.sel];if(!c0)return;let nom=a==='atBuy'?d.nom:((S.spOther||{})[c0.id+'|atout']||'').trim();if(!nom)return;if(isTyp(nom))nom=TYP;
     if(atoutsOf(c0).some(x=>nrmA(x.nom)===nrmA(nom)))return;let c;
@@ -476,10 +477,8 @@ document.addEventListener('change',ev=>{
   else if(t.dataset.rfpw!==undefined&&S.rf){S.rf.pw[+t.dataset.rfpw][0]=t.value;render();}
   else if(t.dataset.rfpwq!==undefined&&S.rf){S.rf.pw[+t.dataset.rfpwq][2]=t.value;render();}
   else if((t.dataset.rfk==='fam'||t.dataset.rfk==='pa'||t.dataset.rfk==='pb'||t.dataset.rft!==undefined)&&S.rf){if(t.dataset.rft!==undefined)S.rf.typ[+t.dataset.rft][+t.dataset.p]=t.value;else S.rf[t.dataset.rfk]=t.value;render();}
-  else if(t.dataset.ptrfile){const f=t.files&&t.files[0],cid=t.dataset.ptrfile,lab=t.dataset.plab||'',then=t.dataset.ptrthen||'',back=S.dlg&&S.dlg.kind!=='ptr'&&!/^ga[A-Z]/.test(S.dlg.kind)?S.dlg:null;t.value='';if(!f)return;const rd=new FileReader();
-    rd.onload=()=>{const im=new Image();im.onload=()=>{window._ptrImg=im;const w=im.naturalWidth,h=im.naturalHeight,base=Math.max(220/w,220/h);S.dlg={kind:'ptr',cid,lab,back,then,src:rd.result,w,h,base,z:1,x:130-w*base/2,y:130-h*base/2};S._force=true;render();
-      if(typeof ACC_IMG!=='undefined'&&cid===ACC_IMG){const clk=(at)=>{const b=document.createElement('button');b.hidden=true;for(const [k,v] of Object.entries(at))b.dataset[k]=v;document.body.appendChild(b);b.click();b.remove();}; /* 01/12 : image d'accueil — pas de vignette carrée à cadrer : enregistrement direct, puis recadrage au format du bandeau */
-        clk({act:'ptrSave'});if(S.accueil&&S.accueil.cad){S.accueil={...S.accueil};delete S.accueil.cad;persist('meta/accueil',S.accueil);}clk({act:'gaCad',k:'acc',id:'qui'});}};im.src=rd.result;};rd.readAsDataURL(f);}
+  else if(t.dataset.ptrfile){const f=t.files&&t.files[0],cid=t.dataset.ptrfile,lab=t.dataset.plab||'',then=t.dataset.ptrthen||'',back=S.dlg&&S.dlg.kind==='mdPick'?S.dlg.back:S.dlg&&S.dlg.kind!=='ptr'&&!/^ga[A-Z]/.test(S.dlg.kind)?S.dlg:null;t.value='';if(!f)return;const rd=new FileReader();
+    rd.onload=()=>ptrOpenSrc(cid,lab,back,then,rd.result,'');rd.readAsDataURL(f);} /* 20/12 : ouverture du cadrage commune avec la médiathèque (ptrOpenSrc, mediatheque.js) */
   else if(t.dataset.cf&&!canEditC(S.chars[t.dataset.id])){render();}
   else if(pfInput(t,'change')||riInput(t,'change')){}
   else if(t.dataset.cf==='race'){if(t.value&&!raceNmSee(t.value)&&t.value!==S.chars[t.dataset.id].race)return;if(S.chars[t.dataset.id].race&&!canEdit()&&S.chars[t.dataset.id].type!=='PNJ')return;let c=clone(S.chars[t.dataset.id]);c.race=t.value||null;if(c.race&&c.creation&&!c.spPred)c=grantPredSp(c);saveChar(c);}
