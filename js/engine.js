@@ -318,7 +318,18 @@ function evType(e){if(e.type)return e.type;const t=e.titre||'';if(/^\s*\[\s*int/
 /* UX1 (27/11) : une étoile par événement Scénario joué (rattaché à au moins une session), plus de correction à la main */
 function scenarioCount(events,fiches){const F=fiches||(typeof S!=='undefined'&&S.fiches)||{},seen=new Set();
   for(const e of events){if(!e.session||!e.evt)continue;const f=F[e.evt];if(f&&f.type==='Scénario')seen.add(e.evt);}return seen.size;}
-function starCount(events,fiches){return Math.max(0,Math.min(STARS,scenarioCount(events,fiches)));}
+function starCount(events,fiches){return Math.max(0,scenarioCount(events,fiches));} /* 20/12 : plus de plafond d'étoiles */
+/* ---------- Rang d'héritage (20/12) ----------
+   Départ = PRM.herBase (PJ actifs au début du jeu) ; étoile i (scénario joué) : +1 pour 1 à 5, puis une sur 2 de 6 à 15 (7, 9… 15), puis une sur 3 (18, 21…).
+   Plafond PRM.herMax sur le rang disponible, au fil du temps : un +1 au plafond est perdu. Dépenses meta/heritage.deps [{id, q, at (étoiles jouées au moment), evt, par, date, lab}]. */
+function herGain(i){return i<=5||(i<=15&&(i-5)%2===0)||(i>15&&(i-15)%3===0);}
+function herCalc(n,deps,base,max){base=+base||0;max=+max||15;const D=(deps||[]).filter(d=>+d.q>0);let r=Math.max(0,base),earned=0,lost=0,spent=0;const st=[];
+  const sp=i=>D.filter(d=>(+d.at||0)===i).reduce((s,d)=>s+ +d.q,0);
+  {const q=D.filter(d=>(+d.at||0)<=0).reduce((s,d)=>s+ +d.q,0);r=Math.max(0,r-q);spent+=q;}
+  for(let i=1;i<=n;i++){let k='n';if(herGain(i)){if(r<max){r++;earned++;k='g';}else{lost++;k='c';}}st.push(k);const q=sp(i);r=Math.max(0,r-q);spent+=q;}
+  {const q=D.filter(d=>(+d.at||0)>n).reduce((s,d)=>s+ +d.q,0);r=Math.max(0,r-q);spent+=q;}
+  st.push(herGain(n+1)?(r<max?'g':'c'):'n');
+  return {rang:r,earned,lost,spent,base,max,st};}
 /*ENDENGINE*/
 
 
@@ -441,7 +452,8 @@ const PARAM_DEF={
  feal:[['fealC3','Caractéristiques à 3',4],['fealC2','Caractéristiques à 2',4],['fealProf','Points de profils',5],['fealProfMax','Maximum par profil à la création',3]],
  arts:[['aoSort','Arts obscurs · coût d\'un sort (XP)',5],['aoMax','Arts obscurs · rang maximum (arts aux 4 niveaux d\'origine)',7],['aoReq','Arts obscurs · sorts requis pour monter (rangs 3, 5, 7)',2]],
  fief:[['fgCc','Caractéristique du fief · XP par score visé',4],['fgCr','Ressource du fief · XP',16]],
- table:[['creXP','XP de groupe par fiche de race complète',1],['secTitre','Secret : titre',1],['secVM','Secret : vérité majeure',3],['secVmin','Secret : vérité mineure',2],['secH','Secret : indice',1],['secBonus','Secret : bonus du secret complété',4]]};
+ table:[['creXP','XP de groupe par fiche de race complète',1],['secTitre','Secret : titre',1],['secVM','Secret : vérité majeure',3],['secVmin','Secret : vérité mineure',2],['secH','Secret : indice',1],['secBonus','Secret : bonus du secret complété',4]],
+ heritage:[['herBase','Rang d\'héritage : départ (PJ actifs au début du jeu)',5],['herMax','Rang d\'héritage : maximum (rang disponible)',15]]};
 const PNJ_DEF=[{nom:'Larbin',car:20,prof:5}];
 function paramDefaults(){const v={};for(const t in PARAM_DEF)for(const [k,,d] of PARAM_DEF[t])v[k]=d;v.pnj=clone(PNJ_DEF);
   /* UX3 : coûts du fief repris de meta/fiefs tant qu'aucune version ne les date */

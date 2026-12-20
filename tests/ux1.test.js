@@ -99,7 +99,7 @@ const fill=async(page,sel,v)=>{await page.fill(sel,String(v));await page.dispatc
       await E(page,()=>{S.view='todo';S._force=true;render();});await page.click('[data-act="plEcart"]');await wait(page,300);ok(!/Créer la session/.test(await txt(page))&&(db.get('meta/planning').ecartes||[]).includes('dpast'),'« Écarter » mémorisé');
       console.log('4. Personnages');
       t=await E(page,()=>{S.view='team';S._force=true;render();return document.getElementById('app').innerText;});
-      ok(/Rang d'héritage 6/.test(t)&&/★ 2 \/ 30/.test(t),'ligne Rang d\'héritage (score, étoiles)');
+      ok(/Rang d'héritage 7/.test(t)&&/★ 2(?!\s*\/)/.test(t),'ligne Rang d\'héritage (rang calculé 5 + 2, étoiles)');
       ok(/Féal · Ismaël/.test(t),'féal sous son PJ');
       t=await E(page,()=>{S.view='sheet';S.sel='kerian';S.shTab='prog';S._force=true;render();return document.getElementById('app').innerText;});
       ok(await E(page,()=>!!document.querySelector('.shtop .crumb')),'fiche : fil d\'Ariane');

@@ -25,11 +25,30 @@ function teamCard(c){
   return `<div class="tcw"><button type="button" class="tcard${off?' off':''}" data-act="sel" data-id="${c.id}"><span class="tph">${img?`<img src="${img}" alt="">`:`<span class="ini">${esc((c.court||'?').slice(0,1))}</span>`}</span><span class="tmain"><span class="nm">${esc(c.court)}${sigPicto('perso',c.id)}</span><span class="muted small">${sub}${c.cache?' · masqué aux autres':''}${off?' · '+esc(STATUTS[c.statut]||''):''}</span>${off?'':`<span class="tpl">${teamStage(c)}</span>${teamTitre(c)}`}</span><span class="txp"><b class="num">${s.dispo}</b><small>XP</small></span></button>${fe}</div>`;}
 function cwCard(b){const I=(b.d||{}).ident||{},st=crSteps(b),n=Math.min(b.etape||0,st.length-1),own=S.players[b.par];
   return `<div class="tcw"><button type="button" class="tcard" data-act="cwOpen" data-id="${esc(b.id)}"><span class="tph"><span class="ini">+</span></span><span class="tmain"><span class="nm">${esc((I.court||'').trim()||(b.kind==='feal'?'Nouveau féal':'Nouveau PJ'))} <span class="pill ${b.statut==='attente'?'acc':'plan'}">${b.statut==='attente'?'En attente':'Brouillon'}</span></span><span class="muted small">${b.kind==='feal'?'Féal':'PJ'}${b.d&&b.d.race?' · '+esc(b.d.race):''} · étape ${n+1} / ${st.length}${isTech()&&own?' · par '+esc(own.nom):''}</span>${b.com&&b.statut==='brouillon'?`<span class="small bad">Renvoyé par le MJ</span>`:''}</span></button><button type="button" class="lnk cwtdel" data-act="cwDelAsk" data-id="${esc(b.id)}" aria-label="Supprimer le brouillon">Supprimer</button></div>`;}
-function heritageRow(){const n=starCount(S.events);return `<button type="button" class="crow hrrow" data-act="herOpen"><span class="cmain"><span class="t">Rang d'héritage ${esc(S.heritage.score||'–')}</span></span><span class="hst">★ ${n} / ${STARS}</span><span class="chev" aria-hidden="true">›</span></button>`;}
-function heritageSheet(){const n=starCount(S.events);let st='';for(let i=1;i<=STARS;i++)st+=`<span class="star${i<=n?' on':''}" aria-hidden="true">${i<=n?'★':'☆'}</span>`;
+/* ---------- Rang d'héritage (20/12) : rang calculé (herCalc), étoiles jouées + la prochaine, dépenses par tous les joueurs ---------- */
+function herNow(){const n=starCount(S.events);return {n,...herCalc(n,(S.heritage||{}).deps,PRM.herBase,PRM.herMax)};}
+const HER_SVG='M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z';
+const herStar=(k,on,t)=>`<span class="hrs ${k}${on?' on':''}"${t?` title="${esc(t)}"`:''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HER_SVG}"/></svg></span>`;
+const HER_T={g:'+1 au rang',n:'sans effet sur le rang',c:'+1 perdu : rang maximum atteint'};
+/* 3 derniers événements visibles (date de leur dernière session, tous types) */
+function herEvs(){const last={};for(const e of S.events||[]){if(!e.session||!e.evt)continue;const f=S.fiches&&S.fiches[e.evt];if(!f||f.genre!=='evenement'||!fiSee(f))continue;const d=e.date||'';if(last[e.evt]==null||d>last[e.evt])last[e.evt]=d;}
+  return Object.keys(last).sort((a,b)=>last[b].localeCompare(last[a])).slice(0,3).map(id=>S.fiches[id]);}
+function herEvLab(f){if(!f)return '';const n=chNumOf(f);return (f.type||'Événement')+(n?' '+n:'')+' · '+(f.nom||'');}
+function heritageRow(){const H=herNow();return `<button type="button" class="crow hrrow" data-act="herOpen"><span class="cmain"><span class="t">Rang d'héritage ${H.rang}</span></span><span class="hst">★ ${H.n}</span><span class="chev" aria-hidden="true">›</span></button>`;}
+function heritageSheet(){const H=herNow(),can=isUser(),D=((S.heritage||{}).deps||[]),E=herEvs(),err=S.herErr||'';
+  const st=H.st.map((k,i)=>herStar(k,i<H.n,`Étoile ${i+1}${i<H.n?'':' (prochain scénario)'} : ${HER_T[k]}`)).join('');
+  const lg=[['g',1,'Joué, +1'],['g',0,'Prochain, +1'],['n',1,'Joué, sans effet'],['c',1,'Joué, perdu (rang maximum)']].map(([k,o,l])=>`<span class="hrlg">${herStar(k,o)}${l}</span>`).join('');
+  const last=D.length?D[D.length-1]:null;
+  const hist=D.slice().reverse().map(d=>{const f=d.evt&&S.fiches&&S.fiches[d.evt];const lab=d.lab||(f&&fiSee(f)?herEvLab(f):'');return `<div class="hrhl"><span>−${+d.q}${lab?` <span class="muted">· ${esc(lab)}</span>`:''}</span>${can&&d===last&&!d.ant?`<button type="button" class="btn ghost" style="padding:4px 10px" data-act="herUndo" data-id="${esc(d.id)}">Annuler</button>`:''}</div>`;}).join('');
   return `<div class="sheet-bg" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Rang d'héritage"><div class="in"><div class="blkhd"><h2 style="flex:1;margin:0">Rang d'héritage</h2><button type="button" class="ibtn sm" data-act="closeSheet" aria-label="Fermer">✕</button></div>
-  <div class="field"><label for="hs">Score</label><input id="hs" type="number" inputmode="numeric" data-her="score" value="${esc(S.heritage.score)}"${isTech()?'':' disabled'} style="max-width:120px"></div>
-  <div class="stars" role="img" aria-label="${n} étoiles sur ${STARS}">${st}</div><div class="muted small" style="margin-top:6px">Une étoile par événement Scénario joué, ${STARS} au maximum.</div></div></div>`;}
+  <div class="hrrk"><b class="num">${H.rang}</b><small>sur ${H.max}</small></div>
+  <div class="muted small">Départ ${H.base} + ${H.earned} gagné${H.earned>1?'s':''}${H.lost?` (${H.lost} perdu${H.lost>1?'s':''} au rang ${H.max})`:''} − ${H.spent} dépensé${H.spent>1?'s':''}</div>
+  <div class="hrst" role="img" aria-label="${H.n} étoile${H.n>1?'s':''} jouée${H.n>1?'s':''} et la prochaine">${st}</div>
+  <div class="hrlgs">${lg}</div>
+  ${can?`<div class="hrdep"><div class="field"><label for="herQ">Points</label><input id="herQ" type="number" inputmode="numeric" min="1" value="${esc(S.herQ||'1')}"></div><div class="field" style="flex:1;min-width:0"><label for="herEv">Événement</label><select id="herEv"><option value="">Choisir…</option>${E.map(f=>`<option value="${esc(f.id)}"${S.herEv===f.id?' selected':''}>${esc(herEvLab(f))}</option>`).join('')}</select></div><button type="button" class="btn" data-act="herDep">Dépenser</button></div>
+  <div class="small bad" aria-live="polite">${esc(err)}</div>`:''}
+  ${D.length?`<details class="hrh"><summary class="muted small">${H.spent} point${H.spent>1?'s':''} dépensé${H.spent>1?'s':''} · historique</summary>${hist}</details>`:''}
+  <div class="muted small" style="margin-top:6px">Une étoile par scénario joué. +1 par étoile de 1 à 5, puis une étoile sur 2 de 6 à 15, puis une sur 3 ; rang ${H.max} au plus (un +1 au maximum est perdu). Tous les joueurs peuvent dépenser des points.</div></div></div>`;}
 function viewTeam(){
   if(S.teamSel==='pnj'){S.teamSel='pj';S.view='univers';S.uni='pnj';return viewUnivers();} /* UX1 : liste des PNJ déplacée dans l'Univers */
   if(!ids().length&&!(ME&&S.players[ME]&&!S.visit))return emptyState();
@@ -475,7 +494,7 @@ function rgData(){const R=RULES,P=STAGES,v=PRM;
   const pf=(typeof PROFILS!=='undefined'?PROFILS:[]).map(p=>{const x=prOf(p),E=ppEls();const n=Object.values(E).filter(e=>e.prof===p).length;return [x.m+(x.f&&x.f!==x.m?' / '+x.f:''),PROFCOMPS[p].join(', ')+'.',{pp:p,n}];}); /* passe UX (Z6-2) : lien vers le tableau de PP, en lecture seule */
   const r=[['Secrets de l\'univers',`Titre +${v.secTitre}, indice +${v.secH}, vérité mineure +${v.secVmin}, vérité majeure +${v.secVM} ; +${v.secBonus} quand toutes les vérités majeures d'un secret sont découvertes. XP de groupe pour tous les PJ actifs.`],
     ['Races de l\'univers',`+${v.creXP} quand toutes nos connaissances sur une race sont réunies. XP de groupe pour tous les PJ actifs.`],
-    ['Rang d\'héritage','Une étoile par scénario joué, 30 au maximum.'],
+    ['Rang d\'héritage',`Une étoile par scénario joué. Départ ${PRM.herBase} ; +1 par étoile de 1 à 5, puis une étoile sur 2 de 6 à 15, puis une sur 3 ; rang ${PRM.herMax} au plus (un +1 au maximum est perdu). Les points se dépensent pour tricher, par tous les joueurs.`],
     ['Part des PNJ','Féal : 50 % des gains de son PJ dans la session s\'il a participé activement, 25 % sinon, arrondi à l\'inférieur.']];
   /* passe UX (Z6-3) : règle normale du livre, tirée de Paramètres › Création (pas les usages de la table) */
   const c=[['Caractéristiques',`Minima de la race + ${v.carLib} points, plafond ${v.carMax} à la création.`],

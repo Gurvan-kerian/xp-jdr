@@ -7,7 +7,7 @@ function jrHashRead(){const sc=(location.hash||'').match(/^#sc-(.+)$/);if(sc){tr
 jrHashRead();if(typeof window.addEventListener==='function')window.addEventListener('hashchange',()=>{if(jrHashRead()&&typeof render==='function'){S._force=true;render();}});
 {const m=location.hash.match(/^#secret-(\d+)$/);if(m){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}window.__openSec=+m[1];}}
 let ME=null;try{ME=localStorage.getItem('xp.me')||null;}catch(e){}
-const S={chars:{},players:{},events:[],ready:false,view:window.__openDates?'planning':'home',sel:null,sheet:null,asheet:null,dlg:null,nameForm:{kind:null,nom:''},confirm:null,heritage:{score:'',delta:0},
+const S={chars:{},players:{},events:[],ready:false,view:window.__openDates?'planning':'home',sel:null,sheet:null,asheet:null,dlg:null,nameForm:{kind:null,nom:''},confirm:null,heritage:{deps:[]},
   futForm:{open:false,nom:'',max:'6'},pnjForm:{titre:'',montant:''},newP:{nom:'',role:'Joueur'},newC:{court:'',nom:'',type:'PJ',owner:''},
   secrets:[],secretsReady:false,trame:{},trameReady:false,trFocus:null,dates:[],datesReady:false,plan:{view:'com',y:new Date().getFullYear(),m:new Date().getMonth(),open:null},curSess:null,creatures:[],creaturesReady:false,uni:'home',sec:null,secFilter:'all',
   form:{titre:'',type:'Scénario',date:'',lines:[{nature:'Scénario',montant:'',persos:null}]},hist:{},dirty:false,sync:'loading'};

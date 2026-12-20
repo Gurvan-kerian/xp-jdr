@@ -91,7 +91,11 @@ document.addEventListener('click',ev=>{
   else if(a==='pinReset'){if(!isGest())return;S.confirm='pin:'+d.pid;}
   else if(a==='pinResetOk'){if(!isGest())return;pinReset(d.pid);return;}
   else if(a==='dPropose'){S.dlg={kind:'pd',date:d.date||'',sl:d.sl||'S',type:'Scénario',note:''};}
-  else if(a==='herOpen'){S.dlg={kind:'her'};}
+  else if(a==='herOpen'){S.dlg={kind:'her'};S.herErr='';S.herQ='1';S.herEv='';}
+  else if(a==='herDep'){if(!isUser())return;const qe=document.getElementById('herQ'),ee=document.getElementById('herEv');const q=Math.round(+(qe&&qe.value)),evt=ee?ee.value:'';S.herQ=qe?qe.value:'1';S.herEv=evt;const H=herNow();
+    if(!(q>=1))S.herErr='Indique un nombre de points.';else if(!evt)S.herErr='Choisis l\'événement.';else if(q>H.rang)S.herErr=`Le rang n'a que ${H.rang} point${H.rang>1?'s':''}.`;
+    else{const h=clone(S.heritage||{});h.deps=[...(h.deps||[]),{id:uid('hd'),q,at:H.n,evt,par:ME,date:today()}];S.heritage=h;persist('meta/heritage',h);S.herErr='';S.herQ='1';S.herEv='';}}
+  else if(a==='herUndo'){if(!isUser())return;const h=clone(S.heritage||{}),D=h.deps||[],l=D[D.length-1];if(!l||l.ant||l.id!==d.id)return;h.deps=D.slice(0,-1);S.heritage=h;persist('meta/heritage',h);}
   else if(a==='teamNew'){S.dlg={kind:'teamNew'};}
   else if(a==='plEcart'){S.dEcart=[...(S.dEcart||[]),d.id];saveDates(S.dates);return;}
   else if(a==='plMkSess'){const x=S.dates.find(z=>z.id===d.id);if(!x)return;const ty=TYPES.includes(x.type)?x.type:'Scénario',L=xpEvOf(ty);S.dlg={kind:'sn',type:ty,titre:'',evNom:'',evt:ty==='Vie du fief'||ty==='Autre'?'':L[0]?L[0].id:'__new',date:x.date,pj:allPJ()};}
@@ -460,7 +464,6 @@ document.addEventListener('change',ev=>{
   if(t.dataset.cursess){S.curSess=t.value;render();}
   else if(t.dataset.spoff!==undefined&&S.sheet){S.sheet.sp={...(S.sheet.sp||{}),off:t.checked};renderSheet();}
   else if(t.dataset.acc!==undefined&&S.sheet){const c=clone(S.chars[S.sheet.id]);if(t.checked){if(c.accru&&c.accru!==t.dataset.acc){t.checked=false;return;}c.accru=t.dataset.acc;}else if(c.accru===t.dataset.acc)c.accru=null;saveChar(c);}
-  else if(t.dataset.her){if(!isTech())return;S.heritage={score:t.value,delta:0};persist('meta/heritage',S.heritage);}
   else if(t.dataset.note!==undefined){const c=clone(S.chars[S.sel]);const p=c.profils.find(x=>x.nom===t.dataset.note);const v=t.value.trim();p.note=v===''?null:(isNaN(+v)?v:+v);saveChar(c);}
   else if(t.dataset.k==='nature'){S.form.lines[+t.dataset.l].persos=null;render();}
   else if(t.dataset.k==='fief'&&t.dataset.l!==undefined){S.form.lines[+t.dataset.l].fief=t.value;render();} /* lot 7 */

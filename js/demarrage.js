@@ -20,7 +20,7 @@ function start(){
       S.players=m;S.playersReady=true;afterLoad();idInit();
     },()=>{});
     on('meta/schema',x=>{S.schema=x||null;S.schemaReady=true;});
-    on('meta/heritage',x=>{S.heritage={score:x&&x.score!=null?x.score:'',delta:(x&&x.delta)||0};});
+    on('meta/heritage',x=>{S.heritage={...(x||{}),deps:Array.isArray(x&&x.deps)?x.deps:[]};});
     on('meta/secrets',x=>{S.secretsDoc=x||null;S.secrets=(x&&Array.isArray(x.list))?x.list:[];S.secretProps=(x&&x.props)||[];S.secretsReady=true;});
     on('meta/planning',x=>{S.dates=(x&&Array.isArray(x.dates))?x.dates:[];S.dEcart=(x&&Array.isArray(x.ecartes))?x.ecartes:[];S.datesReady=true;});
     on('meta/params',x=>{S.params=x&&x.versions?x:{versions:[]};S.paramsReady=true;applyParams();});

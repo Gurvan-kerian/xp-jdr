@@ -1582,3 +1582,24 @@ button.gatb{font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .chdd.chdd2 b{font-size:15px;white-space:nowrap}.chdd.chdd2{width:auto;min-width:40px}
 /* 19/12 : atout ouvert depuis un lien « @ » */
 .rit.athl{background:var(--accent-soft);border-radius:8px;transition:background 1s}
+
+/* Rang d'héritage (20/12) : rang calculé, étoiles jouées + la prochaine, dépenses */
+.hrrk{display:flex;align-items:baseline;gap:8px;margin:6px 0 2px}
+.hrrk b{font-size:34px;line-height:1;color:var(--accent)}
+.hrrk small{color:var(--muted)}
+.hrst{display:flex;flex-wrap:wrap;gap:4px 6px;margin:12px 0 8px}
+.hrs{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;flex:none}
+.hrs svg{width:24px;height:24px}
+.hrs path{fill:none;stroke-width:1.6;stroke-linejoin:round;stroke:var(--brass)}
+.hrs.g.on path{fill:var(--brass)}
+.hrs{--hrg:color-mix(in srgb,var(--muted) 50%,transparent)}
+.hrs.n path{stroke:var(--hrg)}
+.hrs.n.on path{fill:var(--hrg)}
+.hrs.c.on path{fill:var(--hrg)}
+.hrlgs{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-bottom:12px}
+.hrlg{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.hrlg .hrs{width:20px;height:20px}.hrlg .hrs svg{width:18px;height:18px}
+.hrdep{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:10px}
+.hrdep .field{margin:0}.hrdep #herQ{width:70px}.hrdep select{width:100%}
+.hrh{margin-top:8px}.hrh summary{cursor:pointer}
+.hrhl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
