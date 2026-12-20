@@ -80,6 +80,8 @@ function barAcc(cur,max,plan){const t=max+1,p=Math.min(100,Math.round(100*cur/t)
 const accW=n=>(n==='Esprit'||n==='Sang Froid')?'accru':'accrue'; /* accord avec la caractéristique */
 const isAcc=(c,key)=>!!c.accru&&key==='carac:'+c.accru;
 function bar(cur,max,plan){const p=max?Math.min(100,Math.round(100*cur/max)):0;return `<span class="bar${plan?' plan':''}"><i style="width:${p}%"></i></span>`;}
+/* 20/12 : toque = achat possible seulement avec un enseignement */
+const ENS_TOQ='<svg class="toq" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9 12 5 2 9l10 4 10-4v6"/><path d="M6 10.6V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.4"/></svg>';
 function itemRow(c,key,dispo){
   const r=ref(c,key);if(!r)return '';const cur=r.o.cur||0,max=r.max,to=(c.plan||{})[key];
   const planned=!!to&&to>cur,atMax=max!=null&&cur>=max;
@@ -88,7 +90,7 @@ function itemRow(c,key,dispo){
   const acc=isAcc(c,key); /* onglet Progression : l'accrue s'affiche toujours (la forme ne joue que dans « Fiche complète ») */
   const lvTxt=max!=null?`${cur+(acc?1:0)}<small>/${max+(acc?1:0)}</small>`:`${cur}`;
   const tail=atMax?`<span class="pill plan" style="grid-column:2/4;justify-self:end">★ max</span>`:
-    `<button class="heart${planned?' on':''}" data-act="heart" data-key="${esc(key)}" aria-pressed="${planned}" aria-label="Prévoir un niveau de ${esc(r.nom)}">${planned?'♥':'♡'}</button><button class="plus${can?' ok':''}" data-act="quick" data-key="${esc(key)}"${can?'':' disabled'} aria-label="Acheter un niveau de ${esc(r.nom)} pour ${k} XP">+<small>${k}</small></button>`;
+    `<button class="heart${planned?' on':''}" data-act="heart" data-key="${esc(key)}" aria-pressed="${planned}" aria-label="Prévoir un niveau de ${esc(r.nom)}">${planned?'♥':'♡'}</button><button class="plus${can?' ok':''}${can&&k>dispo?' ens':''}" data-act="quick" data-key="${esc(key)}"${can?'':' disabled'} aria-label="Acheter un niveau de ${esc(r.nom)} pour ${k} XP${can&&k>dispo?', avec enseignement':''}">${can&&k>dispo?ENS_TOQ:'+'}<small>${k}</small></button>`;
   let sub='';
   if(gt)sub=`<span class="nsub bad">${esc(gt)}</span>`;
   if(r.kind==='fortune'&&FORTUNE[cur])sub=`<span class="nsub">${esc(FORTUNE[cur][0])}</span>`;

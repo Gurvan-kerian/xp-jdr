@@ -99,7 +99,7 @@ const SHOTS=process.env.SHOTS;
         for(let i=0;i<2;i++){await click(page,'[data-act="quick"][data-key="art:dru"]');await wait(page);await page.evaluate(()=>{const b=document.querySelector('#sheetRoot .btn.pri');b&&b.click();});await wait(page,300);}
         ok(db.get('chars/sloan').arts.dru.cur===2,'rangs 1 et 2 achetés (comme une compétence)');
         {const t2=await prog(page),am=await page.evaluate(()=>lv(S.chars.sloan,'carac:Esprit')+lv(S.chars.sloan,'carac:Sang Froid')+1);
-          ok(new RegExp("Score d'âme : "+am+" \\(Esprit \\d+ \\+ Sang Froid \\d+ \\+ \\S+ 1\\)").test(t2),'score d\'âme au rang 2 : Esprit + Sang Froid + 1 = '+am);}
+          ok(new RegExp("Score d'âme : "+am+"\\b").test(t2)&&await page.evaluate(()=>{const e=document.querySelector('.prof-head .aoame');return !!e&&/Esprit \d+ \+ Sang Froid \d+ \+ .+ 1$/.test(e.title);}),'score d\'âme au rang 2 : Esprit + Sang Froid + 1 = '+am);}
         ok(db.get('chars/sloan').achats.filter(a=>a.key==='art:dru').reduce((s,a)=>s+a.cout,0)===9,'coût : 3 + 6 XP');
         t=await prog(page);ok(/2 sorts Eubage requis \(0\/2\)/.test(t),'rang 3 bloqué sans 2 sorts d\'Eubage');
         ok(await page.evaluate(()=>document.querySelector('[data-act="quick"][data-key="art:dru"]').disabled),'bouton d\'achat désactivé');
