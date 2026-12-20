@@ -117,7 +117,7 @@ const go=(page,js)=>page.evaluate(js=>{eval(js);S._force=true;render();return do
     console.log('5. Paramètres, arts obscurs, fief');
     {const {page,errs,ctx}=await open(browser,base,db,'lorenzo');
       let t=await go(page,"S.edit=true;S.view='params';S.ptab=''");
-      ok(await E(page,()=>document.querySelectorAll('.pli').length)===9,'9 entrées (passe UX : + Accueil)');
+      ok(await E(page,()=>document.querySelectorAll('.pli').length)===10,'10 entrées (passe UX : + Accueil ; 20/12 : + Notifications)');
       ok(!/Arts obscurs/.test(t)&&/Coûts et gains d'XP/.test(t)&&/Fief/.test(t),'arts obscurs retiré, Coûts et Fief présents');
       t=await go(page,"S.ptab='arts'");
       ok(/Coûts et gains d'XP/.test(t)&&/Arts obscurs/i.test(t),'ancienne entrée redirigée vers Coûts et gains d\'XP');

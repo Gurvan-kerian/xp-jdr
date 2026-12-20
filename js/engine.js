@@ -442,7 +442,7 @@ function fxSync(c0){if(!c0||!c0.fx)return c0;const want={};for(const e of fxOf(c
    meta/params = {versions:[{date, v:{...}}]} ; la version active est la plus récente dont la date d'effet est passée. */
 /* Paramètres (23/11/2026) : accueil en liste groupée, 7 entrées */
 /* UX3 (28/11/2026) : 8 entrées ; arts obscurs et XP de groupe dans « Coûts et gains d'XP », fief daté */
-const PARAM_HOME=[['Règles du jeu',[['creation','Création'],['couts','Coûts et gains d\'XP'],['fief','Fief'],['pnj','PNJ et relations'],['profils','Profils']]],['Univers',[['cartes','Cartes'],['listes','Listes de valeurs']]],['Administration',[['accueil','Accueil'],['donnees','Données']]]];
+const PARAM_HOME=[['Règles du jeu',[['creation','Création'],['couts','Coûts et gains d\'XP'],['fief','Fief'],['pnj','PNJ et relations'],['profils','Profils']]],['Univers',[['cartes','Cartes'],['listes','Listes de valeurs']]],['Administration',[['accueil','Accueil'],['notifs','Notifications'],['donnees','Données']]]];
 const PARAM_OLD={progression:'couts',table:'couts',arts:'couts'}; /* anciennes entrées */
 const PARAM_TABS=PARAM_HOME.flatMap(g=>g[1]);
 const PARAM_DEF={

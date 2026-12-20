@@ -524,6 +524,7 @@ function fiAct(a,d){
     n.det=(n.det||[]).map(x=>{if(x.id!==c.id)return x;const y={...x};if(a==='objEnd')y.fin=(typeof chNow==='function'&&chNow())||{};else delete y.fin;return y;});S.dlg=null;fiSave(n,true);setTimeout(()=>toast(a==='objEnd'?'Terminé':'Repris'),0);return true;}
   if(/^sr[A-Z]/.test(a)&&srAct(a,d))return true; /* recherche globale */
   if(/^ga[A-Z]/.test(a)&&typeof gaAct==='function'&&gaAct(a,d))return true; /* lot 6 : galerie */
+  if(/^nt[A-Z]/.test(a)&&typeof ntAct==='function'&&ntAct(a,d))return true; /* 20/12 : Paramètres › Notifications */
   if(/^md[A-Z]/.test(a)&&typeof mdAct==='function'&&mdAct(a,d))return true; /* 20/12 : médiathèque */
   if(/^fm[A-Z]/.test(a)&&typeof fmAct==='function'&&fmAct(a,d))return true; /* lot 7 : familiers */
   if(/^ls[A-Z]/.test(a)&&typeof lsAct==='function')return lsAct(a,d); /* lot 6 ter : listes de l'appli */

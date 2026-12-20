@@ -32,6 +32,7 @@ function start(){
     on('meta/cartes',x=>{S.caCfg=x||null;});
     on('meta/fiefs',x=>{S.fgCfg=x||null;if(S.paramsReady)applyParams();});
     on('meta/listes',x=>{if(typeof listesApply==='function')listesApply(x);}); /* lot 6 ter : listes de l'appli */
+    on('meta/notifs',x=>{S.ntCfg=x||null;}); /* 20/12 : réglages des notifications */
     on('meta/mdcats',x=>{S.mdTax=x||null;}); /* 20/12 : catégories de la médiathèque */
     on('meta/ronce',x=>{S.ronce=x||null;}); /* 05/12 : galerie commune (La galerie d'Albert Villefort depuis le 12/12) */
     on('meta/regles',x=>{S.rgCfg=x||null;}); /* 19/12 : texte des blocs des Règles, blocs ajoutés */

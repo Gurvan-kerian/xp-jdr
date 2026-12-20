@@ -1,5 +1,5 @@
 // La Belle Appli — envoi des notifications (Supabase Edge Function « notify »)
-// v13 (03/12/2026) : type « jrEnt » (nouvelle entrée de journal ou de quête) ; v14 : type « refus » (date écartée par le MJ) ; v15 (17/12/2026) : type « scene » (nouvelle scène de la Chronique) ; v16 (20/12/2026) : type « evo » (évolution d'un PJ, aux comptes MJ ; mise à jour silencieuse à l'annulation)
+// v13 (03/12/2026) : type « jrEnt » (nouvelle entrée de journal ou de quête) ; v14 : type « refus » (date écartée par le MJ) ; v15 (17/12/2026) : type « scene » (nouvelle scène de la Chronique) ; v16 (20/12/2026) : type « evo » (évolution d'un PJ, aux comptes MJ ; mise à jour silencieuse à l'annulation) ; v17 (20/12/2026) : réglages meta/notifs (type coupé, titre et texte modifiables, champs [Nom])
 // Secrets à définir dans Supabase : VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
 import webpush from "npm:web-push@3.6.7";
 
@@ -51,6 +51,7 @@ function jrNotifTo(rows: any[], jId: string, eId: string, from: any): any {
     (r.data?.role === "MJ" || (Array.isArray(r.data?.persos) && r.data.persos.some((c) => pcs.includes(c))))).map((r) => r.id);
   const q = j.genre === "quete";
   return { to, title: "Nouvelle entrée", body: `${qui} a ajouté une entrée ${q ? "à la quête" : "au journal"} ${j.nom || ""}`.trim(),
+    vars: { Auteur: qui, Carnet: `${q ? "à la quête" : "au journal"} ${j.nom || ""}`.trim() },
     tag: "jr-" + (eId || jId), hash: "#jr-" + encodeURIComponent(jId) + (eId ? "~" + encodeURIComponent(eId) : "") };
 }
 // [jrNotifTo:fin]
@@ -66,7 +67,8 @@ function scNotifTo(rows: any[], sId: string, from: any): any {
   const au = players.find((r) => r.id === by);
   const qui = !au ? "Quelqu'un" : au.data?.role === "MJ" ? "Le Docte" : (au.data?.nom || "Quelqu'un");
   const to = players.filter((r) => r.id !== by && !r.data?.parti && Array.isArray(r.data?.persos) && r.data.persos.some((c) => pj.includes(c))).map((r) => r.id);
-  return { to, title: "Nouvelle scène", body: `${qui} a ajouté « ${s.nom || ""} »${f && f.nom ? ` à ${f.nom}` : ""}`, tag: "sc-" + sId, hash: "#sc-" + encodeURIComponent(sId) };
+  return { to, title: "Nouvelle scène", body: `${qui} a ajouté « ${s.nom || ""} »${f && f.nom ? ` à ${f.nom}` : ""}`, tag: "sc-" + sId, hash: "#sc-" + encodeURIComponent(sId),
+    vars: { Auteur: qui, "Scène": s.nom || "", "Événement": f && f.nom ? ` à ${f.nom}` : "" } };
 }
 // [scNotifTo:fin]
 // Évolution d'un PJ (20/12/2026) : achats du jour en XP ou en PP (ni création, ni gain en jeu, ni dépense « autre »), aux comptes MJ, jamais l'auteur.
@@ -96,9 +98,44 @@ function evoNotifTo(rows: any[], cId: string, day: string, from: any, silent: bo
   const court = c.court || c.nom || "PJ";
   const to = players.filter((r) => r.id !== from && !r.data?.parti && r.data?.role === "MJ").map((r) => r.id);
   return { to, title: `Évolution de ${court}`, body: items.length ? `${qui} a fait évoluer ${court} : ${items.join(" · ")}` : `${court} : évolution annulée`,
-    tag: "evo-" + cId + "-" + day, hash: "#evo-" + encodeURIComponent(cId), silent: !!silent };
+    tag: "evo-" + cId + "-" + day, hash: "#evo-" + encodeURIComponent(cId), silent: !!silent,
+    vars: { Auteur: qui, PJ: court, "Évolutions": items.join(" · ") }, annul: !items.length };
 }
 // [evoNotifTo:fin]
+// Réglages de Paramètres › Notifications (copie de js/notifs.js, à garder identique)
+// [NT_DEF:début]
+const NT_DEF=[
+  {k:'prop',g:'Planning',nom:'Date proposée',dest:"Toute la table, sauf l'auteur",title:'Nouvelle date proposée',body:'[Auteur] propose [Jour][Type]. Tu viens ?',
+    f:[['Auteur','nom de qui propose','Joe'],['Jour','jour et créneau','samedi 9 janvier, soirée'],['Type','type de partie entre parenthèses (vide sinon)',' (scénario)']]},
+  {k:'valid',g:'Planning',nom:'Date validée',dest:"Toute la table, sauf l'auteur",title:'Date validée',body:'Partie le [Jour][Type].',
+    f:[['Jour','jour et créneau','samedi 9 janvier, soirée'],['Type','type de partie entre parenthèses (vide sinon)',' (scénario)']]},
+  {k:'refus',g:'Planning',nom:'Date écartée',dest:'Toute la table, sauf le MJ',title:'Date écartée',body:"[Auteur] n'est pas disponible le [Jour] : la date proposée est écartée.",
+    f:[['Auteur','« Le Docte » pour un compte MJ','Le Docte'],['Jour','jour et créneau','samedi 9 janvier, soirée']]},
+  {k:'reminder',g:'Planning',nom:'Rappel la veille',dest:'Toute la table · envoi programmé',title:'Partie demain !',body:'Rappel : [Jour][Type].',
+    f:[['Jour','jour et créneau','samedi 9 janvier, soirée'],['Type','type de partie entre parenthèses (vide sinon)',' (scénario)']]},
+  {k:'secLot',g:'Secrets',nom:'Lot de secrets révélé',dest:'Toute la table, sauf le MJ',title:'[Révélations]',body:'[Découvertes] : [Secrets].[XP]',
+    f:[['Révélations','« Révélations sur les secrets » ou « Découverte révélée »','Révélations sur les secrets'],['Découvertes','« 3 découvertes révélées » ou « Une découverte révélée »','3 découvertes révélées'],['Secrets','secrets concernés','Secret II, Secret V'],['XP',"« La table gagne n XP de groupe. » (vide sans XP)",' La table gagne 6 XP de groupe.']]},
+  {k:'secProp',g:'Secrets',sg:'Propositions de découverte',nom:'Proposition de découverte',dest:'Comptes MJ',title:'Proposition de découverte',body:'[Auteur] propose un [Élément] pour le Secret [Secret]',
+    f:[['Auteur','nom de qui propose','Emilie'],['Élément','« titre » ou « indice »','indice'],['Secret','numéro du secret','III']]},
+  {k:'secRej',g:'Secrets',sg:'Propositions de découverte',nom:'Proposition rejetée',dest:'Son auteur',title:'Proposition rejetée',body:"Le MJ a rejeté ta proposition [d'élément] pour le Secret [Secret]",
+    f:[["d'élément","« de titre » ou « d'indice »","d'indice"],['Secret','numéro du secret','III']]},
+  {k:'secAcc',g:'Secrets',sg:'Propositions de découverte',nom:'Proposition acceptée',dest:'Toute la table, sauf le MJ',title:'Découverte révélée',body:"[L'élément] du Secret [Secret] a été révélé grâce à une proposition de [Auteur].[XP]",
+    f:[["L'élément","« Le titre » ou « Un indice »",'Un indice'],['Secret','numéro du secret','III'],['Auteur','nom de qui a proposé','Emilie'],['XP',"« La table gagne n XP de groupe. » (vide sans XP)",' La table gagne 2 XP de groupe.']]},
+  {k:'jrEnt',g:'Carnets et Chronique',nom:'Nouvelle entrée de carnet',dest:'Joueur du PJ ou participants + MJ',title:'Nouvelle entrée',body:'[Auteur] a ajouté une entrée [Carnet]',
+    f:[['Auteur','« Le Docte » pour un compte MJ','Alice'],['Carnet','« au journal … » ou « à la quête … »','à la quête La clé d\'émeraude']]},
+  {k:'scene',g:'Carnets et Chronique',nom:'Nouvelle scène',dest:'Joueurs des PJ présents',title:'Nouvelle scène',body:'[Auteur] a ajouté « [Scène] »[Événement]',
+    f:[['Auteur','« Le Docte » pour un compte MJ','Le Docte'],['Scène','titre de la scène','Le bal masqué'],['Événement','« à <événement> » (vide sinon)',' à Poudre aux yeux']]},
+  {k:'evo',g:'Personnages',nom:"Évolution d'un PJ",dest:"Comptes MJ, sauf l'auteur",title:'Évolution de [PJ]',body:'[Auteur] a fait évoluer [PJ] : [Évolutions]',body2:'[PJ] : évolution annulée',l2:"Texte à l'annulation (mise à jour silencieuse)",
+    f:[['Auteur','« Le Docte » pour un compte MJ','Joe'],['PJ','nom court du PJ','Kerian'],['Évolutions','ce qui a évolué dans la journée','Druidisme 2 → 3 · Spécialité (Botanique)']]},
+];
+// [NT_DEF:fin]
+function ntCfg(rows: any[]): any { return (((rows.find((r) => r.coll === "meta" && r.id === "notifs") || {}).data || {}).t) || {}; }
+function ntMsg(cfg: any, k: string, vars: Record<string, string>, w = "body"): { title: string; body: string } {
+  const d: any = NT_DEF.find((x: any) => x.k === k) || {}, o = cfg[k] || {};
+  const pick = (f: string) => (o[f] != null && String(o[f]).trim()) ? String(o[f]) : String(d[f] || "");
+  const fill = (t: string) => t.replace(/\[([^\]]+)\]/g, (m, n) => (n in vars ? vars[n] : m));
+  return { title: fill(pick("title")), body: fill(pick(w)) };
+}
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
@@ -113,6 +150,11 @@ Deno.serve(async (req) => {
   const planning = (rows.find((r) => r.coll === "meta" && r.id === "planning") || { data: { dates: [] } }).data;
   const dates: any[] = Array.isArray(planning.dates) ? planning.dates : [];
   const nom = (id: string) => (players.find((r) => r.id === id)?.data?.nom) || "Quelqu'un";
+  const cfg = ntCfg(rows);
+  const ntK: Record<string, string> = { prop: "prop", valid: "valid", refus: "refus", reminder: "reminder", jrEnt: "jrEnt", scene: "scene", evo: "evo", secProp: "secProp", secRej: "secRej" };
+  const kk = p.kind === "secRev" ? (Array.isArray(p.lot) ? "secLot" : "secAcc") : ntK[p.kind];
+  if (kk && cfg[kk] && cfg[kk].off) return json({ sent: 0, info: "type coupé dans les réglages" });
+  const typ = (d: any) => d.type ? " (" + d.type + ")" : "";
 
   let msg: { title: string; body: string; tag: string; url: string } | null = null;
   let exclude: string | null = null;
@@ -121,21 +163,13 @@ Deno.serve(async (req) => {
     const d = dates.find((x) => x.id === p.dateId);
     if (!d) return json({ error: "date introuvable" }, 404);
     exclude = d.by || p.from || null;
-    msg = {
-      title: "Nouvelle date proposée",
-      body: `${nom(d.by)} propose ${jour(d.date, d.sl)}${d.type ? " (" + d.type + ")" : ""}. Tu viens ?`,
-      tag: "prop-" + d.id, url: APP_URL + "#dates",
-    };
+    msg = { ...ntMsg(cfg, "prop", { Auteur: nom(d.by), Jour: jour(d.date, d.sl), Type: typ(d) }), tag: "prop-" + d.id, url: APP_URL + "#dates" };
   } else if (p.kind === "valid") {
     // UX1 (28/11/2026) : date validée, toute la table est prévenue
     const d = dates.find((x) => x.id === p.dateId);
     if (!d || d.status !== "valid") return json({ error: "date introuvable" }, 404);
     exclude = p.from || null;
-    msg = {
-      title: "Date validée",
-      body: `Partie le ${jour(d.date, d.sl)}${d.type ? " (" + d.type + ")" : ""}.`,
-      tag: "valid-" + d.id, url: APP_URL + "#dates",
-    };
+    msg = { ...ntMsg(cfg, "valid", { Jour: jour(d.date, d.sl), Type: typ(d) }), tag: "valid-" + d.id, url: APP_URL + "#dates" };
   } else if (p.kind === "refus") {
     // Correctif (03/12/2026) : un compte MJ répond « non » à une date proposée → la date est écartée, toute la table est prévenue
     const d = dates.find((x) => x.id === p.dateId);
@@ -143,20 +177,12 @@ Deno.serve(async (req) => {
     exclude = p.from || null;
     const au = players.find((r) => r.id === p.from);
     const qui = au?.data?.role === "MJ" ? "Le Docte" : nom(p.from);
-    msg = {
-      title: "Date écartée",
-      body: `${qui} n'est pas disponible le ${jour(d.date, d.sl)} : la date proposée est écartée.`,
-      tag: "prop-" + d.id, url: APP_URL + "#dates",
-    };
+    msg = { ...ntMsg(cfg, "refus", { Auteur: qui, Jour: jour(d.date, d.sl) }), tag: "prop-" + d.id, url: APP_URL + "#dates" };
   } else if (p.kind === "reminder") {
     const dm = demainParis();
     const d = dates.filter((x) => x.status === "valid" && x.date === dm).sort((a, b) => a.sl.localeCompare(b.sl))[0];
     if (!d) return json({ sent: 0, info: "pas de partie demain" });
-    msg = {
-      title: "Partie demain !",
-      body: `Rappel : ${jour(d.date, d.sl)}${d.type ? " (" + d.type + ")" : ""}.`,
-      tag: "rappel-" + d.id, url: APP_URL + "#dates",
-    };
+    msg = { ...ntMsg(cfg, "reminder", { Jour: jour(d.date, d.sl), Type: typ(d) }), tag: "rappel-" + d.id, url: APP_URL + "#dates" };
   } else if (p.kind === "secRev" && Array.isArray(p.lot)) {
     // UX2 (28/11/2026) : lot de révélations validé par le MJ, une seule notification pour toute la table
     const L: any[] = p.lot.filter((x: any) => x && x.n);
@@ -164,11 +190,9 @@ Deno.serve(async (req) => {
     const ns = [...new Set(L.map((x: any) => x.n | 0))].sort((a, b) => a - b).map((n) => "Secret " + (ROMAN[n - 1] || String(n)));
     const xp = Number(p.xp) || 0;
     exclude = p.from || null;
-    msg = {
-      title: L.length > 1 ? "Révélations sur les secrets" : "Découverte révélée",
-      body: `${L.length > 1 ? L.length + " découvertes révélées" : "Une découverte révélée"} : ${ns.join(", ")}.${xp ? ` La table gagne ${xp} XP de groupe.` : ""}`,
-      tag: "lot-" + Date.now(), url: APP_URL + "#secrets",
-    };
+    msg = { ...ntMsg(cfg, "secLot", { "Révélations": L.length > 1 ? "Révélations sur les secrets" : "Découverte révélée",
+      "Découvertes": L.length > 1 ? L.length + " découvertes révélées" : "Une découverte révélée", Secrets: ns.join(", "), XP: xp ? ` La table gagne ${xp} XP de groupe.` : "" }),
+      tag: "lot-" + Date.now(), url: APP_URL + "#secrets" };
   } else if (p.kind === "secProp" || p.kind === "secRej" || p.kind === "secRev") {
     // Lot 2 : propositions de découverte des secrets
     const sec = (rows.find((r) => r.coll === "meta" && r.id === "secrets") || { data: {} }).data;
@@ -181,36 +205,32 @@ Deno.serve(async (req) => {
     exclude = p.from || null;
     if (p.kind === "secProp") {
       only = (r) => r.data?.role === "MJ";
-      msg = { title: "Proposition de découverte", body: `${nom(pr.by)} propose un ${quoi} pour le Secret ${n}`, tag: "sp-" + pr.id, url };
+      msg = { ...ntMsg(cfg, "secProp", { Auteur: nom(pr.by), "Élément": quoi, Secret: n }), tag: "sp-" + pr.id, url };
     } else if (p.kind === "secRej") {
       only = (r) => r.id === pr.by;
-      msg = { title: "Proposition rejetée", body: `Le MJ a rejeté ta proposition ${quoi === "titre" ? "de titre" : "d'indice"} pour le Secret ${n}`, tag: "sp-" + pr.id, url };
+      msg = { ...ntMsg(cfg, "secRej", { "d'élément": quoi === "titre" ? "de titre" : "d'indice", Secret: n }), tag: "sp-" + pr.id, url };
     } else {
       const xp = Number(p.xp) || 0;
-      msg = {
-        title: "Découverte révélée",
-        body: `${quoi === "titre" ? "Le titre" : "Un indice"} du Secret ${n} a été révélé grâce à une proposition de ${nom(pr.by)}.${xp ? ` La table gagne ${xp} XP de groupe.` : ""}`,
-        tag: "sp-" + pr.id, url,
-      };
+      msg = { ...ntMsg(cfg, "secAcc", { "L'élément": quoi === "titre" ? "Le titre" : "Un indice", Secret: n, Auteur: nom(pr.by), XP: xp ? ` La table gagne ${xp} XP de groupe.` : "" }), tag: "sp-" + pr.id, url };
     }
   } else if (p.kind === "jrEnt") {
     const R = jrNotifTo(rows, String(p.jId || ""), String(p.eId || ""), p.from || null);
     if (!R) return json({ error: "carnet introuvable" }, 404);
     const set = new Set(R.to);
     only = (r) => set.has(r.id);
-    msg = { title: R.title, body: R.body, tag: R.tag, url: APP_URL + R.hash };
+    msg = { ...ntMsg(cfg, "jrEnt", R.vars), tag: R.tag, url: APP_URL + R.hash };
   } else if (p.kind === "scene") {
     const R = scNotifTo(rows, String(p.sId || ""), p.from || null);
     if (!R) return json({ error: "scène introuvable" }, 404);
     const set = new Set(R.to);
     only = (r) => set.has(r.id);
-    msg = { title: R.title, body: R.body, tag: R.tag, url: APP_URL + R.hash };
+    msg = { ...ntMsg(cfg, "scene", R.vars), tag: R.tag, url: APP_URL + R.hash };
   } else if (p.kind === "evo") {
     const R = evoNotifTo(rows, String(p.cId || ""), String(p.day || ""), p.from || null, !!p.silent);
     if (!R) return json({ sent: 0, info: "rien à notifier" });
     const set = new Set(R.to);
     only = (r) => set.has(r.id);
-    msg = { title: R.title, body: R.body, tag: R.tag, url: APP_URL + R.hash, silent: R.silent, renotify: !R.silent } as any;
+    msg = { ...ntMsg(cfg, "evo", R.vars, R.annul ? "body2" : "body"), tag: R.tag, url: APP_URL + R.hash, silent: R.silent, renotify: !R.silent } as any;
   } else return json({ error: "type inconnu" }, 400);
 
   webpush.setVapidDetails(APP_URL, Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);

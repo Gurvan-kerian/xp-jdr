@@ -635,3 +635,21 @@ body.crea{padding-bottom:24px}
 .aohd{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.aoame{font-size:16px;font-weight:600}
 .plus.ok.ens,.spx .bb.ens{background:repeating-linear-gradient(135deg,var(--brass-hi) 0 5px,var(--brass) 5px 10px);border-style:dashed;box-shadow:none}
 .plus .toq,.bb .toq{flex:none;vertical-align:-3px;margin-right:2px}
+
+/* 20/12 : Paramètres › Notifications */
+.ntgrp{display:flex;flex-direction:column;gap:6px}
+.ntl{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.ntl.open{border-color:var(--brass)}
+.ntn{flex:1;min-width:0}.ntn b{font-weight:600;font-size:15px}.ntn small{display:block;color:var(--muted);font-size:12px}
+.ntmod{font-size:11px;font-weight:600;color:var(--brass-lo);border:1px solid var(--brass);border-radius:8px;padding:0 6px;margin-left:8px;vertical-align:1px}
+.ntpen{flex:none;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--brass-lo);font-size:16px;cursor:pointer}
+.ntsub{display:flex;flex-direction:column;gap:6px;margin-left:14px;padding-left:10px;border-left:2px solid var(--line)}
+.nted{background:var(--surface);border:1.5px solid var(--brass);border-radius:10px;padding:10px 12px}
+.ntlb{display:block;font-size:12px;color:var(--muted);margin:10px 0 3px}.nted .ntlb:first-child{margin-top:0}
+.nted input[type=text]{width:100%}
+.ntchips{display:flex;flex-wrap:wrap;gap:6px}.ntchips button{font:inherit;font-size:13px;border:1px dashed var(--accent);color:var(--accent);background:none;border-radius:6px;padding:2px 8px;cursor:pointer}
+.nttk{background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:0 4px;font-weight:600}
+.ntpv{display:flex;gap:10px;align-items:flex-start;background:#22364c;color:#f4ecdc;border-radius:10px;padding:9px 11px;font-size:13px}
+.ntpv img{border-radius:6px;flex:none}.ntpv b{display:block;font-weight:600}.ntpv em{display:block;font-style:normal;opacity:.75;margin-top:4px;border-top:1px dashed rgba(255,255,255,.3);padding-top:4px}
+.ntacts{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px}.ntbtns{display:flex;gap:8px;margin-left:auto}
+.ntreset{background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--brass-lo);text-decoration:underline;cursor:pointer}
