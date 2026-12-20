@@ -12,7 +12,10 @@ function sbDb(code){
   const sigOf=r=>stable(r.map(x=>[x.coll,x.id,x.data]).sort((a,b)=>(a[0]+a[1]).localeCompare(b[0]+b[1])));
   const maxAt=r=>r.reduce((m,x)=>x.updated_at&&x.updated_at>m?x.updated_at:m,'')||null;
   const fire=err=>subs.forEach(f=>f(err));
-  async function full(){const r=await rpc('xp_list',{});if(inflight)return;const g=sigOf(r);const was=loaded;loaded=true;
+  /* 20/12 : xp_list est plafonné à 1 000 lignes par le serveur (PostgREST) ; xp_list_all renvoie tout en un seul JSON, repli sur xp_list (sans la médiathèque) */
+  let allOk=true;
+  async function list(){if(allOk){try{const r=await rpc('xp_list_all',{});if(Array.isArray(r))return r;}catch(e){if(!(e&&(e.status===404||e.status===400)))throw e;allOk=false;}}return rpc('xp_list',{});}
+  async function full(){const r=await list();if(inflight)return;const g=sigOf(r);const was=loaded;loaded=true;
     if(S.sync==='err')setSync('ok');since=maxAt(r)||since;
     if(g!==sig||!was){sig=g;rows=r;fire();}}
   async function step(){const r=await rpc('xp_since',{p_depuis:since});if(inflight||!r)return;
@@ -29,7 +32,7 @@ function sbDb(code){
       else{if(delta)sig=sigOf(rows);await full();}}
     catch(e){if(loaded)setSync('err','Connexion perdue');}
   }
-  async function check(){const r=await rpc('xp_list',{});rows=r;sig=sigOf(r);since=maxAt(r);loaded=true;
+  async function check(){const r=await list();rows=r;sig=sigOf(r);since=maxAt(r);loaded=true;
     timer=setInterval(poll,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});window.addEventListener('online',poll);}
   async function write(fn,args,local){inflight++;try{await rpc(fn,args);local();if(!delta)sig=sigOf(rows);}finally{inflight--;}setTimeout(poll,400);}
   const listen=(get,ok,err)=>{const f=e=>{if(e){err&&err(e);return;}ok(get());};subs.push(f);if(loaded)setTimeout(()=>f(),0);};

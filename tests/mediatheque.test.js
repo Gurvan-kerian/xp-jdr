@@ -36,7 +36,8 @@ function fakeDb(docs){const rows=Object.entries(docs).map(([k,data])=>{const i=k
   const IMG={'im-kerian':RED,'im-libre':BLUE,'im-cave':BLUE},log=[];
   const J=(route,b)=>route.fulfill({status:200,contentType:'application/json',body:b===undefined?'':JSON.stringify(b)});
   return {rows,IMG,log,get:k=>{const i=k.indexOf('/');const x=rows.find(r=>r.coll===k.slice(0,i)&&r.id===k.slice(i+1));return x&&x.data;},async handle(route){const fn=route.request().url().split('/rpc/')[1];const a=JSON.parse(route.request().postData()||'{}');
-    if(fn==='xp_list')return J(route,rows.filter(r=>r.coll!=='portraits'));
+    if(fn==='xp_list')return J(route,rows.filter(r=>r.coll!=='portraits'&&r.coll!=='media').slice(0,1000)); /* comme le serveur : plafond de 1 000 lignes, sans la médiathèque */
+    if(fn==='xp_list_all')return J(route,rows.filter(r=>r.coll!=='portraits'));
     if(fn==='xp_since')return J(route,{rows:[],del:[],now:new Date().toISOString()});
     if(fn==='xp_set'){const i=rows.findIndex(x=>x.coll===a.p_coll&&x.id===a.p_id);const r={coll:a.p_coll,id:a.p_id,data:a.p_data,updated_at:new Date().toISOString()};if(i>=0)rows[i]=r;else rows.push(r);return J(route);}
     if(fn==='xp_delete'){const i=rows.findIndex(x=>x.coll===a.p_coll&&x.id===a.p_id);if(i>=0)rows.splice(i,1);return J(route);}
