@@ -1659,3 +1659,11 @@ button.mduse{cursor:pointer}
 .gains.mdtxt .mdgrid{max-height:260px;overflow-y:auto}
 .mdsrch input[type=search],.mdsrch input{border:0;background:transparent;box-shadow:none;padding:0;min-height:40px;border-radius:0}
 .mdgrp{margin:0 0 18px}.mdgh{margin:0 0 8px}
+.mdsh{margin:10px 0 6px;font-size:14px;font-weight:600;color:var(--muted)}
+.mdsubs{margin-top:-6px}.mdsubs .chip{min-height:30px;font-size:13px}
+.chip.mdced{display:inline-flex;align-items:center;gap:4px;border-style:dashed}.chip.mdced svg{width:14px;height:14px}
+.mdtax{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.mdtxc{display:flex;flex-direction:column;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line,rgba(0,0,0,.08))}
+.mdtxr{display:flex;align-items:center;gap:4px;min-height:36px}.mdtxr.sub,.mdline.sub,.mdadd.sub{margin-left:22px}
+.mdtxr input{flex:1;min-width:120px}.mdtxn{flex:1;font-weight:600}.mdtxr.sub .mdtxn{font-weight:400}
+.mdtax .mdadd{align-self:flex-start}

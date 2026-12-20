@@ -72,9 +72,9 @@ const goImages=page=>E(page,()=>{S.view='univers';S.uni='images';S.fi=null;S.dlg
     ok(await page.locator('#mdGrid .mdt').count()===3,'MJ : 3 images (préparée comprise)');await SHOT(page,'1page');
     ok(/1 non utilisée/.test(await page.locator('.mdcnt').innerText()),'compteur « 3 images · 1 non utilisée »');
     ok((await page.locator('#mdGrid .mdgh').allInnerTexts()).map(t=>t.split(/\s/)[0].toLowerCase()).join(',')==='personnages,lieux,scènes','« Toutes » : intertitres par catégorie dans l\'ordre des puces');
-    await E(page,()=>{const m={...S.media['im-libre'],cats:['sc','per']};S.media={...S.media,'im-libre':m};mdIndex();S._force=true;render();});
+    await E(page,()=>{const m={...S.media['im-libre'],cats:['sc','per.pj']};S.media={...S.media,'im-libre':m};mdIndex();S._force=true;render();});
     ok(await page.locator('#mdGrid .mdt[data-id="im-libre"]').count()===2,'image à deux catégories : dans chacun de ses groupes');
-    ok((await page.locator('#mdGrid .mdgrp').first().locator('.mdnm').allInnerTexts()).join('|')==='Ambiance du bal|Portrait de Kerian','tri par nom dans un groupe');
+    ok((await page.locator('#mdGrid .mdgrp').first().locator('.mdnm').allInnerTexts()).join('|')==='Ambiance du bal|Portrait de Kerian','tri par nom dans un groupe (sous-catégorie PJ)');
     await E(page,()=>{const m={...S.media['im-libre'],cats:['sc']};S.media={...S.media,'im-libre':m};mdIndex();render();});
     ok(await page.locator('.mdt[data-id="im-kerian"] .mdbd').innerText()==='×1','pastille « ×1 »');
     ok(await page.locator('.mdt[data-id="im-libre"] .mdbd.non').count()===1,'pastille « Non utilisée »');
@@ -218,14 +218,16 @@ const goImages=page=>E(page,()=>{S.view='univers';S.uni='images';S.fi=null;S.dlg
     let pv=null;for(let i=0;i<30;i++){pv=db3.get('portraits/im-txt');if(pv)break;await T.page.waitForTimeout(150);}
     ok(!!pv,'vignette créée une fois pour l\'image');
     await goImages(T.page);await click(T.page,'.mdt[data-id="im-txt"]');
+    ok(await T.page.locator('[data-act="mdCatOff"][data-v="ev.sce"]').count()===1,'sous-catégorie automatique « Événements › Scénarios » retirable');
+    await click(T.page,'[data-act="mdCatOff"][data-v="ev.sce"]');await T.page.waitForTimeout(300);
     ok(await T.page.locator('[data-act="mdCatOff"][data-v="ev"]').count()===1,'catégorie automatique « Événements » retirable');
     await click(T.page,'[data-act="mdCatOff"][data-v="ev"]');await T.page.waitForTimeout(300);
-    ok(JSON.stringify(db3.get('media/im-txt').catsOff)==='["ev"]','retrait enregistré');
+    ok(JSON.stringify(db3.get('media/im-txt').catsOff)==='["ev.sce","ev"]','retrait enregistré');
     await click(T.page,'.sheet [data-act="closeSheet"]');await click(T.page,'[data-act="mdF"][data-v="ev"]');
     ok(await T.page.locator('#mdGrid .mdt[data-id="im-txt"]').count()===0,'absente du filtre Événements');
     await click(T.page,'.mdt[data-id="im-txt"]').catch(()=>{});await goImages(T.page);await click(T.page,'[data-act="mdF"][data-v="all"]');await click(T.page,'.mdt[data-id="im-txt"]');
-    await click(T.page,'[data-act="mdCatAdd"]');await T.page.selectOption('#mdCatSel','ev');await click(T.page,'[data-act="mdCatOk"]');await T.page.waitForTimeout(300);
-    ok(!db3.get('media/im-txt').catsOff&&!(db3.get('media/im-txt').cats||[]).includes('ev'),'remise par « + Catégorie » (redevient automatique)');
+    await click(T.page,'[data-act="mdCatAdd"]');await T.page.selectOption('#mdCatSel','ev.sce');await click(T.page,'[data-act="mdCatOk"]');await T.page.waitForTimeout(300);
+    ok(!db3.get('media/im-txt').catsOff&&!(db3.get('media/im-txt').cats||[]).includes('ev'),'remise par « + Catégorie » (sous-catégorie et catégorie redeviennent automatiques)');
     ok(!T.errs.length,'aucune erreur'+(T.errs.length?' : '+T.errs.slice(0,3).join(' | '):''));
     await T.ctx.close();
 
@@ -240,6 +242,41 @@ const goImages=page=>E(page,()=>{S.view='univers';S.uni='images';S.fi=null;S.dlg
     ok(await E(P.page,()=>!!(S.dlg&&S.dlg.kind==='mdImg')),'sa fenêtre s\'ouvre pour la nommer');
     ok(!P.errs.length,'aucune erreur'+(P.errs.length?' : '+P.errs.slice(0,3).join(' | '):''));
     await P.ctx.close();
+
+    console.log('12. Catégories et sous-catégories réglables');
+    const D5=demoDocs();D5['media/im-bal']={use:{'ill-fiche-ev1':1},nom:'Bal',cree:'2026-12-14T10:00:00Z',par:'lorenzo',w:64,h:48,ko:1,fmt:'png'};D5['portraits/ill-fiche-ev1']={img:RED};
+    const db5=fakeDb(D5);const Q=await open(browser,base,db5,'anne');await goImages(Q.page);
+    ok(await Q.page.locator('.mdgrp h4.mdsh',{hasText:'PJ'}).count()===1,'vue Toutes : sous-intertitre automatique « PJ » (Kerian)');
+    ok(await Q.page.locator('.mdgrp h4.mdsh',{hasText:'Scénarios'}).count()===1,'sous-intertitre « Scénarios » (événement de type Scénario)');
+    await click(Q.page,'[data-act="mdF"][data-v="per"]');
+    ok(await Q.page.locator('.mdsubs [data-v="per.pnj"]').count()===1,'seconde rangée de puces (sous-catégories de Personnages)');
+    await click(Q.page,'.mdsubs [data-v="per.pj"]');ok(await Q.page.locator('#mdGrid .mdt[data-id="im-kerian"]').count()===1,'filtre sous-catégorie PJ');
+    await click(Q.page,'.mdsubs [data-v="per.pnj"]');ok(await Q.page.locator('#mdGrid .mdt').count()===0,'filtre sous-catégorie PNJ (vide)');
+    await click(Q.page,'[data-act="mdTaxOpen"]');ok(await E(Q.page,()=>S.dlg&&S.dlg.kind==='mdTax'),'fenêtre Catégories ouverte (joueur)');await SHOT(Q.page,'12tax');
+    await click(Q.page,'[data-act="mdTaxAddAsk"][data-v=""]');await Q.page.fill('#mdTaxNew','Créatures du rêve');await Q.page.press('#mdTaxNew','Enter');await Q.page.waitForTimeout(300);
+    let tx=db5.get('meta/mdcats');ok(tx&&tx.cats.length===10&&tx.cats[9].l==='Créatures du rêve','catégorie créée en fin de liste');
+    const nk=tx.cats[9].k;
+    await click(Q.page,`[data-act="mdTaxMv"][data-v="${nk}"][data-d="-1"]`);await Q.page.waitForTimeout(200);tx=db5.get('meta/mdcats');ok(tx.cats[8].k===nk,'montée d\'un rang');
+    await click(Q.page,`[data-act="mdTaxAddAsk"][data-v="${nk}"]`);await Q.page.fill('#mdTaxNew','Cauchemars');await click(Q.page,'[data-act="mdTaxAdd"]');await Q.page.waitForTimeout(200);
+    tx=db5.get('meta/mdcats');const sk=(tx.cats[8].subs[0]||{}).k;ok(sk&&tx.cats[8].subs[0].l==='Cauchemars','sous-catégorie créée');
+    await click(Q.page,'[data-act="mdTaxEd"][data-v="per"]');await Q.page.fill('#mdTaxNom','Gens');await click(Q.page,'[data-act="mdTaxRen"]');await Q.page.waitForTimeout(200);
+    ok(db5.get('meta/mdcats').cats[0].l==='Gens','catégorie de départ renommée');
+    await click(Q.page,'[data-act="mdTaxDelAsk"][data-v="aut"]');await click(Q.page,'[data-act="mdTaxDelOk"]');await Q.page.waitForTimeout(200);
+    ok(!db5.get('meta/mdcats').cats.some(c=>c.k==='aut'),'catégorie de départ supprimée');
+    await click(Q.page,'.sheet [data-act="closeSheet"]');await goImages(Q.page);await click(Q.page,'[data-act="mdF"][data-v="all"]');
+    ok(await Q.page.locator('.mdgrp h3',{hasText:'Gens'}).count()===1,'intertitre renommé');
+    await click(Q.page,'.mdt[data-id="im-libre"]');await click(Q.page,'[data-act="mdCatAdd"]');await Q.page.selectOption('#mdCatSel',sk);await click(Q.page,'[data-act="mdCatOk"]');await Q.page.waitForTimeout(200);
+    ok((db5.get('media/im-libre').cats||[]).includes(sk),'sous-catégorie ajoutée à une image');
+    ok(await Q.page.locator('.mdchip',{hasText:'Créatures du rêve › Cauchemars'}).count()===1,'pastille « Catégorie › Sous-catégorie »');await SHOT(Q.page,'12img');
+    await click(Q.page,'[data-act="mdCatAdd"]');await click(Q.page,'[data-act="mdCatNew"]');await Q.page.fill('#mdCatNom','Masques');await Q.page.selectOption('#mdCatPar','sc');await click(Q.page,'[data-act="mdCatCree"]');await Q.page.waitForTimeout(300);
+    const mk=(db5.get('meta/mdcats').cats.find(c=>c.k==='sc').subs||[]).find(x=>x.l==='Masques');ok(mk&&(db5.get('media/im-libre').cats||[]).includes(mk.k),'nouvelle sous-catégorie créée depuis l\'image et posée dessus');
+    await click(Q.page,'.sheet [data-act="closeSheet"]');await goImages(Q.page);
+    ok(await Q.page.locator('.mdgrp h4.mdsh',{hasText:'Cauchemars'}).count()===1,'image rangée sous sa sous-catégorie');await SHOT(Q.page,'12page');
+    await click(Q.page,'.mdt[data-id="im-kerian"]');await click(Q.page,'[data-act="mdCatOff"][data-v="per.pj"]');await Q.page.waitForTimeout(200);
+    ok(JSON.stringify(db5.get('media/im-kerian').catsOff)==='["per.pj"]','sous-catégorie automatique retirée');
+    ok(await Q.page.locator('[data-act="mdCatOff"][data-v="per"]').count()===1,'reste la catégorie (retirable)');
+    ok(!Q.errs.length,'aucune erreur'+(Q.errs.length?' : '+Q.errs.slice(0,3).join(' | '):''));
+    await Q.ctx.close();
   }catch(e){fails++;console.log('  ✗ exception : '+(e&&e.stack||e));}
   await browser.close();srv.close();
   console.log(fails?`\n${fails} échec(s)`:'\nTout est vert.');process.exit(fails?1:0);
