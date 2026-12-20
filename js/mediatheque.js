@@ -62,6 +62,16 @@ const mdAuto=id=>{const off=new Set(((mdAll()[id]||{}).catsOff)||[]);return new 
 function mdDefName(k){const s=mdSlot(k);if(!s||s.lab===k)return '';if(s.role==='Portrait')return 'Portrait de '+s.lab;if(s.role==='En-tête'||s.role==='Illustration'||s.role==='Image'||s.role==='Galerie'||s.role==='Galerie de la table'||s.role==='Bandeau')return s.lab;return s.lab+' — '+s.role.toLowerCase();}
 function mdName(id){const m=mdAll()[id]||{};if(m.nom)return m.nom;const U=mdUsesSeen(id);return U.length?mdDefName(U[0].k)||'Image':'Image';}
 function mdThumb(id){const P=S.ptr||{};if(P[id])return P[id];for(const k of Object.keys(((mdAll()[id]||{}).use)||{}))if(P[k])return P[k];return null;}
+/* Image sans vignette (image d'un texte) : grande image en attendant, vignette créée une fois (mdThumbFix) */
+const mdThSrc=id=>mdThumb(id)||(typeof bigSrc==='function'?bigSrc(id,FI_PIX):FI_PIX);
+const mdThBig=id=>mdThumb(id)?'':` data-big="${esc(id)}"`;
+const MD_TH_ASK=new Set();let MD_TH_RUN=false;
+async function mdThumbFix(){if(MD_TH_RUN||!isUser()||S.visit||!MD_RAW||(typeof writesLocked==='function'&&writesLocked()))return;MD_TH_RUN=true;
+  try{for(const id of Object.keys(mdAll())){if(mdThumb(id)||MD_TH_ASK.has(id)||!mdSee(id))continue;MD_TH_ASK.add(id);
+    try{const d=(typeof FI_BIG!=='undefined'&&FI_BIG[id])||await MD_RAW.get(id);if(!d||typeof d!=='string')continue;if(typeof FI_BIG!=='undefined')FI_BIG[id]=d;
+      const im=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=d;});mdPtrSet(id,mdSquare(im));
+      const g=document.getElementById('mdGrid');if(g&&S.uni==='images')g.innerHTML=mdGridHtml();}catch(e){}}}
+  finally{MD_TH_RUN=false;}}
 const mdCan=()=>isUser()&&!S.visit;
 const mdCanDel=id=>mdCan()&&(isGest()||!mdMjOnly(id));
 const mdList=()=>Object.keys(mdAll()).filter(id=>mdSee(id)).sort((a,b)=>String((mdAll()[b]||{}).cree||'').localeCompare(String((mdAll()[a]||{}).cree||'')));
@@ -110,7 +120,7 @@ function mdFilterL(){let L=mdList();const f=S.mdF||'all',q=nrm(S.mdQ||''),sur=S.
   if(q)L=L.filter(id=>{const m=mdAll()[id]||{};const T=[mdName(id),...(m.mots||[]),...(m.sur||[]).map(mdSurLab),...mdUsesSeen(id).map(u=>u.lab)];return T.some(t=>nrm(t).includes(q));});
   return L;}
 function mdTile(id,sel){const n=mdUsesSeen(id).length,th=mdThumb(id);
-  return `<button type="button" class="mdt${sel?' on':''}" data-act="${sel===undefined?'mdOpen':'mdPickSel'}" data-id="${esc(id)}" aria-label="${esc(mdName(id))}"${sel!==undefined?` aria-pressed="${!!sel}"`:''}>${th?`<img src="${th}" alt="">`:'<span class="mdph" aria-hidden="true"></span>'}<span class="mdnm">${esc(mdName(id))}</span>${sel===undefined?`<span class="mdbd${n?'':' non'}">${n?'×'+n:'Non utilisée'}</span>`:sel?'<span class="mdck" aria-hidden="true">✓</span>':''}</button>`;}
+  return `<button type="button" class="mdt${sel?' on':''}" data-act="${sel===undefined?'mdOpen':'mdPickSel'}" data-id="${esc(id)}" aria-label="${esc(mdName(id))}"${sel!==undefined?` aria-pressed="${!!sel}"`:''}><img src="${th||mdThSrc(id)}"${mdThBig(id)} alt=""><span class="mdnm">${esc(mdName(id))}</span>${sel===undefined?`<span class="mdbd${n?'':' non'}">${n?'×'+n:'Non utilisée'}</span>`:sel?'<span class="mdck" aria-hidden="true">✓</span>':''}</button>`;}
 function mdChips(cur,act){const C=[['all','Toutes'],['non','Non utilisées'],...MD_CATS];return `<div class="chips mdchips">${C.map(([k,l])=>`<button type="button" class="chip" data-act="${act}" data-v="${k}" aria-pressed="${cur===k}">${esc(l)}</button>`).join('')}</div>`;}
 function mdGridHtml(){const L=mdFilterL();return L.length?`<div class="mdgrid">${L.map(id=>mdTile(id)).join('')}</div>`:`<div class="card empty">${mdList().length?'Aucune image ne correspond.':'Pas encore d\'image.'}</div>`;}
 function mdView(){const E=mdCan();if(S.mdF===undefined){try{S.mdF=localStorage.getItem('xp.mdF')||'all';}catch(e){S.mdF='all';}}
@@ -119,6 +129,7 @@ function mdView(){const E=mdCan();if(S.mdF===undefined){try{S.mdF=localStorage.g
   h+=`<div class="muted small mdcnt">${esc(mdSum())}</div>`;
   if(sur)h+=`<div class="mdsur">Sur l'image : <b>${esc(sur)}</b> <button type="button" class="lk" data-act="mdSurOff">Retirer le filtre</button></div>`;
   h+=`<label class="mdsrch"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="mdQ" data-mdq="page" value="${esc(S.mdQ||'')}" placeholder="Nom, mot-clé, fiche, personnage…" aria-label="Chercher une image" autocomplete="off"></label>`;
+  setTimeout(mdThumbFix,300);
   return h+mdChips(S.mdF,'mdF')+`<div id="mdGrid">${mdGridHtml()}</div>`;}
 /* ---------- fenêtre d'une image ---------- */
 ['mdImg','mdPick'].forEach(k=>FI_DLG.add(k));
@@ -134,7 +145,7 @@ const mdX=(act,v,lab)=>`<button type="button" class="mdcx" data-act="${act}" dat
 function mdSheet(g){if(g.kind==='mdPick')return mdPickSheet(g);const id=g.id,m=mdAll()[id];if(!m||!mdSee(id))return null;const E=mdCan(),D=mdCanDel(id),U=mdUsesSeen(id),auto=mdAuto(id),man=(m.cats||[]).filter(c=>MD_CL[c]&&!auto.has(c));
   const th=mdThumb(id),dt=m.cree?String(m.cree).slice(0,10).split('-').reverse().join('/'):'',who=m.par&&S.players[m.par]?S.players[m.par].nom:'';
   let h=`<div class="blkhd mdhd">${g.edNom?`<input id="mdNom" type="text" value="${esc(m.nom||mdName(id))}" aria-label="Nom de l'image" autocomplete="off"><button type="button" class="btn" data-act="mdNomNo">Annuler</button><button type="button" class="btn pri" data-act="mdNomOk">Enregistrer</button>`:`<h2>${esc(mdName(id))}</h2>${E?`<button type="button" class="ibtn sm" data-act="mdNomEd" aria-label="Renommer l'image">${ICON.crayon}</button>`:''}`}<button type="button" class="ibtn sm" data-act="closeSheet" aria-label="Fermer">✕</button></div>`;
-  h+=`<div class="mdprev">${th?`<button type="button" class="mdbig" data-act="mdZoom" data-id="${esc(id)}" aria-label="Agrandir"><img src="${th}" alt=""></button>`:''}<div class="muted small">${dt?`Envoyée le ${dt}${who?' par '+esc(who):''}<br>`:''}${m.w?`${m.w} × ${m.h} px · `:''}${m.ko?m.ko+' Ko':''}${m.fmt?' · '+esc(m.fmt.toUpperCase()):''}<div class="mdbtns"><button type="button" class="btn ghost sm" data-act="mdZoom" data-id="${esc(id)}">Agrandir</button>${D?`<label class="btn ghost sm" style="cursor:pointer">Remplacer<input type="file" accept="image/*" data-mdrep="${esc(id)}" hidden></label>`:''}</div></div></div>`;
+  h+=`<div class="mdprev"><button type="button" class="mdbig" data-act="mdZoom" data-id="${esc(id)}" aria-label="Agrandir"><img src="${th||mdThSrc(id)}"${mdThBig(id)} alt=""></button><div class="muted small">${dt?`Envoyée le ${dt}${who?' par '+esc(who):''}<br>`:''}${m.w?`${m.w} × ${m.h} px · `:''}${m.ko?m.ko+' Ko':''}${m.fmt?' · '+esc(m.fmt.toUpperCase()):''}<div class="mdbtns"><button type="button" class="btn ghost sm" data-act="mdZoom" data-id="${esc(id)}">Agrandir</button>${D?`<label class="btn ghost sm" style="cursor:pointer">Remplacer<input type="file" accept="image/*" data-mdrep="${esc(id)}" hidden></label>`:''}</div></div></div>`;
   h+=`<div class="mdsec"><h3 class="rs">Catégories</h3><div class="mdchs">${[...auto].map(c=>mdChip(esc(MD_CL[c]),E?mdX('mdCatOff',c,MD_CL[c]):'','auto')).join('')}${man.map(c=>mdChip(esc(MD_CL[c]),E?mdX('mdCatDel',c,MD_CL[c]):'')).join('')}${E&&!g.addCat?`<button type="button" class="mdadd" data-act="mdCatAdd">+ Catégorie</button>`:''}</div>
     ${g.addCat?`<div class="mdline"><select id="mdCatSel" aria-label="Catégorie à ajouter">${MD_CATS.filter(([k])=>!auto.has(k)&&!man.includes(k)).map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select><button type="button" class="btn" data-act="mdCatNo">Annuler</button><button type="button" class="btn pri" data-act="mdCatOk">Ajouter</button></div>`:''}${auto.size?'<div class="muted small">En bleu : d\'après les endroits où l\'image est utilisée.</div>':''}</div>`;
   const SUR=(m.sur||[]).filter(mdSurSee);
@@ -183,12 +194,12 @@ document.addEventListener('keydown',ev=>{if(ev.key!=='Enter'||!S.dlg||S.dlg.kind
 /* ---------- image dans un texte : choisir dans la médiathèque ---------- */
 function mdTxtPanel(){const tool=document.querySelector('.gatool');if(!tool)return;const old=document.querySelector('.gains');if(old)old.remove();
   const p=document.createElement('div');p.className='gains mdtxt';const paint=q=>{const L=mdList().filter(id=>!q||[mdName(id),...((mdAll()[id]||{}).mots||[])].some(t=>nrm(t).includes(nrm(q)))).slice(0,30);
-    return L.map(id=>`<button type="button" class="mdt sm" data-mdtxt="${esc(id)}" aria-label="${esc(mdName(id))}">${mdThumb(id)?`<img src="${mdThumb(id)}" alt="">`:''}<span class="mdnm">${esc(mdName(id))}</span></button>`).join('')||'<div class="muted small">Aucune image.</div>';};
+    return L.map(id=>`<button type="button" class="mdt sm" data-mdtxt="${esc(id)}" aria-label="${esc(mdName(id))}"><img src="${mdThSrc(id)}"${mdThBig(id)} alt=""><span class="mdnm">${esc(mdName(id))}</span></button>`).join('')||'<div class="muted small">Aucune image.</div>';};
   p.innerHTML=`<div class="field"><label for="mdTxtQ">Chercher dans la médiathèque</label><input id="mdTxtQ" type="search" autocomplete="off"></div><div class="mdgrid pick" id="mdTxtG">${paint('')}</div><div class="actions"><button type="button" class="btn" data-gains="no">Annuler</button></div>`;
   tool.after(p);p.querySelector('#mdTxtQ').addEventListener('input',e=>{p.querySelector('#mdTxtG').innerHTML=paint(e.target.value);});
   p.addEventListener('click',ev=>{const b=ev.target.closest('[data-mdtxt],[data-gains]');if(!b)return;ev.preventDefault();ev.stopPropagation();
     if(b.dataset.mdtxt){const id=b.dataset.mdtxt,k='ill-txt-'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
-      p.innerHTML=`<img src="${mdThumb(id)||FI_PIX}" alt=""><div class="field"><label for="gaLeg">Légende — facultative</label><input id="gaLeg" type="text" autocomplete="off"></div><div class="actions"><button type="button" class="btn" data-gains="no">Annuler</button><button type="button" class="btn pri" data-mdok="1">Insérer</button></div>`;
+      p.innerHTML=`<img src="${mdThSrc(id)}" alt=""><div class="field"><label for="gaLeg">Légende — facultative</label><input id="gaLeg" type="text" autocomplete="off"></div><div class="actions"><button type="button" class="btn" data-gains="no">Annuler</button><button type="button" class="btn pri" data-mdok="1">Insérer</button></div>`;
       p.querySelector('[data-mdok]').addEventListener('click',e2=>{e2.preventDefault();e2.stopPropagation();const lab=(p.querySelector('#gaLeg').value||'').trim().replace(/[|\]]/g,' ');mdUse(k,id);
         if(typeof FI_BIG!=='undefined'&&FI_BIG[id])FI_BIG[k]=FI_BIG[id];gaInsTok(k,lab);p.remove();});const i=p.querySelector('#gaLeg');if(i)i.focus();return;}
     p.remove();});}
@@ -204,7 +215,7 @@ function mdAct(a,d){const g=S.dlg;const G=g&&g.kind==='mdImg'?g:null;const m=G&&
   if(a==='mdOpen'){if(!mdSee(d.id))return true;fiOpenDlg({kind:'mdImg',id:d.id});render();return true;}
   if(a==='mdSurOff'){S.mdSur=null;render();return true;}
   if(a==='mdSurAll'){S.mdSur={t:d.t,id:d.id};S.mdF='all';S.mdQ='';S.view='univers';S.uni='images';S.fi=null;S.sec=null;S.rf=null;S.chPage=null;S.dlg=null;window.scrollTo(0,0);render();return true;}
-  if(a==='mdZoom'){const id=d.id,th=mdThumb(id);fiViewer(th||FI_PIX,id,mdName(id));return true;}
+  if(a==='mdZoom'){const id=d.id;fiViewer(mdThSrc(id),id,mdName(id));return true;}
   if(a==='mdNomEd'){if(!G)return true;G.edNom=true;S._fiRedraw=true;render();const i=document.getElementById('mdNom');if(i){i.focus();i.select();}return true;}
   if(a==='mdNomNo'){if(G){G.edNom=false;S._fiRedraw=true;render();}return true;}
   if(a==='mdNomOk'){const i=document.getElementById('mdNom'),v=i?i.value.trim():'';if(!G)return true;G.edNom=false;put(x=>{if(v)x.nom=v;else delete x.nom;return x;});return true;}

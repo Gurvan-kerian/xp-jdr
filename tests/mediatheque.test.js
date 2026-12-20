@@ -208,6 +208,10 @@ const goImages=page=>E(page,()=>{S.view='univers';S.uni='images';S.fi=null;S.dlg
     await E(T.page,()=>{navGo({t:'fiche',id:'ev1'});render();});
     let src='';for(let i=0;i<30;i++){src=await E(T.page,()=>{const im=document.querySelector('img[data-big="ill-txt-a1"]');return im?im.src:'';});if(/^data:image\/png;base64,iVBOR/.test(src))break;await T.page.waitForTimeout(150);}
     ok(/^data:image\/png;base64,iVBOR/.test(src),'image du texte affichée (grande image de l\'image)');
+    await goImages(T.page);let ts='';for(let i=0;i<30;i++){ts=await E(T.page,()=>{const im=document.querySelector('.mdt[data-id="im-txt"] img');return im?im.src:'';});if(/^data:image\/(png|webp|jpeg)/.test(ts))break;await T.page.waitForTimeout(150);}
+    ok(/^data:image\/(png|webp|jpeg)/.test(ts),'image sans vignette affichée dans la médiathèque');
+    let pv=null;for(let i=0;i<30;i++){pv=db3.get('portraits/im-txt');if(pv)break;await T.page.waitForTimeout(150);}
+    ok(!!pv,'vignette créée une fois pour l\'image');
     await goImages(T.page);await click(T.page,'.mdt[data-id="im-txt"]');
     ok(await T.page.locator('[data-act="mdCatOff"][data-v="ev"]').count()===1,'catégorie automatique « Événements » retirable');
     await click(T.page,'[data-act="mdCatOff"][data-v="ev"]');await T.page.waitForTimeout(300);
