@@ -1726,3 +1726,9 @@ button.mduse{cursor:pointer}
 /* Médiathèque : lien discret en bas de l'accueil Univers (21/12/2026) */
 .unimd{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:18px 0 6px;font-size:14px}
 .unimd .lnk{display:inline-flex;align-items:center;gap:6px}.unimd svg{width:16px;height:16px}
+/* Règles en tableaux : intertitres en petites capitales laiton, filet sur toute la largeur (21/12, option A) */
+.rgkgrp>summary{font-family:var(--font-label);font-variant-caps:small-caps;letter-spacing:.04em;font-size:17px;font-weight:600;color:var(--brass-lo);border-bottom:1.5px solid var(--brass);padding:4px 2px 5px;margin-bottom:6px}
+.rgkgrp>summary::before{color:var(--brass)}
+.rgkgrp>summary .rgkk{font-family:var(--font-body,inherit);font-variant-caps:normal;letter-spacing:0;color:var(--muted)}
+.rgkgrp{margin:16px 0 4px}
+:root[data-theme="dark"] .rgkgrp>summary{color:var(--brass-hi)}

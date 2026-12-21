@@ -18,6 +18,8 @@ const RGK_SVG={A:'<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/>
   L:'<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'};
 const rgkIc=(k,lab)=>`<svg class="rgkic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${lab?`role="img" aria-label="${esc(lab)}"`:'aria-hidden="true"'}>${RGK_SVG[k]||''}</svg>`;
 const rgkActs=a=>String(a||'').split('').filter(k=>RGK_SVG[k]).map(k=>rgkIc(k,RGK_AL[k])).join('');
+/* Attaque par défaut en tête de son intertitre (p:1) : Attaque simple, Tir simple */
+const RGK_P1=new Set(['m01','d01']);
 /* [id, type m/d, nom, actions, modificateur court, effet court, catégorie, catégorie secondaire, description, test (livre), effet (livre)] */
 const RGK_MAN0=`m01|m|Attaque simple|A|Mêlée + Agilité|Arme + MR|S||Porter un coup ordinaire.|Mêlée + Agilité|Dégâts = arme + MR + éventuel bonus de Force.
 m02|m|Se désengager|A|SD 10 + Mêlée adverse|Sort du contact|D||Rompre le corps-à-corps.|Mouvement + Agilité, SD 10 + rang de Mêlée adverse|Sort de la portée de Mêlée de l’adversaire.
@@ -64,7 +66,7 @@ d07|d|Tir acrobatique|AD|Tir −2 (Acrobatie)|Adversaires −2|D|P|Tirer pendant
 d08|d|Tir de désarmement|A|SD +5|Désarmé|N||Faire sauter l’arme d’une cible.|SD +5|L’arme est touchée et l’adversaire désarmé.
 d09|d|Tir en courant ou en volant|AD|Tir −2|Adversaires −2|D|P|Tirer tout en se déplaçant rapidement.|−2 au Tir|Permet de tirer en déplacement ; les adversaires subissent aussi −2 pour toucher le tireur.
 d10|d|Arme de poing dans la main non directrice|A|−2 (0 Mauvaise main)|Double tir à 2 armes|S||Tirer avec sa mauvaise main.|−2, annulé par Mauvaise main|Permet notamment le double tir avec une arme dans chaque main.
-d11|d|Viser|A|Tir +2 / tour|Maximum = Perception|T||Prendre son temps pour ajuster son tir.|Action en restant immobile. +2 cumulatif au prochain Tir par tour passé à viser, maximum = Perception|La cible doit rester au moins partiellement visible ; perdre le visuel fait perdre le bonus.`.split('\n').map(l=>{const a=l.split('|');return {id:a[0],t:a[1],n:a[2],a:a[3],mo:a[4],ef:a[5],c:a[6],c2:a[7],d:a[8],te:a[9],fx:a[10]};});
+d11|d|Viser|A|Tir +2 / tour|Maximum = Perception|T||Prendre son temps pour ajuster son tir.|Action en restant immobile. +2 cumulatif au prochain Tir par tour passé à viser, maximum = Perception|La cible doit rester au moins partiellement visible ; perdre le visuel fait perdre le bonus.`.split('\n').map(l=>{const a=l.split('|'),x={id:a[0],t:a[1],n:a[2],a:a[3],mo:a[4],ef:a[5],c:a[6],c2:a[7],d:a[8],te:a[9],fx:a[10]};if(RGK_P1.has(x.id))x.p=1;return x;});
 /* Compétences utiles : domaine (ligne repliée), note, champ d'application de chaque spécialité du catalogue (CATSPEC) */
 const RGK_COMP0={
  'Conduite':{d:'Conduire des véhicules ou monter à cheval',t:'Le premier moyen de transport est au choix et compte comme une Spécialité gratuite.',ch:{"Pilotage d'aéronefs":'ballons dirigeables et zeppelins'}},
@@ -112,7 +114,7 @@ const RGK_ESS_F='Montants en francs de l’époque (1 franc ≈ 4 €). Dépense
 
 /* ---- Données en vigueur (livre + corrections) ---- */
 const rgkCfg=()=>S.rgK||{};
-const rgkMan=()=>{const m=rgkCfg().man;return Array.isArray(m)&&m.length?m:RGK_MAN0;};
+const rgkMan=()=>{const m=rgkCfg().man;return Array.isArray(m)&&m.length?m.map(x=>x.p||!RGK_P1.has(x.id)?x:{...x,p:1}):RGK_MAN0;};
 const rgkCompX=n=>{const o=RGK_COMP0[n]||{},x=(rgkCfg().comp||{})[n]||{};return {d:x.d!=null?x.d:(o.d||''),t:x.t!=null?x.t:(o.t||''),ch:{...(o.ch||{}),...(x.ch||{})}};};
 const rgkInv=()=>Array.isArray(rgkCfg().inv)?rgkCfg().inv:RGK_INV0;
 const rgkMeca=()=>Array.isArray(rgkCfg().meca)?rgkCfg().meca:RGK_MECA0;
@@ -138,7 +140,7 @@ function rgkManBlk(){const U=rgkU(),L=rgkMan(),E=canEdit(),nm=L.filter(x=>x.t===
     <input type="search" class="rgkq" data-rgkq="man" value="${esc(U.q)}" placeholder="Rechercher une manœuvre ou un effet" aria-label="Rechercher une manœuvre" autocomplete="off">
     <div class="rgkchips" role="group" aria-label="Type d’action">${F.map(([k,l])=>`<button type="button" class="chip" data-act="rgKF" data-v="${k}" aria-pressed="${U.f===k}">${l}</button>`).join('')}</div>
     <div class="rgkhd rgkgm"><span>Manœuvre</span><span>Action</span><span>Modificateur</span><span>Effet</span></div>`;
-  for(const [ck,cl] of RGK_CAT){const G=L.filter(x=>x.c===ck).sort((a,b)=>(a.n||'').localeCompare(b.n||'','fr',{sensitivity:'base'}));if(!G.length)continue;
+  for(const [ck,cl] of RGK_CAT){const G=L.filter(x=>x.c===ck).sort((a,b)=>((b.p||0)-(a.p||0))||(a.n||'').localeCompare(b.n||'','fr',{sensitivity:'base'}));if(!G.length)continue;
     const rows=G.map(x=>{const s=rgkManS(x),ok=rgkManOk(x.t,x.a||'',s,U);
       return `<details class="rgkr" data-k="m:${esc(x.id)}"${rgkOp('m:'+x.id)?' open':''} data-t="${x.t}" data-a="${esc(x.a||'')}" data-s="${esc(s)}"${ok?'':' hidden'}><summary class="rgkgm"><span class="rgkn">${esc(x.n)}</span><span class="rgka">${rgkActs(x.a)}</span><span class="rgkc">${esc(x.mo)}</span><span class="rgkc">${esc(x.ef)}</span></summary>
         <div class="rgkd"><div><b>Description</b> · ${esc(x.d)}</div><div><b>Test</b> · ${esc(x.te)}</div><div><b>Effet</b> · ${esc(x.fx)}</div><div class="muted small">${(x.a||'').split('').map(k=>RGK_AL[k]).filter(Boolean).join(' + ')}${x.c2&&RGK_CN[x.c2]?' · voir aussi : '+esc(RGK_CN[x.c2]):''}</div>${E?`<div class="rgked"><button type="button" class="edl" data-act="rgKEd" data-s="man" data-id="${esc(x.id)}">${ICON.crayon} Modifier</button></div>`:''}</div></details>`;}).join('');
@@ -261,7 +263,7 @@ function rgkAct(a,d){const g=S.dlg,U=rgkU();
     if(g.s==='man'){const n=(g.n||'').trim();if(!n){g.err='Le nom est obligatoire.';S._fiRedraw=true;render();return true;}
       const act=['A','D','B','O'].filter(k=>g['a'+k]).join('');if(!act){g.err='Choisis au moins une action.';S._fiRedraw=true;render();return true;}
       const x={id:g.id||('mx'+Date.now().toString(36)),t:g.t==='d'?'d':'m',n,a:act,mo:(g.mo||'').trim(),ef:(g.ef||'').trim(),c:RGK_CN[g.c]?g.c:'S',c2:RGK_CN[g.c2]&&g.c2!==g.c?g.c2:'',d:(g.d||'').trim(),te:(g.te||'').trim(),fx:(g.fx||'').trim()};
-      const L=clone(rgkMan()),i=L.findIndex(m=>m.id===x.id);if(i>=0)L[i]=x;else L.push(x);C.man=L;return done();}
+      const L=clone(rgkMan()),i=L.findIndex(m=>m.id===x.id);if(i>=0&&L[i].p)x.p=L[i].p;else if(RGK_P1.has(x.id))x.p=1;if(i>=0)L[i]=x;else L.push(x);C.man=L;return done();}
     if(g.s==='comp'){const o=RGK_COMP0[g.id]||{},ch={};(CATSPEC[g.id]||[]).forEach((sp,i)=>{const v=(g['ch'+i]||'').trim();if(v!==((o.ch||{})[sp[0]]||''))ch[sp[0]]=v;});
       const x={};if((g.d||'').trim()!==(o.d||''))x.d=(g.d||'').trim();if((g.t||'').trim()!==(o.t||''))x.t=(g.t||'').trim();if(Object.keys(ch).length)x.ch=ch;
       C.comp={...(C.comp||{})};if(Object.keys(x).length)C.comp[g.id]=x;else delete C.comp[g.id];return done();}
