@@ -55,3 +55,30 @@ Installation : `npm install` puis `npx playwright install chromium`, puis `npm t
   `node tests/mobile-bas.test.js`
 - `regles-blocs.test.js` (19/12/2026) : Règles, données inventées : raccourci de l'en-tête, ordre des blocs, Barèmes de progression (lignes des PP), texte d'un bloc à sous-titres, boutons des images reliées (une image sur deux lignes) et visionneuse, Pages à ranger, droits MJ / joueur, liens d'une page vers une ligne calculée, sous-titre renommé (liens suivis), nouveau bloc, suppression d'un bloc bloquée, recherche.
   `node tests/regles-blocs.test.js`
+
+## Autres tests (catalogue complété le 21/12/2026)
+Lancement : `node tests/<nom>.test.js`, sans argument (données inventées), sauf mention. Le détail de ce que couvre chaque test est dans l'en-tête du fichier et dans `reference-technique` § 13.
+
+**Demandent un export réel (non fourni)**
+- `accrue.test.js` (27/11) : liens vers la capacité « Caractéristique accrue » — `docs.json`.
+- `lot8.test.js` (26/11) : import Kanka des lieux et PNJ, surnom, identité masquée, image dans un texte — `docs.json kk-lieux-data.json kk-pnj-data.json`.
+
+**Export facultatif en argument**
+- `arts.test.js` (26/11 ; étendu le 20/12) : arts obscurs, score d'âme, « + Effet » d'un sort.
+- `fief.test.js` (27/11) : fief géré.
+- `kankafin.test.js` (26/11) : fin de l'import Kanka.
+- `lot5a.test.js` (26/11) : organisations. `lot5b.test.js` (26/11) : familles.
+- `recherche.test.js` (26/11) : recherche globale, import des pouvoirs et capacités.
+- `tableur.test.js` (27/11) : Tableur du référentiel (import-export .xlsx).
+
+**Sans navigateur**
+- `contacts.test.js` (26/11) : contacts reliés aux PNJ.
+- `autre-achat.test.js`, `activite-libre.test.js`, `pp-categorie.test.js` (04/12) : « + Autre achat », « + Activité » libre, crayon d'une ligne de PP.
+- `fortune-reduite.test.js` (10/12) : Fortune réduite par Argent ou Finance.
+- `evolution.test.js` (20/12) : notification « Évolution de [PJ] ».
+- `notifs-params.test.js` (20/12) : Paramètres › Notifications (fonction par esbuild via `npx`, page dans le navigateur).
+
+**Données inventées, dans le navigateur**
+- Nettoyage et passe UX : `ux1`, `ux2`, `ux4` (28/11) ; `uxp-a`, `uxp-b`, `uxp-c` (01/12).
+- Lots de novembre : `lieux` (28/11), `galerie` (29/11 ; enseignement étendu le 20/12), `lot6ter` (29/11), `lot7` (30/11).
+- Décembre : `vignettes`, `evimg`, `parente` (02/12) ; `races-tuiles`, `notif-carnets` (03/12) ; `ronce` (05/12) ; `tableur-gestion`, `trame` (12/12) ; `trame-billets`, `secret-prepare`, `parente-ratt` (13/12) ; `situ-recherche` (18/12) ; `heritage`, `mediatheque` (20/12).
