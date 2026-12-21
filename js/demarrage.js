@@ -36,6 +36,7 @@ function start(){
     on('meta/mdcats',x=>{S.mdTax=x||null;}); /* 20/12 : catégories de la médiathèque */
     on('meta/ronce',x=>{S.ronce=x||null;}); /* 05/12 : galerie commune (La galerie d'Albert Villefort depuis le 12/12) */
     on('meta/regles',x=>{S.rgCfg=x||null;}); /* 19/12 : texte des blocs des Règles, blocs ajoutés */
+    on('meta/reglesTab',x=>{S.rgK=x||null;}); /* 21/12 : corrections des règles en tableaux (manœuvres, compétences, Fortune) */
     on('meta/accueil',x=>{S.accueil=x||null;}); /* UX3 : texte d'accueil */ /* lot 7 : réglages des fiefs */ /* lot Cartes : catégories et moyens de déplacement */ /* lot 8 : comptes rendus d'import Kanka */
     on('meta/creatures',x=>{S.creatures=(x&&Array.isArray(x.list))?x.list:[];S.creaturesReady=true;});
     on('meta/profils',x=>{S.profils=x&&x.byId?x:null;S.profilsReady=true;applyProfils();});

@@ -172,10 +172,11 @@ function fiUniHome(){const G=isGest(),pl=(n,s,p)=>n+' '+(n>1?p:s);
   const fg=g=>nv(g,fiAll().filter(f=>f.genre===g&&fiSee(f)));
   const grp=(t,rows)=>`<div class="ux2grp"><div class="pgrp">${t}</div><div class="plst">${rows.join('')}</div></div>`;
   return `<div class="pghead"><h2>Univers</h2></div><div class="ux2home">`
-    +grp('Récit',[row('chron','chron','Chronique',chUniSum(),nv('evenement',chEvs().concat(fiAll().filter(x=>(x.genre==='scene'||x.genre==='campagne')&&fiSee(x))))),row('chrono','chrono','Histoire',cnt('chrono'),fg('chrono')),row('secrets','secrets','Secrets',sec,0,np)].concat(typeof trSum==='function'?[row('trame','trame','La Trame',trSum(),trNew())]:[]).concat(typeof ronSum==='function'?[row('ronce','ronce',"La galerie d'Albert Villefort",ronSum(),nv('ronce',ronL()))]:[]).concat(typeof mdSum==='function'?[row('images','images','Images',mdSum(),0)]:[]))
+    +grp('Récit',[row('chron','chron','Chronique',chUniSum(),nv('evenement',chEvs().concat(fiAll().filter(x=>(x.genre==='scene'||x.genre==='campagne')&&fiSee(x))))),row('chrono','chrono','Histoire',cnt('chrono'),fg('chrono')),row('secrets','secrets','Secrets',sec,0,np)].concat(typeof trSum==='function'?[row('trame','trame','La Trame',trSum(),trNew())]:[]).concat(typeof ronSum==='function'?[row('ronce','ronce',"La galerie d'Albert Villefort",ronSum(),nv('ronce',ronL()))]:[]))
     +grp('Société',[row('pnj','pnj','PNJ',pnjL.length+' PNJ',nv('pnj',pnjL)),row('famille','famille','Familles',cnt('famille'),fg('famille')),row('org','org','Organisations',cnt('org'),fg('org'))])
     +grp('Monde',[row('lieu','lieu','Lieux',cnt('lieu'),fg('lieu')),row('carte','carte','Cartes',cnt('carte'),fg('carte')),row('objet','objet','Objets',cnt('objet'),fg('objet'))])
-    +grp('Féerie',[row('creatures','races','Races',rac,0),row('pouvoirs','pouvoirs','Pouvoirs et capacités',uniPwSum(),0),row('art','art','Arts obscurs',cnt('art'),fg('art')),row('bete','bete','Bestiaire',cnt('bete'),fg('bete'))])+`</div>`;}
+    +grp('Féerie',[row('creatures','races','Races',rac,0),row('pouvoirs','pouvoirs','Pouvoirs et capacités',uniPwSum(),0),row('art','art','Arts obscurs',cnt('art'),fg('art')),row('bete','bete','Bestiaire',cnt('bete'),fg('bete'))])+`</div>`
+    +(typeof mdSum==='function'?`<div class="unimd"><button type="button" class="lnk" data-act="uni" data-v="images">${FI_SVG(FI_IC.images)}Médiathèque</button><span class="muted small">${esc(mdSum())}</span></div>`:'');} /* 21/12 : médiathèque en lien discret en bas de l'accueil (retirée de Récit) */
 /* UX2 : nouveautés = éléments visibles révélés ou modifiés depuis la dernière visite de la liste (par navigateur) */
 function uniSeen(){try{return JSON.parse(localStorage.getItem('xp.uniSeen')||'{}');}catch(e){return {};}}
 function uniSeenSet(g){try{const m=uniSeen();m[g]=new Date().toISOString();localStorage.setItem('xp.uniSeen',JSON.stringify(m));}catch(e){}}
@@ -314,7 +315,7 @@ function fiUniView(){const f=S.fi&&S.fiches[S.fi];
   return fiListView(S.uni);}
 
 /* ---------- Fenêtres ---------- */
-const FI_DLG=new Set(['objHold','fmEd','fiNew','fiHead','fiTxt','fiTyp','fiSpec','jrHead','jrEnt','jrJg']);
+const FI_DLG=new Set(['rgK','objHold','fmEd','fiNew','fiHead','fiTxt','fiTyp','fiSpec','jrHead','jrEnt','jrJg']);
 const FI_ED=new Set(['fiTxt','fiSpec','jrHead','jrEnt']); /* fenêtres avec l'éditeur « @ » (lot 2 : journaux et quêtes) */
 let FI_K=0;
 function fiOpenDlg(g){g._k='fd'+(++FI_K);S.dlg=g;S._fiRedraw=true;}
@@ -2647,7 +2648,7 @@ function rgNoteView(f){const E=canEdit(),K=rgImgs(f);
   return h;}
 function rgSave(f,K){const n=clone(f),pre=rgPre(f);n.imgs=K.map(k=>k.slice(pre.length));fiSave(n);}
 function rgCfgSave(o){S.rgCfg=o;persist('meta/regles',o);}
-function rgSheet(g){if(!canEdit())return null;
+function rgSheet(g){if(!canEdit())return null;if(g.kind==='rgK')return typeof rgkSheet==='function'?rgkSheet(g):null; /* 21/12 : règles en tableaux */
   if(g.kind==='rgTxt'){const sc=rgSecs().find(x=>x[0]===g.b);if(!sc)return null;const cust=!!sc[3],np=rgNotesOf(g.b).length;
     return fiShell(g,'Texte du bloc : '+sc[1],`<h2>${esc(sc[1])}</h2>
       ${cust?`<div class="field"><label for="rgBn">Nom du bloc</label><input id="rgBn" type="text" data-fin="nom" value="${esc(g.nom||'')}" autocomplete="off"></div>`:''}
@@ -2671,7 +2672,8 @@ function rgSheet(g){if(!canEdit())return null;
     <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="rgNoteSave">${f?'Enregistrer':'Créer'}</button></div>
     ${f?`<div class="fidel">${g.confirm?`<div class="muted small">Supprimer « ${esc(f.nom)} » et ses ${rgNb(rgImgs(f).length)} ?</div><div class="actions"><button class="btn ghost" data-act="rgNoteNo">Annuler</button><button class="btn" style="color:var(--bad)" data-act="rgNoteDelOk">Confirmer</button></div>`:`<button class="btn ghost" style="color:var(--bad)" data-act="rgNoteDel">Supprimer la page</button>`}</div>`:''}`);}
 const rgGoSec=k=>{S.rgNote=null;S.confirm=null;S.shFold={...(S.shFold||{}),[k]:false};render();requestAnimationFrame(()=>{const el=document.getElementById('sec-'+k);if(el)el.scrollIntoView({block:'start'});});};
-function rgAct(a,d){const g=S.dlg;if(typeof rgPageAct==='function'&&rgPageAct(a,d))return true; /* UX3 */
+function rgAct(a,d){const g=S.dlg;if(/^rgK/.test(a)&&typeof rgkAct==='function')return rgkAct(a,d); /* 21/12 : règles en tableaux */
+  if(typeof rgPageAct==='function'&&rgPageAct(a,d))return true; /* UX3 */
   if(a==='rgTab'){S.rgTab=d.v==='img'?'img':'';S.rgNote=null;S.confirm=null;window.scrollTo(0,0);render();return true;}
   if(a==='rgOpen'){const f=S.fiches[d.id];if(!f||f.genre!=='regle')return true;S.rgTab='img';S.rgNote=f.id;S.confirm=null;window.scrollTo(0,0);render();return true;}
   if(a==='rgBack'){const f=S.rgNote&&S.fiches[S.rgNote];rgGoSec(d.k||(f?rgBk(f):'rg-m'));return true;}

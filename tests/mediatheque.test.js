@@ -67,9 +67,11 @@ const goImages=page=>E(page,()=>{S.view='univers';S.uni='images';S.fi=null;S.dlg
     console.log('1. MJ : page Images, filtres, pastilles');
     const {page,errs,ctx}=await open(browser,base,db,'lorenzo');
     await E(page,()=>{S.view='univers';S.uni='home';render();});
-    ok(await page.locator('[data-act="uni"][data-v="images"]').count()===1,'ligne « Images » dans Univers › Récit');
+    ok(await page.locator('[data-act="uni"][data-v="images"]').count()===1,'lien « Médiathèque » dans l\'accueil Univers');
+    ok(await E(page,()=>!!document.querySelector('.unimd [data-act="uni"][data-v="images"]')&&!document.querySelector('.ux2grp [data-v="images"]')&&/Médiathèque/.test(document.querySelector('.unimd').textContent)),'21/12 : lien discret en bas de l\'accueil, plus dans Récit');
     await goImages(page);
-    ok(await page.locator('#mdGrid .mdt').count()===3,'MJ : 3 images (préparée comprise)');await SHOT(page,'1page');
+    ok(await page.locator('#mdGrid .mdt').count()===3,'MJ : 3 images (préparée comprise)');
+    ok(/Médiathèque/.test(await page.locator('.pghead h2').first().innerText()),'titre de la page « Médiathèque »');await SHOT(page,'1page');
     ok(/1 non utilisée/.test(await page.locator('.mdcnt').innerText()),'compteur « 3 images · 1 non utilisée »');
     ok((await page.locator('#mdGrid .mdgh').allInnerTexts()).map(t=>t.split(/\s/)[0].toLowerCase()).join(',')==='personnages,lieux,scènes','« Toutes » : intertitres par catégorie dans l\'ordre des puces');
     await E(page,()=>{const m={...S.media['im-libre'],cats:['sc','per.pj']};S.media={...S.media,'im-libre':m};mdIndex();S._force=true;render();});

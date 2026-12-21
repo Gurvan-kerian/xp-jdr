@@ -1667,3 +1667,62 @@ button.mduse{cursor:pointer}
 .mdtxr{display:flex;align-items:center;gap:4px;min-height:36px}.mdtxr.sub,.mdline.sub,.mdadd.sub{margin-left:22px}
 .mdtxr input{flex:1;min-width:120px}.mdtxn{flex:1;font-weight:600}.mdtxr.sub .mdtxn{font-weight:400}
 .mdtax .mdadd{align-self:flex-start}
+/* Règles en tableaux (21/12/2026) : manœuvres, compétences et spécialités, Fortune (regles-tab.js) */
+.rgk{margin:4px 0 14px}
+.rgkbar{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.rgkseg{display:flex;gap:3px;flex:1;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:3px}
+.rgkseg button{flex:1;border:0;background:transparent;border-radius:8px;padding:7px 6px;font:inherit;font-size:14px;color:var(--fg);cursor:pointer}
+.rgkseg button[aria-pressed="true"]{background:var(--surface);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.rgkq{width:100%;box-sizing:border-box}
+.rgkchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.rgkchips .chip{padding:4px 11px;font-size:13px;cursor:pointer}
+.rgktg{display:flex;align-items:center;gap:6px;font-size:14px;margin:8px 0 2px}
+.rgkhd{font-size:12px;color:var(--muted);padding:8px 12px 4px}
+.rgkgm{display:grid;grid-template-columns:minmax(0,1.6fr) 64px minmax(0,1.1fr) minmax(0,1.1fr);gap:0 10px;align-items:center}
+.rgkgc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) 56px;gap:0 10px;align-items:center}
+.rgkgf{display:grid;grid-template-columns:44px minmax(0,1.4fr) minmax(0,.9fr) minmax(0,1.1fr) minmax(0,.9fr);gap:0 10px;align-items:center}
+.rgk .r{text-align:right;justify-content:flex-end}
+.rgkgrp{margin:10px 0 4px}
+.rgkgrp>summary{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;cursor:pointer;padding:4px 2px;list-style:none}
+.rgkgrp>summary::-webkit-details-marker,.rgkr>summary::-webkit-details-marker,.rgksub>summary::-webkit-details-marker{display:none}
+.rgkgrp>summary::before,.rgkr>summary .rgkn:first-child::before,.rgksub>summary::before{content:'›';display:inline-block;width:12px;color:var(--muted);transition:transform .15s}
+.rgkgrp[open]>summary::before,.rgkr[open]>summary .rgkn:first-child::before,.rgksub[open]>summary::before{transform:rotate(90deg)}
+.rgkk{font-size:12px;font-weight:400;color:var(--muted)}
+.rgkr{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:0 0 4px}
+.rgkr>summary{padding:8px 12px;cursor:pointer;list-style:none}
+.rgkn{font-weight:600;font-size:14px;min-width:0;overflow-wrap:anywhere}
+.rgkc{font-size:13px;min-width:0;overflow-wrap:anywhere}
+.rgkgc .rgkc:not(.r),.rgksp .rgkc{color:var(--muted)}
+.rgkv{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.rgka{display:flex;gap:3px;color:var(--fg)}
+.rgkic{width:16px;height:16px;flex:none;vertical-align:-3px}
+.rgkd{border-top:1px solid var(--line);padding:8px 12px 10px;font-size:14px;line-height:1.55}
+.rgkd>div+div{margin-top:3px}.rgkd b{font-weight:600}
+.rgked{margin-top:8px}
+.rgkleg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:8px}
+.rgkess{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.55;margin-bottom:8px}
+.rgkess .rgkic{color:var(--accent)}
+.rgkrk{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.rgkrk span{font-size:12px;background:var(--surface2);border-radius:6px;padding:1px 7px;color:var(--muted)}
+.rgksp{display:grid;grid-template-columns:minmax(0,1.2fr) 86px minmax(0,2fr);gap:0 10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;align-items:baseline}
+.rgksp .rgkn{font-size:13px;display:flex;gap:4px;align-items:baseline}.rgksp .rgkic{width:13px;height:13px;color:var(--accent)}
+.rgkcr{font-size:12px;color:var(--muted)}
+.rgksp.hit{background:var(--accent-soft);border-radius:6px}
+.rgknt{font-size:13px;color:var(--muted);margin-top:8px;border-left:2px solid var(--line);padding-left:8px}
+.rgksub{margin:4px 0 6px 12px;font-size:13px}
+.rgksub>summary{cursor:pointer;color:var(--accent);list-style:none;padding:3px 0}
+.rgkst{margin-top:4px}.rgksth{font-weight:600;font-size:13px;margin:6px 0 2px}
+.rgkstr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}
+.rgksd{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right;max-width:9em}
+.rgkfu{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rgkfu span{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-size:13px}
+.rgkh3{margin:16px 0 8px;font-size:16px}
+.rgkcb{display:flex;flex-wrap:wrap;gap:12px}.rgkcb label{display:flex;align-items:center;gap:5px;font-size:14px}
+@media (max-width:600px){
+  .rgkgm{grid-template-columns:minmax(0,1.3fr) 44px minmax(0,1fr) minmax(0,1fr);gap:0 6px}
+  .rgkgc{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 42px;gap:0 6px}
+  .rgkgf{grid-template-columns:30px minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1fr) 40px;gap:0 6px}
+  .rgksp{grid-template-columns:minmax(0,1fr) 62px minmax(0,1.2fr);gap:0 6px;font-size:12px}
+  .rgkr>summary{padding:7px 8px}.rgkhd{padding:6px 8px 4px}
+  .rgkn,.rgkc,.rgkv{font-size:12px}.rgka .rgkic{width:13px;height:13px}.rgka{gap:1px}
+}
+/* Médiathèque : lien discret en bas de l'accueil Univers (21/12/2026) */
+.unimd{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:18px 0 6px;font-size:14px}
+.unimd .lnk{display:inline-flex;align-items:center;gap:6px}.unimd svg{width:16px;height:16px}

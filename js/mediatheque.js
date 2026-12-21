@@ -133,7 +133,7 @@ function mdReplace(id,im){if(!mdCanDel(id)||!MD_RAW||S.visit||writesLocked())ret
   mdPut(id,m=>({...m,w:e.w,h:e.h,ko:mdKo(e.data),fmt:mdFmt(e.data),rep:new Date().toISOString()}));}
 function mdSquare(im){const cv=document.createElement('canvas');cv.width=cv.height=256;const cx=cv.getContext('2d'),w=im.naturalWidth,h=im.naturalHeight,s=Math.min(w,h);
   cx.fillStyle='#fff';cx.fillRect(0,0,256,256);cx.drawImage(im,(w-s)/2,(h-s)/2,s,s,0,0,256,256);const MT=mdMime();let q=.75,d=cv.toDataURL(MT,q);while(d.length>40000&&q>.4){q-=.1;d=cv.toDataURL(MT,q);}return d;}
-/* ---------- vue : page Images (Univers › Récit) ---------- */
+/* ---------- vue : page Médiathèque (lien en bas de l'accueil Univers depuis le 21/12 ; ex « Images », Univers › Récit) ---------- */
 function mdSum(){const L=mdList(),n=L.length,k=L.filter(id=>!mdUsesSeen(id).length).length;return n?n+' image'+(n>1?'s':'')+(k?' · '+k+' non utilisée'+(k>1?'s':''):''):'aucune image';}
 function mdFilterL(){let L=mdList();const f=S.mdF||'all',q=nrm(S.mdQ||''),sur=S.mdSur;
   if(sur)L=L.filter(id=>((mdAll()[id]||{}).sur||[]).some(x=>x.t===sur.t&&x.id===sur.id));
@@ -166,7 +166,7 @@ function mdGridHtml(){const L=mdFilterL();if(!L.length)return `<div class="card 
   return T.cats.map(c=>[c.k,c.l]).concat([['_','Sans catégorie']]).filter(([k])=>C[k]&&C[k].length).map(([k,l])=>`<section class="mdgrp"><h3 class="rs mdgh">${esc(l)} <span class="muted small">${C[k].length}</span></h3>${k==='_'?mdGrid(C[k]):mdSubGroups(C[k],k)}</section>`).join('');}
 function mdView(){const E=mdCan();if(S.mdF===undefined){try{S.mdF=localStorage.getItem('xp.mdF')||'all';}catch(e){S.mdF='all';}}
   const sur=S.mdSur?mdSurLab(S.mdSur):'';
-  let h=fiUniBack()+`<div class="pghead"><h2>Images</h2>${typeof fiQ==='function'?fiQ('md',"Chaque image n'est enregistrée qu'une fois : les fiches, galeries, textes et l'accueil la montrent sans la copier. Pour la réutiliser, choisis « Médiathèque » au moment d'ajouter une image."):''}${E?`<label class="pbtn big" style="cursor:pointer" aria-label="Envoyer une image">+<input type="file" accept="image/*" data-ptrfile="${mdNewId()}" data-plab="Médiathèque" data-ptrthen="mdlib" data-mdnew="1" hidden></label>`:''}</div>`;
+  let h=fiUniBack()+`<div class="pghead"><h2>Médiathèque</h2>${typeof fiQ==='function'?fiQ('md',"Chaque image n'est enregistrée qu'une fois : les fiches, galeries, textes et l'accueil la montrent sans la copier. Pour la réutiliser, choisis « Médiathèque » au moment d'ajouter une image."):''}${E?`<label class="pbtn big" style="cursor:pointer" aria-label="Envoyer une image">+<input type="file" accept="image/*" data-ptrfile="${mdNewId()}" data-plab="Médiathèque" data-ptrthen="mdlib" data-mdnew="1" hidden></label>`:''}</div>`;
   h+=`<div class="muted small mdcnt">${esc(mdSum())}${E?` · <button type="button" class="lk" data-act="mdTaxOpen">Gérer les catégories</button>`:''}</div>`;
   if(sur)h+=`<div class="mdsur">Sur l'image : <b>${esc(sur)}</b> <button type="button" class="lk" data-act="mdSurOff">Retirer le filtre</button></div>`;
   h+=`<label class="mdsrch"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="mdQ" data-mdq="page" value="${esc(S.mdQ||'')}" placeholder="Nom, mot-clé, fiche, personnage…" aria-label="Chercher une image" autocomplete="off"></label>`;

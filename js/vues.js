@@ -87,7 +87,7 @@ const DER_ICO={'PdV':'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 1
 'Base tir':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/>'};
 const derIco=n=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DER_ICO[n]||''}</svg>`;
 /* « Achetable maintenant » : la ligne peut-elle être achetée avec le dispo ? */
-function canBuyKey(c,key,dispo){const r=ref(c,key);if(!r)return false;const cu=r.o.cur||0;if(r.max!=null&&cu>=r.max)return false;if(r.kind==='art'&&aoGate(c,key,cu+1))return false;return lvlCostC(c,r.kind,cu+1)<=dispo;}
+function canBuyKey(c,key,dispo){const r=ref(c,key);if(!r)return false;const cu=r.o.cur||0;if(r.max!=null&&cu>=r.max)return false;if(r.kind==='art'&&aoGate(c,key,cu+1))return false;return lvlCostC(c,r.kind,cu+1)-(typeof ENS_KINDS!=='undefined'&&ENS_KINDS.has(r.kind)?2:0)<=dispo;} /* 21/12 : comme le bouton, l'enseignement (−2 au plus) rend l'achat possible ; jamais pour un art obscur */
 const GSHORT={'Féerie':'Féerie','Une caractéristique':'Caract.','Une compétence':'Comp.','Atouts féeriques':'Atouts'};
 function goalBlock(c,s){const p=rangInfo(c);if(!p)return '';const open=!!(S.goalOpen&&S.goalOpen[c.id]);
   if(p.done)return `<div class="goal done"><b>Rang Légendaire</b> · atteint</div>`;
@@ -512,8 +512,9 @@ function viewRules(){const f=S.rgNote&&S.fiches&&S.fiches[S.rgNote];
   if(f&&f.genre==='regle'){const bk=rgBk(f),sc=rgSecs().find(x=>x[0]===bk);return `${crumb(['Règles','data-act="rgBack"'],[sc?sc[1]:'Règles',`data-act="rgBack" data-k="${esc(bk)}"`],[''])}`+rgNoteView(f);}
   const D=rgData(),E=canEdit(),d=pVerDate(),SC=rgSecs();
   const pen=(tab,t)=>E&&tab?`<div class="rgpen"><button type="button" class="ibtn" data-act="rgParam" data-v="${tab}" aria-label="Modifier ${esc(t)} dans Paramètres" title="Modifier dans Paramètres">${ICON.crayon}</button><span class="muted small">Modifier dans Paramètres</span></div>`:'';
-  const body=k=>(k==='rg-f'?(typeof fgRules==='function'?fgRules():''):D[k]?`<div class="rgl">${D[k].map(r=>rgLine(r[0],r[1],r[2],k)).join('')}</div>`:'')+(k==='rg-l'?'':rgTxtBlk(k))+rgPagesBlk(k);
-  const sum0={'rg-c':'Caractéristiques, compétences, Contact, langues, PP','rg-b':'Féerie, Masque, caractéristiques, compétences, paliers, arts obscurs, PP gagnés, titre de profil','rg-pf':'6 profils · compétences, titres, tableaux de PP','rg-r':'Secrets, races, Rang d\'héritage, part des PNJ','rg-f':'Caractéristiques, ressources, population, difficultés','rg-l':'Pages sans bloc : choisis leur bloc avec le crayon'};
+  const rgkOf=k=>typeof rgkManBlk!=='function'?'':k==='rg-m'?rgkManBlk():k==='rg-cs'?rgkCompBlk()+rgkFortBlk():''; /* 21/12 : règles en tableaux */
+  const body=k=>rgkOf(k)+(k==='rg-f'?(typeof fgRules==='function'?fgRules():''):D[k]?`<div class="rgl">${D[k].map(r=>rgLine(r[0],r[1],r[2],k)).join('')}</div>`:'')+(k==='rg-l'?'':rgTxtBlk(k))+rgPagesBlk(k);
+  const sum0={'rg-m':(typeof rgkMan==='function'?rgkMan().length+' manœuvres · ':'')+'mêlée et distance, par effet','rg-cs':'24 compétences utiles et leurs spécialités, compétences futiles, rangs de Fortune','rg-c':'Caractéristiques, compétences, Contact, langues, PP','rg-b':'Féerie, Masque, caractéristiques, compétences, paliers, arts obscurs, PP gagnés, titre de profil','rg-pf':'6 profils · compétences, titres, tableaux de PP','rg-r':'Secrets, races, Rang d\'héritage, part des PNJ','rg-f':'Caractéristiques, ressources, population, difficultés','rg-l':'Pages sans bloc : choisis leur bloc avec le crayon'};
   const sum=k=>{const st=rgSubs(rgTxt(k)),n=rgNotesOf(k).length,a=sum0[k]||st.join(', ');return esc(a)+(n?`<span class="rgnb">${ICON.livre}${n} page${n>1?'s':''} du livre</span>`:'');};
   const toc=`<nav class="rgtoc only-pc" aria-label="Sommaire des règles">${SC.map(([k,t])=>`<button type="button" class="chip" data-act="rgGo" data-k="${k}">${esc(t)}</button>`).join('')}</nav>`;
   const secs=SC.map(([k,t,tab])=>`<div id="sec-${k}">${cBlk(k,esc(t),sum(k),pen(tab,t)+body(k))}</div>`).join('');

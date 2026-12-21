@@ -55,6 +55,8 @@ Installation : `npm install` puis `npx playwright install chromium`, puis `npm t
   `node tests/mobile-bas.test.js`
 - `regles-blocs.test.js` (19/12/2026) : Règles, données inventées : raccourci de l'en-tête, ordre des blocs, Barèmes de progression (lignes des PP), texte d'un bloc à sous-titres, boutons des images reliées (une image sur deux lignes) et visionneuse, Pages à ranger, droits MJ / joueur, liens d'une page vers une ligne calculée, sous-titre renommé (liens suivis), nouveau bloc, suppression d'un bloc bloquée, recherche.
   `node tests/regles-blocs.test.js`
+- `regles-tab.test.js` (21/12/2026) : Règles en tableaux, données inventées : manœuvres (mêlée 35 / distance 11, intertitres, tri, icônes, puces d'action, recherche, ligne ouverte gardée au redessin), compétences (24, spécialités du catalogue, recherche dans les spécialités, « requises seulement », inventions, Mécanique, futiles), Fortune (16 rangs), modifications par le MJ (`meta/reglesTab`), joueur et Visiteur en lecture, téléphone sans débordement, filtre « Achetable maintenant » avec enseignement.
+  `node tests/regles-tab.test.js`
 
 ## Autres tests (catalogue complété le 21/12/2026)
 Lancement : `node tests/<nom>.test.js`, sans argument (données inventées), sauf mention. Le détail de ce que couvre chaque test est dans l'en-tête du fichier et dans `reference-technique` § 13.
@@ -81,4 +83,4 @@ Lancement : `node tests/<nom>.test.js`, sans argument (données inventées), sau
 **Données inventées, dans le navigateur**
 - Nettoyage et passe UX : `ux1`, `ux2`, `ux4` (28/11) ; `uxp-a`, `uxp-b`, `uxp-c` (01/12).
 - Lots de novembre : `lieux` (28/11), `galerie` (29/11 ; enseignement étendu le 20/12), `lot6ter` (29/11), `lot7` (30/11).
-- Décembre : `vignettes`, `evimg`, `parente` (02/12) ; `races-tuiles`, `notif-carnets` (03/12) ; `ronce` (05/12) ; `tableur-gestion`, `trame` (12/12) ; `trame-billets`, `secret-prepare`, `parente-ratt` (13/12) ; `situ-recherche` (18/12) ; `heritage`, `mediatheque` (20/12).
+- Décembre : `vignettes`, `evimg`, `parente` (02/12) ; `races-tuiles`, `notif-carnets` (03/12) ; `ronce` (05/12) ; `tableur-gestion`, `trame` (12/12) ; `trame-billets`, `secret-prepare`, `parente-ratt` (13/12) ; `situ-recherche` (18/12) ; `heritage`, `mediatheque` (20/12) ; `regles-tab` (21/12).
