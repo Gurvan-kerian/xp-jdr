@@ -94,6 +94,18 @@ const SHOTS=process.env.SHOTS;
         await page.fill('[data-fxcf="txt"][data-c="dlg"]','Soigne 1 PdV');await wait(page);await click(page,'[data-act="fxcAdd"][data-c="dlg"]');await wait(page);ok(await page.evaluate(()=>(S.dlg.fx||[]).length===1&&/Soigne 1 PdV/.test(document.querySelector('.fxl').innerText)),'effet ajouté et affiché');
         await page.evaluate(()=>{const g=S.dlg;g.nom='Amulette de Lugnasad';g.niv=3;aoAct('aoSortSave',{});});await wait(page,300);
         ok(db.get('fiches/dru').sorts.some(x=>x.nom==='Amulette de Lugnasad'&&x.niv===3&&(x.fx||[]).length===1),'nouveau sort enregistré, avec son effet');
+        /* 22/12 : le nom d'un niveau désigne ses sorts ; les rituels n'ont pas de nom par niveau */
+        await page.evaluate(()=>{S.dlg=null;S.fi='dru';aoAct('aoNiv',{});});await wait(page);
+        ok(await page.evaluate(()=>!!document.querySelector('[data-aolv="0|rn"][placeholder^="Nom des sorts"]')&&!/Nom des rituels/.test(document.getElementById('sheetRoot').innerHTML)),'Niveaux : champ « Nom des sorts »');
+        await page.fill('[data-aolv="0|rn"]','Philtre');await wait(page);await click(page,'[data-act="aoNivSave"]');await wait(page,300);
+        ok(db.get('fiches/dru').niv[0].rn==='Philtre','nom des sorts enregistré');
+        await page.evaluate(()=>{const f=clone(S.fiches.dru);f.rito=true;f.eye={...(f.eye||{}),rit:true};f.rit=[{id:'ri1',nom:'Bénédiction',niv:f.niv[0].id}];fiSave(f,true);S._force=true;render();});await wait(page,300);
+        {const B=await page.evaluate(()=>{const q=k=>{const e=document.getElementById('fb-'+k)||[...document.querySelectorAll('.rblk')].find(x=>x.querySelector('.rbt .t')&&x.querySelector('.rbt .t').textContent.trim()===(k==='aosorts'?'Sorts':'Rituels'));return e?e.innerText:'';};return {s:q('aosorts'),r:q('aorit')};});
+          ok(/Philtre · Eubage/i.test(B.s)&&/\+ Philtre/.test(B.s)&&/\+ Sort/.test(B.s),'bloc Sorts : nom du niveau en intertitre et sur le bouton, « Sort » sans nom');
+          ok(/Bénédiction/.test(B.r)&&/\+ Rituel/.test(B.r)&&!/Philtre/.test(B.r),'bloc Rituels : « Rituel » à tous les niveaux');}
+        if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/arts.png',fullPage:true});
+        await page.evaluate(()=>[...document.querySelectorAll('[data-act="aoSortEd"]')].find(b=>/Philtre/.test(b.textContent)).click());await wait(page);ok(/Nouveau : Philtre/.test(await sheet(page))&&await page.evaluate(()=>S.dlg.niv===S.fiches.dru.niv[0].id),'« + Philtre » : fenêtre au bon niveau');
+        await page.evaluate(()=>{aoAct('aoSortEd',{f:'dru',s:'',r:'1'});});await wait(page);ok(/Nouveau : Rituel/.test(await sheet(page)),'fenêtre d\'un rituel');await page.evaluate(()=>{S.dlg=null;render();});
         ok(errs.length===0,'aucune erreur'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}
       console.log('3. Joueur après déblocage');
       {const {page,errs,ctx}=await open(browser,base,db,'anne');
@@ -110,6 +122,7 @@ const SHOTS=process.env.SHOTS;
         for(const s of ['s1','s2']){await click(page,'[data-act="aoLearn"]');await wait(page);await page.evaluate(s=>aoAct('aoPick',{s}),s);await page.evaluate(()=>aoAct('aoLearnOk',{}));await wait(page,300);}
         ok(db.get('chars/sloan').arts.dru.sorts.join()==='s1,s2','2 sorts appris');ok(db.get('chars/sloan').achats.filter(a=>/^aosort:/.test(a.key)).length===2,'achats de sorts dans l\'historique');
         t=await prog(page);ok(!/requis/.test(t)&&/sorts Eubage ✓/.test(t),'rang 3 accessible');
+        ok(/Philtre · Eubage/.test(t)&&/Rituels · Eubage \(1\)/.test(t)&&/Bénédiction/.test(t),'Progrès : sort connu « Philtre · Eubage », rituels sans nom de sort');
         if(SHOTS)await page.screenshot({path:path.join(SHOTS,'arts-progres.png'),fullPage:true});
         const a2=db.get('chars/sloan').achats.find(a=>a.key==='aosort:dru:s2');await page.evaluate(id=>{const c=cancelAchat(S.chars.sloan,id).c;saveChar(c);},a2.id);await wait(page,300);
         ok(db.get('chars/sloan').arts.dru.sorts.join()==='s1','annuler l\'achat d\'un sort le retire');
