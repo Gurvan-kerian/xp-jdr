@@ -386,6 +386,7 @@ function render(){
   {const mb=document.getElementById('meBtn');if(mb){const me=ME&&S.players[ME];const html=me?`<span class="mepast">${esc((me.nom||'?').trim().charAt(0).toUpperCase())}</span>`:`${ICON.perso}`;if(mb.innerHTML!==html)mb.innerHTML=html;mb.dataset.act='menu';mb.setAttribute('aria-label',me?me.nom+' — menu Plus':'Choisir qui tu es');}}
   const ae=document.activeElement;
   if(ae&&ae.closest&&ae.closest('#app')&&(/INPUT|SELECT|TEXTAREA/.test(ae.tagName)||ae.isContentEditable)&&!S._force){S.dirty=true;renderSheet();return;}
+  if(!S._force&&document.querySelector('#app .edbar+.gains')){S.dirty=true;renderSheet();return;} /* 22/12 : image en cours d'insertion dans une scène */
   S._force=false;S.dirty=false;navSave();
   const v=S.view,app=document.getElementById('app');
   app.innerHTML=idBanners()+socleBanner()+navBar()+(v==='home'?viewHome():v==='todo'?viewTodo():v==='team'?viewTeam():v==='sheet'?viewSheet():v==='gains'?viewGains():v==='univers'?viewUnivers():v==='players'?viewPlayers():v==='planning'?viewPlanning():v==='ref'?viewUnivers():v==='params'?viewParams():v==='crea'?viewCrea():v==='srch'?viewSrch():viewRules());

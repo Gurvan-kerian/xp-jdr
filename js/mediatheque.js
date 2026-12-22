@@ -29,6 +29,16 @@ function mdIndex(){const M={};for(const [id,m] of Object.entries(mdAll()))for(co
 /* ---------- enveloppe de DB.img ---------- */
 function mdWrap(db){if(!db||!db.img||db.img.md)return;const raw=db.img;MD_RAW=raw;
   db.img={md:true,raw,get:k=>raw.get(MEDIA_OF[k]||k),set:(k,data,w,h)=>mdNew(k,data,w,h),del:k=>{mdUnuse(k);return Promise.resolve();}};}
+/* 22/12 : images d'une scène à embranchements en cours. Clé ill-txt-emb-<scène>-u… (envoyée depuis la scène) ou -m… (choisie dans la médiathèque) ;
+   use[clé]='e' tant que la scène n'est pas validée : emplacement vu du MJ auteur seul, image envoyée cachée à tous les autres. À la fin (mdEmbEnd) : clés du récit gardé → 1, autres retirées, image envoyée sans autre emplacement supprimée. */
+const mdUseV=k=>/^ill-txt-emb-/.test(k)?'e':1;
+const mdEmbP=k=>/^ill-txt-emb-/.test(k)&&(!MEDIA_OF[k]||(((mdAll()[MEDIA_OF[k]]||{}).use)||{})[k]==='e');
+const mdEmbMine=k=>!S.visit&&!S.asView&&!!ME&&((typeof emList==='function'&&emList().some(x=>x.mj===ME&&k.startsWith('ill-txt-emb-'+x.id+'-')))||(/-u[^-]*$/.test(k)&&(mdAll()[MEDIA_OF[k]]||{}).par===ME));
+function mdEmbEnd(sid,txt){const pre='ill-txt-emb-'+sid+'-',T=String(txt||'');MD_TXT=null;
+  for(const id of Object.keys(mdAll())){const K=Object.keys(((mdAll()[id]||{}).use)||{}).filter(k=>k.startsWith(pre));if(!K.length)continue;
+    const keep=K.filter(k=>T.includes('@[img:'+k+'|')),out=K.filter(k=>!keep.includes(k)),n=mdPut(id,m=>{const u={...m.use};keep.forEach(k=>{u[k]=1;});out.forEach(k=>{delete u[k];});m.use=u;return m;});
+    if(typeof FI_BIG!=='undefined')out.forEach(k=>{delete FI_BIG[k];});
+    if(!Object.keys(n.use).length&&out.some(k=>k.startsWith(pre+'u')))mdDel(id,true);}}
 /* ---------- emplacements : propriétaire, catégorie, visibilité ---------- */
 function mdTxtOwners(){if(MD_TXT&&Date.now()-MD_TXT_T<3000)return MD_TXT;const out={},re=/@\[img:(ill-txt-[^|\]]+)/g;
   const scan=(o,w)=>{let s;try{s=JSON.stringify(o);}catch(e){return;}if(!s||s.indexOf('@[img:ill-txt-')<0)return;let m;re.lastIndex=0;while((m=re.exec(s)))if(!out[m[1]])out[m[1]]=w;};
@@ -47,6 +57,7 @@ function mdSlot(k){const F=S.fiches||{},C=S.chars||{},G=isGest();
   let m;
   if(typeof ACC_IMG!=='undefined'&&k===ACC_IMG)return {cat:'sc',lab:'Accueil',role:'Bandeau',o:null,see:true,hid:false};
   if(/^gal-ronce-/.test(k))return {cat:'sc',lab:typeof RON_T!=='undefined'?RON_T:'Galerie de la table',role:'Galerie de la table',o:{t:'ronce'},see:true,hid:false};
+  if(mdEmbP(k))return {cat:'sc',lab:'Scène en cours',role:'Image dans le texte',o:null,see:mdEmbMine(k),hid:true,emb:true,lib:!/-u[^-]*$/.test(k)};
   if(/^ill-txt-/.test(k)){const w=mdTxtOwners()[k];if(!w)return {cat:'aut',lab:'Texte',role:'Image dans un texte',o:null,see:true,hid:false};
     if(w.o&&w.o.t==='fiche')return fi(w.o.id,'Image dans le texte');if(w.o&&w.o.t==='perso')return ch(w.o.id,'Image dans le texte');
     if(w.o&&w.o.t==='jour'){const j=(S.jour||{})[w.o.id];return {cat:'ev',sub:'ev.jr',lab:j?j.nom:'Carnet',role:'Image dans le texte',o:j?w.o:null,see:!!j&&jrCanRead(j),hid:false};}
@@ -67,8 +78,8 @@ function mdSlot(k){const F=S.fiches||{},C=S.chars||{},G=isGest();
   if(C[k]){const c=C[k];return ch(k,(c.galR&&'por' in c.galR&&c.galR.por!==k)?'Galerie':'Portrait');}
   return {cat:'aut',lab:k,role:'Image',o:null,see:true,hid:false};}
 function mdUses(id){const m=mdAll()[id];return Object.keys((m&&m.use)||{}).map(k=>({k,...mdSlot(k)}));}
-const mdUsesSeen=id=>mdUses(id).filter(u=>isGest()||u.see);
-function mdSee(id){if(isGest())return true;const U=mdUses(id);return !U.length||U.some(u=>u.see);}
+const mdUsesSeen=id=>mdUses(id).filter(u=>u.see||(isGest()&&!u.emb));
+function mdSee(id){const U=mdUses(id).filter(u=>!(u.emb&&u.lib&&!u.see));return !U.length||U.some(u=>u.see||(isGest()&&!u.emb));}
 const mdMjOnly=id=>mdUses(id).some(u=>u.hid);
 /* Catégories (c) et sous-catégories (s) d'une image : automatiques (emplacements, sauf catsOff) + ajoutées (cats : catégories ou sous-catégories ; une sous-catégorie ajoutée amène sa catégorie) */
 function mdAutoCS(id,raw){const T=mdTx(),off=raw?new Set():new Set(((mdAll()[id]||{}).catsOff)||[]),c=new Set(),s=new Set();
@@ -80,7 +91,7 @@ const mdCats=id=>mdCS(id).c;
 /* Filtre : toutes, non utilisées, une catégorie ou une sous-catégorie (clé disparue = toutes) */
 const mdFOk=f=>f==='all'||f==='non'||!!mdL(f);
 function mdMatch(id,f){if(!mdFOk(f)||f==='all')return true;if(f==='non')return !mdUsesSeen(id).length;const C=mdCS(id);return mdTx().P[f]?C.s.has(f):C.c.has(f);}
-function mdDefName(k){const s=mdSlot(k);if(!s||s.lab===k)return '';if(s.role==='Portrait')return 'Portrait de '+s.lab;if(s.role==='En-tête'||s.role==='Illustration'||s.role==='Image'||s.role==='Galerie'||s.role==='Galerie de la table'||s.role==='Bandeau')return s.lab;return s.lab+' — '+s.role.toLowerCase();}
+function mdDefName(k){const s=mdSlot(k);if(!s||s.lab===k||s.emb)return '';if(s.role==='Portrait')return 'Portrait de '+s.lab;if(s.role==='En-tête'||s.role==='Illustration'||s.role==='Image'||s.role==='Galerie'||s.role==='Galerie de la table'||s.role==='Bandeau')return s.lab;return s.lab+' — '+s.role.toLowerCase();}
 function mdName(id){const m=mdAll()[id]||{};if(m.nom)return m.nom;const U=mdUsesSeen(id);return U.length?mdDefName(U[0].k)||'Image':'Image';}
 function mdThumb(id){const P=S.ptr||{};if(P[id])return P[id];for(const k of Object.keys(((mdAll()[id]||{}).use)||{}))if(P[k])return P[k];return null;}
 /* Image sans vignette (image d'un texte) : grande image en attendant, vignette créée une fois (mdThumbFix) */
@@ -105,10 +116,10 @@ const mdFmt=d=>((/^data:image\/(\w+)/.exec(String(d||''))||[])[1]||'');
 function mdNew(k,data,w,h){if(!MD_RAW)return Promise.reject(new Error('img'));const lib=/^im-/.test(k),id=lib?k:mdNewId();
   if(!lib&&MEDIA_OF[k]&&MEDIA_OF[k]!==id)mdUnuse(k,true);
   const p=MD_RAW.set(id,data);const s=lib?null:mdSlot(k);
-  mdPut(id,m=>({...m,use:lib?{...(m.use||{})}:{...(m.use||{}),[k]:1},nom:m.nom||(lib?'':mdDefName(k)),cat0:m.cat0||(s?s.cat:(S.mdNewCat||'')),cree:m.cree||new Date().toISOString(),par:m.par||ME||'',w:w||m.w||0,h:h||m.h||0,ko:mdKo(data),fmt:mdFmt(data)}));
+  mdPut(id,m=>({...m,use:lib?{...(m.use||{})}:{...(m.use||{}),[k]:mdUseV(k)},nom:m.nom||(lib?'':mdDefName(k)),cat0:m.cat0||(s?s.cat:(S.mdNewCat||'')),cree:m.cree||new Date().toISOString(),par:m.par||ME||'',w:w||m.w||0,h:h||m.h||0,ko:mdKo(data),fmt:mdFmt(data)}));
   return p;}
 /* L'emplacement k montre désormais l'image id (choisie dans la médiathèque) */
-function mdUse(k,id){if(!mdAll()[id])return;const old=MEDIA_OF[k];if(old===id)return;if(old)mdUnuse(k,true);mdPut(id,m=>{m.use={...(m.use||{}),[k]:1};return m;});}
+function mdUse(k,id){if(!mdAll()[id])return;const old=MEDIA_OF[k];if(old===id)return;if(old)mdUnuse(k,true);mdPut(id,m=>{m.use={...(m.use||{}),[k]:mdUseV(k)};return m;});}
 /* Retirer l'emplacement k : l'image reste dans la médiathèque (sa vignette est gardée si c'était son dernier emplacement) */
 function mdUnuse(k,keep){const id=MEDIA_OF[k];if(!id){if(MD_RAW&&!keep)MD_RAW.del(k).catch(()=>{});return;}
   const n=mdPut(id,m=>{const u={...(m.use||{})};delete u[k];m.use=u;return m;});
@@ -119,7 +130,7 @@ function mdClear(k){
   else if(/^gal-/.test(k)){const cid=mdOwnId(k,'gal-',S.chars);if(cid){const c0=S.chars[cid];let c=clone(c0);if(c.galR){c.galR={...c.galR};for(const r in c.galR)if(c.galR[r]===k)c.galR[r]='';}c.gal=(c.gal||[]).filter(x=>x!==k);saveChar(c);}
     else{const fid=mdOwnId(k,'gal-',S.fiches);if(fid){const f=clone(S.fiches[fid]);f.gal=(f.gal||[]).filter(x=>x!==k);fiSave(f,true);}}}
   if(typeof FI_BIG!=='undefined')delete FI_BIG[k];if((S.ptr||{})[k])mdPtrSet(k,null);}
-function mdDel(id){if(!mdCanDel(id))return;const U=Object.keys(((mdAll()[id]||{}).use)||{});U.forEach(mdClear);
+function mdDel(id,force){if(!force&&!mdCanDel(id))return;const U=Object.keys(((mdAll()[id]||{}).use)||{});U.forEach(mdClear);
   const M={...mdAll()};delete M[id];S.media=M;mdIndex();persistDel('media/'+id);if((S.ptr||{})[id])mdPtrSet(id,null);
   if(typeof FI_BIG!=='undefined')delete FI_BIG[id];if(MD_RAW&&!S.visit&&!writesLocked())MD_RAW.del(id).catch(()=>{});}
 /* Remplacer l'image partout : même entrée, nouvelle grande image, vignettes des emplacements recadrées au centre */
@@ -257,19 +268,19 @@ document.addEventListener('keydown',ev=>{if(ev.key!=='Enter'||!S.dlg||(S.dlg.kin
   const m={mdNom:'mdNomOk',mdMot:'mdMotOk',mdCatNom:'mdCatCree',mdTaxNom:'mdTaxRen',mdTaxNew:'mdTaxAdd'}[t.id];if(!m)return;ev.preventDefault();
   const b=t.closest('.mdline,.mdtxr');const o=b&&b.querySelector('[data-act="'+m+'"]');mdAct(m,o?{...o.dataset}:{});});
 /* ---------- image dans un texte : choisir dans la médiathèque ---------- */
-function mdTxtPanel(){const tool=document.querySelector('.gatool');if(!tool)return;const old=document.querySelector('.gains');if(old)old.remove();
+function mdTxtPanel(tool){tool=tool||document.querySelector('.gatool');if(!tool)return;const ek=gaBarKey(tool);const old=document.querySelector('.gains');if(old)old.remove();
   const p=document.createElement('div');p.className='gains mdtxt';const paint=q=>{const L=mdList().filter(id=>!q||[mdName(id),...((mdAll()[id]||{}).mots||[])].some(t=>nrm(t).includes(nrm(q)))).slice(0,30);
     return L.map(id=>`<button type="button" class="mdt sm" data-mdtxt="${esc(id)}" aria-label="${esc(mdName(id))}"><img src="${mdThSrc(id)}"${mdThBig(id)} alt=""><span class="mdnm">${esc(mdName(id))}</span></button>`).join('')||'<div class="muted small">Aucune image.</div>';};
   p.innerHTML=`<div class="field"><label for="mdTxtQ">Chercher dans la médiathèque</label><input id="mdTxtQ" type="search" autocomplete="off"></div><div class="mdgrid pick" id="mdTxtG">${paint('')}</div><div class="actions"><button type="button" class="btn" data-gains="no">Annuler</button></div>`;
-  tool.after(p);p.querySelector('#mdTxtQ').addEventListener('input',e=>{p.querySelector('#mdTxtG').innerHTML=paint(e.target.value);});
+  if(ek)S._force=false;tool.after(p);p.querySelector('#mdTxtQ').addEventListener('input',e=>{p.querySelector('#mdTxtG').innerHTML=paint(e.target.value);});
   p.addEventListener('click',ev=>{const b=ev.target.closest('[data-mdtxt],[data-gains]');if(!b)return;ev.preventDefault();ev.stopPropagation();
-    if(b.dataset.mdtxt){const id=b.dataset.mdtxt,k='ill-txt-'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
+    if(b.dataset.mdtxt){const id=b.dataset.mdtxt,k=gaTxtKey(ek,'m');
       p.innerHTML=`<img src="${mdThSrc(id)}" alt=""><div class="field"><label for="gaLeg">Légende — facultative</label><input id="gaLeg" type="text" autocomplete="off"></div><div class="actions"><button type="button" class="btn" data-gains="no">Annuler</button><button type="button" class="btn pri" data-mdok="1">Insérer</button></div>`;
       p.querySelector('[data-mdok]').addEventListener('click',e2=>{e2.preventDefault();e2.stopPropagation();const lab=(p.querySelector('#gaLeg').value||'').trim().replace(/[|\]]/g,' ');mdUse(k,id);
-        if(typeof FI_BIG!=='undefined'&&FI_BIG[id])FI_BIG[k]=FI_BIG[id];gaInsTok(k,lab);p.remove();});const i=p.querySelector('#gaLeg');if(i)i.focus();return;}
-    p.remove();});}
+        if(typeof FI_BIG!=='undefined'&&FI_BIG[id])FI_BIG[k]=FI_BIG[id];p.remove();gaInsTok(k,lab,ek);});const i=p.querySelector('#gaLeg');if(i)i.focus();return;}
+    p.remove();gaPanEnd();});}
 document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.closest('[data-mdtxtopen]'))ev.preventDefault();});
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-mdtxtopen]');if(!b)return;ev.preventDefault();mdTxtPanel();});
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-mdtxtopen]');if(!b)return;ev.preventDefault();mdTxtPanel(b.closest('.gatool,.edbar'));});
 /* ---------- bloc « Apparaît sur n images » d'une fiche ---------- */
 function mdAppBlk(t,id){const L=mdList().filter(i=>((mdAll()[i]||{}).sur||[]).some(x=>x.t===t&&x.id===id));if(!L.length)return '';
   return fiBlk('mdapp','Apparaît sur',String(L.length)+' image'+(L.length>1?'s':''),`<div class="mdgrid app">${L.slice(0,6).map(i=>mdTile(i)).join('')}</div>${L.length>6?`<button type="button" class="lk" data-act="mdSurAll" data-t="${esc(t)}" data-id="${esc(id)}">Tout voir (${L.length})</button>`:''}`);}

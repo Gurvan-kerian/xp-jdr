@@ -103,9 +103,10 @@ function gaAct(a,d){if(/^gaCad/.test(a))return gaCadAct(a,d); /* lot 6 ter : rec
 let GA_RNG=null;
 /* Mise en page (22/12 : tous les textes à éditeur « @ ») ; le champ « Lieux » d'un événement tient sur une ligne : boutons masqués */
 const ED_BTN='<button type="button" class="gatb" data-edins="h">Sous-titre</button><button type="button" class="gatb" data-edins="s">Séparateur</button>';
+const edImgBtn=()=>`<label class="gatb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/></svg> Image<input type="file" accept="image/*" data-gaedimg="1" hidden></label>${typeof mdPickOk==='function'&&mdPickOk()?`<button type="button" class="gatb" data-mdtxtopen="1">Médiathèque</button>`:''}`;
 const edBtnSync=t=>{const x=t&&t.querySelector('.gaeds');if(x)x.hidden=!!(S.dlg&&S.dlg.kind==='chEv'&&S.dlg.ek==='lieux');};
 function gaEdTool(root){const ed=root&&root.querySelector('#fiEd');if(!ed||root.querySelector('.gatool'))return;const w=ed.closest('.fiedw');if(!w)return;
-  const t=document.createElement('div');t.className='gatool';t.innerHTML=`<label class="gatb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/></svg> Image<input type="file" accept="image/*" data-gaedimg="1" hidden></label>${typeof mdPickOk==='function'&&mdPickOk()?`<button type="button" class="gatb" data-mdtxtopen="1">Médiathèque</button>`:''}<span class="gaeds">${ED_BTN}</span>`;edBtnSync(t);w.before(t);}
+  const t=document.createElement('div');t.className='gatool';t.innerHTML=`${edImgBtn()}<span class="gaeds">${ED_BTN}</span>`;edBtnSync(t);w.before(t);}
 /* Sous-titre = « ## » au début de la ligne du curseur ; séparateur = ligne « *** » */
 document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.closest('[data-edins]'))ev.preventDefault();});
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-edins]');if(!b)return;ev.preventDefault();const bar=b.closest('.edbar'),ed=bar?bar.parentNode.querySelector('.fied'):document.getElementById('fiEd');if(!ed)return;const s=window.getSelection();
@@ -117,19 +118,24 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 /* Texte brut avant le curseur : une étiquette « @ » compte pour un caractère, comme pour le déplacement du curseur */
 function edRaw(el){let o='';const w=n=>{for(const c of n.childNodes){if(c.nodeType===3){o+=c.nodeValue;continue;}if(c.nodeType!==1)continue;if(c.dataset&&c.dataset.tok){o+='\u0001';continue;}if(c.tagName==='BR'){o+='\n';continue;}const k=/^(DIV|P)$/.test(c.tagName);if(k&&o&&!o.endsWith('\n'))o+='\n';w(c);}};w(el);return o;}
 document.addEventListener('selectionchange',()=>{const s=window.getSelection(),ed=document.getElementById('fiEd');if(s&&s.rangeCount&&ed&&ed.contains(s.anchorNode))GA_RNG=s.getRangeAt(0).cloneRange();});
-document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!t.dataset.gaedimg)return;const f=t.files&&t.files[0];t.value='';if(!f)return;
-  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>gaInsPanel(im,rd.result);im.src=rd.result;};rd.readAsDataURL(f);});
-function gaInsPanel(im,src){const tool=document.querySelector('.gatool');if(!tool)return;const old=document.querySelector('.gains');if(old)old.remove();
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!t.dataset.gaedimg)return;const f=t.files&&t.files[0];t.value='';if(!f)return;const bar=t.closest('.gatool,.edbar'),ek=gaBarKey(bar);
+  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>gaInsPanel(im,rd.result,ek);im.src=rd.result;};rd.readAsDataURL(f);});
+/* 22/12 : scènes à embranchements — une barre par texte, retrouvée par la clé du texte (la page peut être redessinée pendant le choix du fichier) */
+const gaBarKey=b=>{const e=b&&b.classList.contains('edbar')&&b.parentNode.querySelector('.fied');return (e&&e.dataset.emk)||'';};
+const gaEdOf=ek=>ek?[...document.querySelectorAll('#app .fied[data-emk]')].find(e=>e.dataset.emk===ek)||null:document.getElementById('fiEd');
+const gaTxtKey=(ek,s)=>'ill-txt-'+(ek&&S.emD?'emb-'+S.emD.id+'-'+s:'')+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
+const gaPanEnd=()=>{if(S.dirty&&!S.dlg){S._force=true;render();}};
+function gaInsPanel(im,src,ek){const e0=ek&&gaEdOf(ek),tool=ek?e0&&e0.closest('.field').querySelector('.edbar'):document.querySelector('.gatool');if(!tool)return;const old=document.querySelector('.gains');if(old)old.remove();
   const p=document.createElement('div');p.className='gains';p.innerHTML=`<img src="${src}" alt=""><div class="field"><label for="gaLeg">Légende — facultative</label><input id="gaLeg" type="text" autocomplete="off"></div><div class="actions"><button type="button" class="btn" data-gains="no">Annuler</button><button type="button" class="btn pri" data-gains="ok">Insérer</button></div>`;
-  tool.after(p);p.addEventListener('click',ev=>{const b=ev.target.closest('[data-gains]');if(!b)return;ev.preventDefault();ev.stopPropagation();
-    if(b.dataset.gains==='ok'){const k='ill-txt-'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),lab=(p.querySelector('#gaLeg').value||'').trim().replace(/[|\]]/g,' ');fiBigSave(k,im);gaInsTok(k,lab);}
-    p.remove();});
+  if(ek)S._force=false;tool.after(p);p.addEventListener('click',ev=>{const b=ev.target.closest('[data-gains]');if(!b)return;ev.preventDefault();ev.stopPropagation();
+    if(b.dataset.gains==='ok'){const k=gaTxtKey(ek,'u'),lab=(p.querySelector('#gaLeg').value||'').trim().replace(/[|\]]/g,' ');p.remove();if(!gaEdOf(ek))return;fiBigSave(k,im);gaInsTok(k,lab,ek);return;}
+    p.remove();gaPanEnd();});
   const i=p.querySelector('#gaLeg');if(i)i.focus();}
-function gaInsTok(k,lab){const ed=document.getElementById('fiEd');if(!ed)return;const span=document.createElement('span');span.className='fitag fitagimg';span.contentEditable='false';span.dataset.tok='img:'+k;span.dataset.n=lab||'Image';span.textContent='Image'+(lab?' : '+lab:'');
+function gaInsTok(k,lab,ek){const ed=gaEdOf(ek);if(!ed)return;if(ed.id!=='fiEd'){GA_RNG=null;ed.focus();}const span=document.createElement('span');span.className='fitag fitagimg';span.contentEditable='false';span.dataset.tok='img:'+k;span.dataset.n=lab||'Image';span.textContent='Image'+(lab?' : '+lab:'');
   let r=GA_RNG&&ed.contains(GA_RNG.startContainer)?GA_RNG:null;if(!r){r=document.createRange();r.selectNodeContents(ed);r.collapse(false);}
   r.deleteContents();r.insertNode(span);const sp=document.createTextNode(' ');span.after(sp);
   const r2=document.createRange();r2.setStartAfter(sp);r2.collapse(true);const s=window.getSelection();s.removeAllRanges();s.addRange(r2);ed.focus();
-  if(S.dlg&&FI_ED.has(S.dlg.kind))S.dlg.txt=fiSer(ed);}
+  if(S.dlg&&FI_ED.has(S.dlg.kind))S.dlg.txt=fiSer(ed);if(ed.dataset.emk)ed.dispatchEvent(new Event('input',{bubbles:true}));}
 /* Les fenêtres à éditeur reçoivent la barre « Image » */
 {const _fsh=fiSheetHook;fiSheetHook=function(g,root){const r=_fsh(g,root);if(r)gaEdTool(root);return r;};}
 /* ---------- Tête de mort (PNJ décédé) ---------- */
