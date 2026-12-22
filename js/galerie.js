@@ -158,7 +158,7 @@ const gaLvKey=v=>v==null||v===''?'':/^\d+$/.test(String(v))?'n'+v:String(v);
 function gaMergeHid(orig,ed,isH){const out=[],q=ed.slice();for(const o of orig){if(isH(o))out.push(o);else if(q.length)out.push(q.shift());}return out.concat(q);}
 /* Qui ou quoi a atteint un niveau (retrait refusé) */
 function aoLvUsed(f,L){const out=[];for(const c of Object.values(S.chars||{}))if(aoOwn(c,f.id)&&aoHas(c,f,L))out.push(fiCN(c));
-  const n=aoSorts(f).concat(aoRits(f)).filter(x=>(gaLvKey(x.niv)||'n1')===L.id).length;if(n)out.push(n+(n>1?' sorts ou rituels rangés à ce niveau':' sort ou rituel rangé à ce niveau'));
+  const n=aoSorts(f).concat(aoRits(f)).filter(x=>(gaLvKey(x.niv)||'n1')===L.id).length;if(n)out.push(isGest()?n+(n>1?' sorts ou rituels rangés à ce niveau':' sort ou rituel rangé à ce niveau'):'sorts ou rituels rangés à ce niveau');
   const o=ogOrgOfArt(f),r=o&&(o.rangs||[]).find(x=>gaLvKey(x.niv)===L.id);if(r)for(const m of ogMembers(o,true))if(m.rk&&m.rk.id===r.id)out.push(ogMN(m));
   return [...new Set(out)];}
 function aoLvCheck(f,N,noRm){if(!N.length)return 'Il faut au moins un niveau.';let prev=0;

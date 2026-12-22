@@ -57,7 +57,7 @@ function mdSlot(k){const F=S.fiches||{},C=S.chars||{},G=isGest();
     if(t==='fiche'){const f=F[id];return fi(id,f&&f.genre==='carte'?'Carte':'En-tête');}
     if(t==='carte')return fi(id,'Carte','carte');
     if(t==='spec'){const f=Object.values(F).find(x=>(x.spec||[]).some(s=>s.id===id));return f?fi(f.id,'Spécimen','per'):{cat:'per',lab:'Spécimen',role:'Spécimen',o:null,see:G,hid:true};}
-    if(t==='sort'){const f=Object.values(F).find(x=>(x.sorts||[]).some(s=>s.id===id));return f?fi(f.id,'Sort','pw'):{cat:'pw',lab:'Sort',role:'Sort',o:null,see:G,hid:true};}
+    if(t==='sort'){const own=x=>(x.sorts||[]).concat(x.rit||[]).find(s=>s.id===id),f=Object.values(F).find(own);if(f){const x=own(f),R=fi(f.id,(x&&(f.rit||[]).includes(x))?'Rituel':'Sort','pw');return {...R,see:R.see&&aoItSee(f,x)&&fiBlkSee(f,(f.rit||[]).includes(x)?'rit':'sorts'),hid:R.hid||aoItPrep(f,x)};}return {cat:'pw',lab:'Sort',role:'Sort',o:null,see:G,hid:true};}
     if(t==='pw'||t==='cap'){const M=t==='pw'?S.pouvoirs:S.capacites,e=M&&M[id];return {cat:'pw',lab:e?e.nom||id:(t==='pw'?'Pouvoir':'Capacité')+' supprimé'+(t==='pw'?'':'e'),role:'Illustration',o:e?{t,id}:null,see:!!e&&elSeen(t,id),hid:false};}
     if(t==='jr'){const j=(S.jour||{})[id];return {cat:'ev',sub:'ev.jr',lab:j?j.nom:'Carnet supprimé',role:'Image',o:j?{t:'jour',id}:null,see:!!j&&jrCanRead(j),hid:false};}
     if(t==='race'){const cr=crById(id),x=cr&&raceRec(cr);return {cat:'per',sub:'per.race',lab:x?(x.sing||cr.nom):'Race supprimée',role:'Illustration',o:cr?{t:'race',id}:null,see:!!cr&&raceVisible(cr,x),hid:!!cr&&!(x.eye||{}).fiche};}

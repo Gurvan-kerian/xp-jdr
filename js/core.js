@@ -76,7 +76,7 @@ function saveEvents(ev){S.events=ev;render();persist('gains/all',{events:ev});}
 const cCanDel=c=>!!c&&!S.visit&&(c.type==='PJ'?isGest():isUser()&&canEditC(c));
 /* Contenu réservé au MJ (« À révéler », Notes MJ) dans une fiche ou un PNJ révélé : lui seul peut supprimer (17/12/2026) */
 const mjHas=f=>{if(!f||isGest())return false;const A=x=>Array.isArray(x)?x:[];
-  return !!String(f.notes||'').trim()||[f.sait,f.spec,f.els].some(L=>A(L).some(x=>x&&!x.rev))||A(f.mhid).length>0||(f.genre==='carte'&&Object.values(S.fiches||{}).some(x=>(x.genre==='rep'||x.genre==='traj')&&x.carte===f.id&&x.vis!=='rev'));};
+  return !!String(f.notes||'').trim()||[f.sait,f.spec,f.els].some(L=>A(L).some(x=>x&&!x.rev))||A(f.mhid).length>0||(f.genre==='art'&&[...A(f.sorts),...A(f.rit)].some(x=>aoItPrep(f,x)))||(f.genre==='carte'&&Object.values(S.fiches||{}).some(x=>(x.genre==='rep'||x.genre==='traj')&&x.carte===f.id&&x.vis!=='rev'));};
 const MJ_DEL='Cette fiche contient des éléments réservés au MJ : lui seul peut la supprimer.';
 function removeChar(id){if(typeof caUnlink==='function')caUnlink('perso',id); /* lot Cartes */
   delete S.chars[id];persistDel('chars/'+id);

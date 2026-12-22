@@ -94,12 +94,17 @@ const SHOTS=process.env.SHOTS;
         await page.fill('[data-fxcf="txt"][data-c="dlg"]','Soigne 1 PdV');await wait(page);await click(page,'[data-act="fxcAdd"][data-c="dlg"]');await wait(page);ok(await page.evaluate(()=>(S.dlg.fx||[]).length===1&&/Soigne 1 PdV/.test(document.querySelector('.fxl').innerText)),'effet ajouté et affiché');
         await page.evaluate(()=>{const g=S.dlg;g.nom='Amulette de Lugnasad';g.niv=3;aoAct('aoSortSave',{});});await wait(page,300);
         ok(db.get('fiches/dru').sorts.some(x=>x.nom==='Amulette de Lugnasad'&&x.niv===3&&(x.fx||[]).length===1),'nouveau sort enregistré, avec son effet');
+        /* 22/12 : préparation sort par sort */
+        ok(db.get('fiches/dru').sorts.find(x=>x.nom==='Amulette de Lugnasad').h===1&&!db.get('fiches/dru').sorts.find(x=>x.id==='s1').h,'créé par le MJ : préparé ; sorts existants visibles');
+        ok(/Préparé : visible du MJ seulement/.test(await sheet(page)),'fenêtre du sort : « Préparé »');await click(page,'#sheetRoot [data-act="aoItH"]');await wait(page,300);
+        ok(!db.get('fiches/dru').sorts.find(x=>x.nom==='Amulette de Lugnasad').h&&/Visible par toute la table/.test(await sheet(page)),'œil : révélé depuis la fenêtre');
+        await page.evaluate(()=>{const f=clone(S.fiches.dru);f.sorts.push({id:'sp',nom:'Philtre zinzolin',niv:1,h:1,desc:'Caché.'});fiSave(f,true);S.dlg=null;S._force=true;render();});await wait(page,300);
         /* 22/12 : le nom d'un niveau désigne ses sorts ; les rituels n'ont pas de nom par niveau */
         await page.evaluate(()=>{S.dlg=null;S.fi='dru';aoAct('aoNiv',{});});await wait(page);
         ok(await page.evaluate(()=>!!document.querySelector('[data-aolv="0|rn"][placeholder^="Nom des sorts"]')&&!/Nom des rituels/.test(document.getElementById('sheetRoot').innerHTML)),'Niveaux : champ « Nom des sorts »');
         await page.fill('[data-aolv="0|rn"]','Philtre');await wait(page);await click(page,'[data-act="aoNivSave"]');await wait(page,300);
         ok(db.get('fiches/dru').niv[0].rn==='Philtre','nom des sorts enregistré');
-        await page.evaluate(()=>{const f=clone(S.fiches.dru);f.rito=true;f.eye={...(f.eye||{}),rit:true};f.rit=[{id:'ri1',nom:'Bénédiction',niv:f.niv[0].id}];fiSave(f,true);S._force=true;render();});await wait(page,300);
+        await page.evaluate(()=>{const f=clone(S.fiches.dru);f.rito=true;f.eye={...(f.eye||{}),rit:true};f.rit=[{id:'ri1',nom:'Bénédiction',niv:f.niv[0].id},{id:'rp',nom:'Rite vermillon',niv:f.niv[0].id,h:1}];fiSave(f,true);S._force=true;render();});await wait(page,300);
         {const B=await page.evaluate(()=>{const q=k=>{const e=document.getElementById('fb-'+k)||[...document.querySelectorAll('.rblk')].find(x=>x.querySelector('.rbt .t')&&x.querySelector('.rbt .t').textContent.trim()===(k==='aosorts'?'Sorts':'Rituels'));return e?e.innerText:'';};return {s:q('aosorts'),r:q('aorit')};});
           ok(/Philtre · Eubage/i.test(B.s)&&/\+ Philtre/.test(B.s)&&/\+ Sort/.test(B.s),'bloc Sorts : nom du niveau en intertitre et sur le bouton, « Sort » sans nom');
           ok(/Bénédiction/.test(B.r)&&/\+ Rituel/.test(B.r)&&!/Philtre/.test(B.r),'bloc Rituels : « Rituel » à tous les niveaux');}
@@ -127,7 +132,24 @@ const SHOTS=process.env.SHOTS;
         const a2=db.get('chars/sloan').achats.find(a=>a.key==='aosort:dru:s2');await page.evaluate(id=>{const c=cancelAchat(S.chars.sloan,id).c;saveChar(c);},a2.id);await wait(page,300);
         ok(db.get('chars/sloan').arts.dru.sorts.join()==='s1','annuler l\'achat d\'un sort le retire');
         await page.evaluate(()=>{S.view='univers';S.uni='art';S.fi='dru';S._force=true;render();});ok(/Sloan/.test(await txt(page)),'bloc Pratiquants');
+        /* préparé : rien hors MJ */
+        const secret=/zinzolin|vermillon/i;
+        for(const ge of [false,true]){await page.evaluate(ge=>{S.players.anne={...S.players.anne,gestion:ge};S.view='univers';S.uni='art';S.fi='dru';S.dlg=null;S._force=true;render();},ge);await wait(page);const w=ge?'gestion':'joueur';
+          ok(await page.evaluate(()=>canEdit())===ge&&!secret.test(await page.evaluate(()=>document.getElementById('app').innerHTML))&&await page.evaluate(()=>!document.querySelector('[data-act="aoItH"]')),w+' : sort et rituel préparés absents de la fiche, pas d\'œil');
+          ok(await page.evaluate(()=>{aoAct('aoSortOpen',{f:'dru',s:'sp'});const a=!S.dlg;S.dlg=null;aoAct('aoSortEd',{f:'dru',s:'sp'});const b=!S.dlg;S.dlg=null;aoAct('aoItH',{f:'dru',s:'sp'});return a&&b&&S.fiches.dru.sorts.find(x=>x.id==='sp').h===1;}),w+' : ni ouverture, ni modification, ni révélation');
+          ok(!secret.test(await prog(page)),w+' : rituel préparé absent de Progrès');await page.evaluate(()=>{aoAct('aoLearn',{id:'sloan',f:'dru'});});await wait(page);ok(!secret.test(await sheet(page))&&/purification/.test(await sheet(page)),w+' : absent de « Apprendre un sort »');await page.evaluate(()=>{S.dlg=null;render();});
+          await page.evaluate(()=>{S.view='srch';S.srch={q:'zinzolin',g:'all'};S._force=true;render();});ok(!/Philtre zinzolin/.test(await res(page)),w+' : absent de la recherche');
+          ok(await page.evaluate(()=>!mdSlot('ill-sort-sp').see&&!mdSlot('ill-sort-rp').see&&mdSlot('ill-sort-s1').see),w+' : illustration absente de la Médiathèque');
+          ok(await page.evaluate(()=>mjHas(S.fiches.dru)),w+' : suppression de la fiche réservée au MJ');}
+        await page.evaluate(()=>{fiOpenDlg({kind:'aoSortEd',rit:false,f:'dru',s:'',nom:'Philtre de la gestion',niv:S.fiches.dru.niv[0].id,type:'',desc:'',fx:[]});aoAct('aoSortSave',{});});await wait(page,300);
+        {const D=db.get('fiches/dru').sorts;ok(D.some(x=>x.nom==='Philtre de la gestion'&&!x.h)&&D.some(x=>x.id==='sp'&&x.h===1),'gestion : sort créé visible, sort préparé conservé');}await page.evaluate(()=>{S.dlg=null;S.players.anne={...S.players.anne,gestion:false};});
         await page.evaluate(()=>{S.view='srch';S.srch={q:'amulette',g:'all'};S._force=true;render();});ok(/Amulette de Lugnasad/.test(await res(page)),'recherche : sort trouvé');
+        {const M=await open(browser,base,db,'lorenzo'),m=M.page;await m.evaluate(()=>{S.view='univers';S.uni='art';S.fi='dru';S._force=true;render();});await wait(m);
+          ok(await m.evaluate(()=>/Philtre zinzolin/.test(document.getElementById('app').innerText)&&/Rite vermillon/.test(document.getElementById('app').innerText)&&document.querySelectorAll('.lrw.fihid').length===2&&!document.querySelector('[data-act="aoItH"][data-s="s1"]')),'MJ : préparés signalés ; pas d\'œil sur un sort connu d\'un PJ');
+          if(SHOTS)await m.screenshot({path:path.join(SHOTS,'arts-prep.png'),fullPage:true});
+          await click(m,'[data-act="aoItH"][data-s="rp"]');await wait(m,300);ok(!db.get('fiches/dru').rit.find(x=>x.id==='rp').h&&/Rite vermillon/.test(await prog(m)),'rituel révélé dans la liste : acquis par le PJ');
+          await m.evaluate(()=>{aoAct('aoLearn',{id:'sloan',f:'dru'});aoAct('aoPick',{s:'sp'});});await wait(m);if(SHOTS)await m.screenshot({path:path.join(SHOTS,'arts-app.png')});await m.evaluate(()=>aoAct('aoLearnOk',{}));await wait(m,400);
+          ok(db.get('chars/sloan').arts.dru.sorts.includes('sp')&&!db.get('fiches/dru').sorts.find(x=>x.id==='sp').h,'sort préparé appris par le MJ : révélé');ok(!M.errs.length,'aucune erreur (MJ) '+M.errs.join(' | '));await M.ctx.close();}
         ok(errs.length===0,'aucune erreur'+(errs.length?' : '+errs.join(' | '):''));await ctx.close();}
     } else {
       console.log('Données réelles');

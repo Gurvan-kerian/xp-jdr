@@ -2310,7 +2310,7 @@ function srRun(q0){const q=srQ(q0),N=[],T=[],G=isGest();if(q.length<2)return {N,
     nm('race',o,[p,oth],'Race',illOf('race',cr.id));}
   for(const [k,M] of [['pw',S.pouvoirs],['cap',S.capacites]])for(const id in M||{}){if(!elSeen(k,id))continue;const e=M[id],o={t:k,id},sub=k==='pw'?'Pouvoir':'Capacité naturelle';
     nm('pw',o,[e.nom],sub,illOf(k,id));tx('pw',o,e.nom,sub,'Description',e.desc);}
-  for(const f of fiAll())if(f.genre==='art'&&fiBlkSee(f,'sorts'))for(const x of aoSorts(f))nm('art',{t:'fiche',id:f.id},[x.nom],'Sort · '+f.nom); /* arts obscurs */
+  for(const f of fiAll())if(f.genre==='art'&&fiBlkSee(f,'sorts'))for(const x of aoSorts(f).filter(x=>aoItSee(f,x)))nm('art',{t:'fiche',id:f.id},[x.nom],'Sort · '+f.nom); /* arts obscurs */
   for(const J of jrAll()){if(!jrCanRead(J))continue;const h=jrHost(J),o={t:'jour',id:J.id},sub=(J.genre==='quete'?'Quête':'Journal')+(h?' · '+(h.court||h.nom):'');
     nm('jour',o,[J.nom],sub);if(!tx('jour',o,J.nom,sub,'Description',J.desc))for(const e of J.ent||[])if(tx('jour',{t:'jour',id:J.id,i:e.id},J.nom,sub,'« '+(e.nom||'Entrée')+' »',e.txt))break;}
   for(const s of S.secrets||[]){const o={t:'secret',n:s.n};if(!lnkOk(o))continue;const lab=secLabel(s,G);nm('secret',o,[lab],'Secret');}
@@ -2424,14 +2424,20 @@ const aoSoNom=L=>((L&&L.rn)||'').trim(),aoSoLab=L=>aoSoNom(L)||'Sort'; /* nom de
 const aoSoSub=(f,L)=>[aoSoNom(L),aoLvName(f,L)].filter(Boolean).join(' · ');
 const aoRitOf=(f,id)=>aoRits(f).find(x=>x.id===id)||null;
 const aoList=(f,r)=>r?aoRits(f):aoSorts(f),aoItemOf=(f,id,r)=>aoList(f,r).find(x=>x.id===id)||null;
-const aoRitsOf=(c,f)=>{const o=aoOwn(c,f.id);if(!o||!aoRitOn(f))return [];const t=aoTopIx(c,f);return aoRits(f).filter(x=>aoLvIx(f,aoLvRef(f,x.niv))<=t&&t>=0);};
+/* 22/12 : sort ou rituel préparé un par un (h:1) : vu, modifié et révélé par le MJ seul ; un sort connu d'un PJ est connu de la table. aoItSee : tient aussi compte d'un niveau préparé */
+const aoItUsed=(f,x)=>!!x&&Object.values(S.chars||{}).some(c=>vis(c)&&aoKnown(c,f.id).includes(x.id));
+const aoItOpen=(f,x)=>!!x&&(isGest()||!x.h||aoItUsed(f,x));
+const aoItSee=(f,x)=>aoItOpen(f,x)&&(aoLvSee(f,aoLvRef(f,x.niv))||aoItUsed(f,x));
+const aoItPrep=(f,x)=>!!x&&!!x.h&&!aoItUsed(f,x);
+const aoItEye=(f,x,r)=>isGest()&&!S.visit&&!aoItUsed(f,x)?lvEye('aoItH',`data-f="${esc(f.id)}" data-s="${esc(x.id)}"${r?' data-r="1"':''}`,!x.h,x.nom):'';
+const aoRitsOf=(c,f)=>{const o=aoOwn(c,f.id);if(!o||!aoRitOn(f))return [];const t=aoTopIx(c,f);return aoRits(f).filter(x=>!x.h&&aoLvIx(f,aoLvRef(f,x.niv))<=t&&t>=0);};
 const aoOwn=(c,id)=>(c&&c.arts&&c.arts[id])||null;
 const aoKnown=(c,id)=>((aoOwn(c,id)||{}).sorts)||[];
 /* Montée vers une nouvelle tranche « Compétence » : il faut nReq sorts du niveau de compétence précédent ; renvoie le motif du refus ou '' */
 function aoGate(c,key,to){const id=key.slice(4),f=S.fiches&&S.fiches[id];if(!f)return 'art inconnu';const L1=aoCompLv(f,to),L0=aoCompLv(f,to-1);if(!L0||!L1||L1.id===L0.id)return '';
   const k=aoKnown(c,id).map(s=>aoSortOf(f,s)).filter(x=>x&&aoLvRef(f,x.niv).id===L0.id).length,q=aoReq(f);return k>=q?'':`${q} sorts ${aoLvName(f,L0)} requis (${k}/${q})`;}
 /* Sorts accessibles : niveaux jusqu'au plus haut atteint */
-const aoAvail=(c,f)=>{const t=aoTopIx(c,f);return t<0?[]:aoSorts(f).filter(x=>aoLvIx(f,aoLvRef(f,x.niv))<=t&&!aoKnown(c,f.id).includes(x.id));};
+const aoAvail=(c,f)=>{const t=aoTopIx(c,f);return t<0?[]:aoSorts(f).filter(x=>aoItOpen(f,x)&&aoLvIx(f,aoLvRef(f,x.niv))<=t&&!aoKnown(c,f.id).includes(x.id));};
 /* Prérequis : compétence (rang, spécialité), caractéristique, race, autre art */
 const AO_PT=[['comp','Compétence'],['carac','Caractéristique'],['race','Race'],['art','Art obscur']];
 function aoPreLab(p){if(p.t==='race')return 'Race '+(p.n||'?');if(p.t==='art'){const a=S.fiches[p.n];return (a?a.nom:'Art')+' '+(+p.r||0);}return (p.n||'?')+' '+(+p.r||0)+(p.sp?' (spécialité '+p.sp+')':'');}
@@ -2468,13 +2474,14 @@ function aoSub(f){const o=f.org&&S.fiches[f.org];return [aoComp(f)?'compétence 
 function aoBlocks(f,ed,G){if(!aoComp(f))return '';const e=fiEyeOf(f),E=canEdit();let h='';
   if(fiBlkSee(f,'pre')){const P=f.pre||[];h+=fiBlk('aopre','Prérequis',String(P.length||''),fiQ('aopre',`Un PJ qui remplit les prérequis peut être débloqué par le MJ (onglet Progrès).${E?' Réglage : « Réglages de l\'art » dans la fenêtre de modification de la fiche.':''}`)+(P.length?P.map(p=>`<div class="fiml">${esc(aoPreLab(p))}</div>`).join(''):'<div class="muted small">Aucun prérequis saisi.</div>'),{hid:G&&!e.pre,eye:G?eyeBtn('fiEye','data-k="pre"',!!e.pre,'Prérequis'):''});}
   if(fiBlkSee(f,'niv')){const LV=aoLvsSee(f);h+=fiBlk('aoniv','Niveaux',String(LV.length||''),fiQ('aoniv',`Passer à une nouvelle tranche de compétence : ${aoReq(f)} sorts du niveau précédent. Rang maximum : ${aoMax(f)}. Un niveau « attribué » est donné par le MJ (onglet Progrès).`)+LV.map(L=>`<div class="srow${L.h?' fihid':''}"><span><span class="pill">${esc(aoLvRg(L))}</span> <b>${esc(aoLvName(f,L))}</b>${aoLvName(f,L)!==aoLvCom(f,L)?` <span class="muted small">${esc(aoLvCom(f,L))}</span>`:''}${L.mode==='attr'&&+L.pre>0?` <span class="muted small">· prérequis : rang ${+L.pre}</span>`:''}${L.h?` <span class="ux2prep">${EYE_C}préparé</span>`:''}</span></div>`).join(''),{edit:ed?'aoNiv':'',hid:G&&!e.niv,eye:G?eyeBtn('fiEye','data-k="niv"',!!e.niv,'Niveaux'):''});} /* lot 6 ter */
-  if(fiBlkSee(f,'sorts')&&!aoSorts(f).length){if(E)FI_CX.push(['Sort','aoSortEd',` data-f="${esc(f.id)}" data-s=""`]);} /* passe UX (Z4-5) */
-  else if(fiBlkSee(f,'sorts')){const S0=aoSorts(f);let b='';
-    for(const LV of aoLvsSee(f)){const L=S0.filter(x=>aoLvRef(f,x.niv).id===LV.id).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));b+=`<div class="fimg">${esc([aoSoNom(LV),aoLvLab(f,LV),aoLvRgT(LV)].filter(Boolean).join(' · '))}</div>`+(L.map(x=>`<div class="lrw">${illOf('sort',x.id)?illThumb('sort',x.id,32):`<span class="illslot" style="width:32px;height:32px"></span>`}<button class="lrow" data-act="aoSortOpen" data-f="${esc(f.id)}" data-s="${esc(x.id)}"><span class="lm"><span class="lt">${esc(x.nom)}</span><span class="ls">${esc([x.type==='actif'?'Actif':x.type==='passif'?'Passif':'',x.act].filter(Boolean).join(' · '))}</span></span><span class="muted small">${aoCSort(f)} XP</span></button></div>`).join('')||'<div class="muted small">Aucun sort.</div>')+(E?`<div class="radd"><button type="button" class="btn ghost" data-act="aoSortEd" data-f="${esc(f.id)}" data-s="" data-l="${esc(LV.id)}">+ ${esc(aoSoLab(LV))}</button></div>`:'');}
+  const SV=aoSorts(f).filter(x=>aoItOpen(f,x)&&aoLvSee(f,aoLvRef(f,x.niv)));
+  if(fiBlkSee(f,'sorts')&&!SV.length){if(E)FI_CX.push(['Sort','aoSortEd',` data-f="${esc(f.id)}" data-s=""`]);} /* passe UX (Z4-5) */
+  else if(fiBlkSee(f,'sorts')){const S0=SV;let b='';
+    for(const LV of aoLvsSee(f)){const L=S0.filter(x=>aoLvRef(f,x.niv).id===LV.id).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));const PR=x=>aoItPrep(f,x)?` <span class="ux2prep">${EYE_C}préparé</span>`:'';b+=`<div class="fimg">${esc([aoSoNom(LV),aoLvLab(f,LV),aoLvRgT(LV)].filter(Boolean).join(' · '))}</div>`+(L.map(x=>`<div class="lrw${aoItPrep(f,x)?' fihid':''}">${illOf('sort',x.id)?illThumb('sort',x.id,32):`<span class="illslot" style="width:32px;height:32px"></span>`}<button class="lrow" data-act="aoSortOpen" data-f="${esc(f.id)}" data-s="${esc(x.id)}"><span class="lm"><span class="lt">${esc(x.nom)}${PR(x)}</span><span class="ls">${esc([x.type==='actif'?'Actif':x.type==='passif'?'Passif':'',x.act].filter(Boolean).join(' · '))}</span></span><span class="muted small">${aoCSort(f)} XP</span></button>${aoItEye(f,x)}</div>`).join('')||'<div class="muted small">Aucun sort.</div>')+(E?`<div class="radd"><button type="button" class="btn ghost" data-act="aoSortEd" data-f="${esc(f.id)}" data-s="" data-l="${esc(LV.id)}">+ ${esc(aoSoLab(LV))}</button></div>`:'');}
     h+=fiBlk('aosorts','Sorts',String(S0.length||''),b,{hid:G&&!e.sorts,eye:G?eyeBtn('fiEye','data-k="sorts"',!!e.sorts,'Sorts'):''});}
-  {const R0=aoRits(f),RE=fiCanEd(f);if(aoRitOn(f)&&fiBlkSee(f,'rit')){let b='';
+  {const R0=aoRits(f).filter(x=>aoItOpen(f,x)&&aoLvSee(f,aoLvRef(f,x.niv))),RE=fiCanEd(f);if(aoRitOn(f)&&fiBlkSee(f,'rit')){let b='';
     for(const LV of aoLvsSee(f)){const L=R0.filter(x=>aoLvRef(f,x.niv).id===LV.id).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));if(!L.length&&!RE)continue;
-      b+=`<div class="fimg">${esc(aoLvLab(f,LV))}</div>`+L.map(x=>`<button class="lrow" data-act="aoSortOpen" data-f="${esc(f.id)}" data-s="${esc(x.id)}" data-r="1"><span class="lm"><span class="lt">${esc(x.nom)}</span><span class="ls">gagné à l'arrivée au niveau</span></span></button>`).join('')
+      b+=`<div class="fimg">${esc(aoLvLab(f,LV))}</div>`+L.map(x=>`<div class="lrw${x.h?' fihid':''}"><button class="lrow" data-act="aoSortOpen" data-f="${esc(f.id)}" data-s="${esc(x.id)}" data-r="1"><span class="lm"><span class="lt">${esc(x.nom)}${x.h?` <span class="ux2prep">${EYE_C}préparé</span>`:''}</span><span class="ls">gagné à l'arrivée au niveau</span></span></button>${aoItEye(f,x,true)}</div>`).join('')
         +(RE?`<div class="radd"><button type="button" class="btn ghost" data-act="aoSortEd" data-f="${esc(f.id)}" data-s="" data-r="1" data-l="${esc(LV.id)}">+ Rituel</button></div>`:'');}
     if(!b)b='<div class="muted small">Aucun rituel.</div>';
     h+=fiBlk('aorit','Rituels',String(R0.length||''),fiQ('aorit','Gagnés automatiquement et gratuitement par les PJ qui atteignent le niveau.')+b);}} /* passe UX (Z4-6) */ /* lot 6 */
@@ -2486,10 +2493,11 @@ function aoBlocks(f,ed,G){if(!aoComp(f))return '';const e=fiEyeOf(f),E=canEdit()
 const AO_RL=[['act','Mise en œuvre'],['cib','Cible'],['dur','Durée'],['por','Portée'],['zon',"Zone d'effet"],['res','Résistance']];
 function aoSheet(g){const f=S.fiches[g.f];if(!f)return null;
   if(g.kind==='aoReg'){if(!canEdit())return null;return fiShell(g,'Réglages de l\'art',`<div class="shd"><h2>Réglages de l'art</h2><button class="x" data-act="aoRegClose" aria-label="Fermer">✕</button></div><div class="muted small">${esc(f.nom)}</div>${aoParams(f)}`);} /* passe UX (Z1-4) */
-  if(g.kind==='aoSortV'){const x=aoItemOf(f,g.s,g.rit);if(!x)return null;const R=AO_RL.filter(([k])=>(x[k]||'').trim()),who=Object.values(S.chars||{}).filter(c=>vis(c)&&(g.rit?aoRitsOf(c,f).some(y=>y.id===x.id):aoKnown(c,f.id).includes(x.id)));
+  if(g.kind==='aoSortV'){const x=aoItemOf(f,g.s,g.rit);if(!aoItOpen(f,x))return null;const R=AO_RL.filter(([k])=>(x[k]||'').trim()),who=Object.values(S.chars||{}).filter(c=>vis(c)&&(g.rit?aoRitsOf(c,f).some(y=>y.id===x.id):aoKnown(c,f.id).includes(x.id)));
     return fiShell(g,x.nom,`<div class="shd"><h2 class="rhd" style="margin:0"><span>${esc(x.nom)}</span></h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div>
       ${illOf('sort',x.id)?`<div class="fibigw">${bigImg(illId('sort',x.id),illOf('sort',x.id),x.nom)}</div>`:''}
       <div class="tg3"><span>${esc(f.nom)}</span>${!g.rit&&aoSoNom(aoLvRef(f,x.niv))?`<span>${esc(aoSoNom(aoLvRef(f,x.niv)))}</span>`:''}<span>${esc(aoLvLab(f,aoLvRef(f,x.niv)))}</span>${x.type?`<span>${x.type==='actif'?'Actif':'Passif'}</span>`:''}<span>${g.rit?'Rituel · gratuit':aoCSort(f)+' XP'}</span></div>
+      ${isGest()&&!S.visit&&!aoItUsed(f,x)?`<div class="row2 aoith"><span class="small">${x.h?'Préparé : visible du MJ seulement':'Visible par toute la table'}</span>${aoItEye(f,x,g.rit)}</div>`:''}
       ${x.desc?`<div class="small" style="white-space:pre-line">${esc(x.desc)}</div>`:''}
       ${R.length?`<div class="rg2">${R.map(([k,l])=>`<div><small>${l}</small>${esc(x[k])}</div>`).join('')}</div>`:''}
       ${(x.fx||[]).length?`<div class="lab2">Effets</div><div class="fxl">${x.fx.map(e=>fxChip(e)).join('')}</div>`:''}
@@ -2505,6 +2513,7 @@ function aoSheet(g){const f=S.fiches[g.f];if(!f)return null;
       <div class="lab2">Règles <span class="muted small" style="text-transform:none;letter-spacing:0">(facultatives)</span></div><div class="elrg">${AO_RL.map(([k,l])=>`<label><span>${l}</span><input type="text" data-aoe="${k}" value="${esc(g[k]||'')}" aria-label="${l}"></label>`).join('')}</div>
       ${g.rit?'':`<div class="lab2">Effets</div>${fxBox('dlg',g)}`}
       ${g.err?`<div class="pinerr" role="alert">${esc(g.err)}</div>`:''}
+      ${!g.s&&isGest()?`<div class="muted small" style="margin-top:8px">Le ${g.rit?'rituel':'sort'} sera préparé (œil fermé).</div>`:''}
       <div class="actions" style="margin-top:10px"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="aoSortSave">Enregistrer</button></div>
       ${g.s?`<div class="danger2"><span>Zone sensible</span>${used?'<span class="muted small">Suppression impossible : sort connu d\'un personnage</span>':arm?'<button class="lnk-bad" data-act="aoSortDelOk">Confirmer la suppression</button>':`<button class="lnk-bad" data-act="aoSortDel">Supprimer le ${g.rit?'rituel':'sort'}</button>`}</div>`:''}`);}
   if(g.kind==='aoNiv'){const G=isGest(),inp=(i,k,v,ph,ty,w)=>`<input type="${ty||'text'}" data-aolv="${i}|${k}" value="${esc(v==null?'':String(v))}" placeholder="${esc(ph||'')}" aria-label="${esc(ph||k)}" autocomplete="off"${ty==='number'?' min="0" max="30" inputmode="numeric"':''}${w?` style="max-width:${w}px"`:''}>`;
@@ -2519,19 +2528,23 @@ function aoSheet(g){const f=S.fiches[g.f];if(!f)return null;
       <div class="actions" style="margin-top:10px"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="aoNivSave">Enregistrer</button></div>`);}
   if(g.kind==='aoLearn'){const c=S.chars[g.c];if(!c)return null;const L=aoAvail(c,f).sort((a,b)=>aoLvIx(f,aoLvRef(f,a.niv))-aoLvIx(f,aoLvRef(f,b.niv))||a.nom.localeCompare(b.nom,'fr')),k=aoCSort(f),dispo=summary(c,S.events).dispo;
     return fiShell(g,'Apprendre un sort',`<div class="shd"><h2>Apprendre un sort</h2><button class="x" data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="muted small">${esc(fiCN(c))} · ${esc(f.nom)} · ${k} XP le sort · ${dispo} XP disponibles</div>
-      ${L.map(x=>`<label class="kkrad"><input type="radio" name="aoL" data-act="aoPick" data-s="${esc(x.id)}"${g.pick===x.id?' checked':''}> <b>${esc(x.nom)}</b> <span class="muted small">· ${esc(aoSoSub(f,aoLvRef(f,x.niv)))}${x.act?' · '+esc(x.act):''}</span></label>`).join('')||'<div class="muted small">Aucun sort accessible.</div>'}
+      ${L.map(x=>`<label class="kkrad"><input type="radio" name="aoL" data-act="aoPick" data-s="${esc(x.id)}"${g.pick===x.id?' checked':''}> <b>${esc(x.nom)}</b> <span class="muted small">· ${esc(aoSoSub(f,aoLvRef(f,x.niv)))}${x.act?' · '+esc(x.act):''}${x.h?' · préparé (révélé une fois appris)':''}</span></label>`).join('')||'<div class="muted small">Aucun sort accessible.</div>'}
       ${ensSeg(g.ens||0,'aoEns')}${Math.max(0,k-(g.ens||0))>dispo?'<div class="bad small" role="status" style="margin-top:6px">XP insuffisants : choisis un enseignement.</div>':''}
       <div class="actions" style="margin-top:10px"><button class="btn ghost" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="aoLearnOk"${g.pick&&Math.max(0,k-(g.ens||0))<=dispo?'':' disabled'}>Apprendre · ${Math.max(0,k-(g.ens||0))} XP</button></div>`);}
   return null;}
 function aoAct(a,d){const g=S.dlg;
-  if(a==='aoSortOpen'){const f=S.fiches[d.f],r=d.r==='1';if(!f||!aoItemOf(f,d.s,r))return true;fiOpenDlg({kind:'aoSortV',f:d.f,s:d.s,rit:r});render();return true;}
-  if(a==='aoSortEd'){const f=S.fiches[d.f],r=d.r==='1';if(!f||!(r?fiCanEd(f):canEdit()))return true;const x=d.s?aoItemOf(f,d.s,r):null;S.confirm=null;
+  if(a==='aoSortOpen'){const f=S.fiches[d.f],r=d.r==='1';if(!f||!aoItOpen(f,aoItemOf(f,d.s,r)))return true;fiOpenDlg({kind:'aoSortV',f:d.f,s:d.s,rit:r});render();return true;}
+  if(a==='aoSortEd'){const f=S.fiches[d.f],r=d.r==='1';if(!f||!(r?fiCanEd(f):canEdit()))return true;const x=d.s?aoItemOf(f,d.s,r):null;if(x&&!aoItOpen(f,x))return true;S.confirm=null;
     fiOpenDlg({kind:'aoSortEd',rit:r,f:d.f,s:x?x.id:'',nom:x?x.nom:'',niv:(x?aoLvRef(f,x.niv):(d.l&&aoLvs(f).find(L=>L.id===d.l))||aoLvsSee(f)[0]||{}).id||'',type:x?x.type||'':'',desc:x?x.desc||'':'',fx:clone((x&&x.fx)||[]),fxEd:null,...Object.fromEntries(AO_RL.map(([k])=>[k,x?x[k]||'':'']))});render();return true;}
+  if(a==='aoItH'){const f=S.fiches[d.f],r=d.r==='1',x=f&&aoItemOf(f,d.s,r);if(!x||!isGest()||S.visit||aoItUsed(f,x))return true;
+    const n=clone(f),y=aoItemOf(n,d.s,r);if(y.h)delete y.h;else y.h=1;fiSave(n,true);S._fiRedraw=true;render();toast(y.h?'Préparé':'Révélé');return true;}
   if(a==='aoSeg'&&g&&g.kind==='aoSortEd'){g[d.k]=d.k==='niv'?d.v:(g[d.k]===d.v?'':d.v);S._fiRedraw=true;render();return true;}
   if(a==='aoSortSave'&&g&&g.kind==='aoSortEd'){const f=S.fiches[g.f],nom=(g.nom||'').trim(),r=!!g.rit;if(!f||!(r?fiCanEd(f):canEdit()))return true;
     if(!nom){g.err='Le nom est obligatoire.';S._fiRedraw=true;render();return true;}
-    if(aoList(f,r).some(x=>x.id!==g.s&&nrm(x.nom)===nrm(nom))){g.err=r?'Un autre rituel de cet art porte déjà ce nom.':'Un autre sort de cet art porte déjà ce nom.';S._fiRedraw=true;render();return true;}
+    if(g.s&&!aoItOpen(f,aoItemOf(f,g.s,r)))return true;
+    if(aoList(f,r).some(x=>x.id!==g.s&&aoItOpen(f,x)&&nrm(x.nom)===nrm(nom))){g.err=r?'Un autre rituel de cet art porte déjà ce nom.':'Un autre sort de cet art porte déjà ce nom.';S._fiRedraw=true;render();return true;}
     const n=clone(f),id=g.s||fiRid(r?'ri-':'so-'),x={id,nom,niv:g.niv||(aoLvs(f)[0]||{}).id||'n1',type:g.type||'',desc:(g.desc||'').trim(),...(r?{}:{fx:clone(g.fx||[])}),...Object.fromEntries(AO_RL.map(([k])=>[k,(g[k]||'').trim()]))};
+    if(!g.s&&isGest())x.h=1; /* créé par le MJ : préparé d'office */
     if(r)n.rit=g.s?aoRits(n).map(y=>y.id===id?{...y,...x}:y):[...aoRits(n),x];else n.sorts=g.s?aoSorts(n).map(y=>y.id===id?{...y,...x}:y):[...aoSorts(n),x];
     fiSave(n,true);S.dlg=null;fiOpenDlg({kind:'aoSortV',f:g.f,s:id,rit:r});render();toast('Enregistré');return true;}
   if(a==='aoSortDel'&&g){S.confirm='aosd:'+g.s;S._fiRedraw=true;render();return true;}
@@ -2556,10 +2569,11 @@ function aoAct(a,d){const g=S.dlg;
   if(a==='aoLearn'){const c=S.chars[d.id];if(!c||!canEditC(c))return true;fiOpenDlg({kind:'aoLearn',c:d.id,f:d.f,pick:''});render();return true;}
   if(a==='aoPick'&&g&&g.kind==='aoLearn'){g.pick=d.s;S._fiRedraw=true;render();return true;}
   if(a==='aoEns'&&g&&g.kind==='aoLearn'){g.ens=+d.v||0;S._fiRedraw=true;render();return true;} /* lot 6 : enseignement */
-  if(a==='aoLearnOk'&&g&&g.kind==='aoLearn'){const c0=S.chars[g.c],f=S.fiches[g.f],x=f&&aoSortOf(f,g.pick);if(!c0||!x||!canEditC(c0))return true;const o0=aoOwn(c0,f.id);if(!o0||o0.sorts.includes(x.id))return true;
+  if(a==='aoLearnOk'&&g&&g.kind==='aoLearn'){const c0=S.chars[g.c],f=S.fiches[g.f],x=f&&aoSortOf(f,g.pick);if(!c0||!x||!aoItOpen(f,x)||!canEditC(c0))return true;const o0=aoOwn(c0,f.id);if(!o0||o0.sorts.includes(x.id))return true;
     const ens=+g.ens||0,k=Math.max(0,aoCSort(f)-ens);if(k>summary(c0,S.events).dispo)return true;
     const c=clone(c0),o=c.arts[f.id];o.sorts=[...(o.sorts||[]),x.id];c.achats=c.achats||[];c.achats.push({id:'a'+Date.now().toString(36)+Math.floor(Math.random()*1e3),date:today(),label:`${f.nom} · sort « ${x.nom} »${ens?' · enseignement −'+ens:''}`,cout:k,key:'aosort:'+f.id+':'+x.id,...(ens?{ens}:{})});
-    S.dlg=null;saveChar(c);toast('Sort appris');return true;}
+    S.dlg=null;if(x.h&&isGest()){const n=clone(f);delete aoSortOf(n,x.id).h;fiSave(n,true);} /* appris : révélé */
+    saveChar(c);toast('Sort appris');return true;}
   return false;}
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.aolv===undefined)return;const g=S.dlg;if(!g||g.kind!=='aoNiv')return;const [i,k]=t.dataset.aolv.split('|');if(g.L[+i])g.L[+i][k]=t.value;});
 document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.aoe===undefined)return;const g=S.dlg;if(g&&/^ao/.test(g.kind))g[t.dataset.aoe]=t.value;});
