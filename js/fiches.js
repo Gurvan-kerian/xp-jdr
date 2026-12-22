@@ -90,11 +90,12 @@ function fiInline(s){let out='',last=0;s=String(s||'');
 const FI_PIX='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 function fiImgTok(k,lab){const l=lab&&lab!=='Image'?lab:'';
   return `<button type="button" class="fibig fitimg" data-act="fiBig" data-id="${esc(k)}" data-src="${FI_PIX}" data-lab="${esc(l)}" aria-label="Agrandir l'image${l?' : '+esc(l):''}"><img src="${bigSrc(k,FI_PIX)}" data-big="${esc(k)}" alt="${esc(l)}"></button>`;}
-/* Mise en forme conservée : paragraphes et listes (« - » en début de ligne) ; mep (Chronique, 17/12) : « ## » sous-titre, « *** » séparateur */
-function fiRich(txt,mep){const L=String(txt||'').split('\n');let h='',ul=false;
+/* Mise en forme conservée : paragraphes et listes (« - » en début de ligne) ; « ## » sous-titre, « *** » séparateur (Chronique le 17/12, tous les textes à éditeur « @ » le 22/12) */
+const FI_MEP='Tape <b>@</b> pour lier une fiche ; une ligne qui commence par « - » devient une liste, par « ## » un sous-titre ; « *** » seul sur une ligne fait un séparateur.';
+function fiRich(txt){const L=String(txt||'').split('\n');let h='',ul=false;
   for(const raw of L){const l=raw.trim(),li=/^[-•]\s+/.test(l);
     if(li){if(!ul){h+='<ul>';ul=true;}h+=`<li>${fiInline(l.replace(/^[-•]\s+/,''))}</li>`;continue;}
-    if(ul){h+='</ul>';ul=false;}if(mep&&/^##\s+\S/.test(l)){h+=`<h4 class="fih">${fiInline(l.replace(/^##\s+/,''))}</h4>`;continue;}if(mep&&/^(\*\s*){3,}$/.test(l)){h+='<div class="fisep" role="separator">✦</div>';continue;}if(l)h+=`<p>${fiInline(l)}</p>`;}
+    if(ul){h+='</ul>';ul=false;}if(/^##\s+\S/.test(l)){h+=`<h4 class="fih">${fiInline(l.replace(/^##\s+/,''))}</h4>`;continue;}if(/^(\*\s*){3,}$/.test(l)){h+='<div class="fisep" role="separator">✦</div>';continue;}if(l)h+=`<p>${fiInline(l)}</p>`;}
   if(ul)h+='</ul>';return `<div class="firich">${h}</div>`;}
 const fiHas=(txt,t,id)=>!!txt&&String(txt).includes('@['+t+':'+id+'|');
 /* Étiquette d'un lien dans l'éditeur : nom seul, insécable, effacée d'un bloc */
@@ -375,14 +376,14 @@ function fiSheet(g){
     const canDel=it&&(canEdit()||it.par===ME);
     return fiShell(g,'Modifier : '+tt,`<div><h2>Modifier : ${tt}</h2><div class="muted small">${esc(f.nom)}</div></div>
       <div class="fiedw"><div id="fiEd" class="fied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(tt)}" spellcheck="true">${fiEdHtml(g.txt)}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div>
-      <div class="muted small">Tape <b>@</b> puis quelques lettres pour lier une fiche ; flèches + Entrée, ou un clic. Une ligne qui commence par « - » devient une liste.${g.b==='item'&&!it?(isGest()?' L\'élément sera préparé (œil fermé).':' L\'élément sera visible par toute la table.'):''}</div>
+      <div class="muted small">${FI_MEP}${g.b==='item'&&!it?(isGest()?' L\'élément sera préparé (œil fermé).':' L\'élément sera visible par toute la table.'):''}</div>
       <div class="actions">${canDel?(g.confirm?`<button class="btn" style="color:var(--bad)" data-act="fiItDelOk">Confirmer le retrait</button>`:`<button class="btn ghost" data-act="fiItDel">Retirer l'élément</button>`):''}<button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="fiTxtSave">Enregistrer</button></div>`);}
   if(g.kind==='fiSpec'){const f=S.fiches[g.fid];if(!f||!fiCanEd(f))return null;const it=g.iid?(f.spec||[]).find(x=>x.id===g.iid):null;if(g.iid&&!it)return null;
     return fiShell(g,'Spécimen connu',`<div><h2>${it?'Spécimen connu':'Nouveau spécimen'}</h2><div class="muted small">${esc(f.nom)}</div></div>
       <div class="field"><label for="fiSpN">Nom</label><input id="fiSpN" type="text" data-fin="nom" value="${esc(g.nom||'')}" autocomplete="off"></div>
       <div class="field"><label>Image</label>${illEdit('spec',g.sid,g.nom||f.nom)}</div>
       <div class="field"><label>Texte</label><div class="fiedw"><div id="fiEd" class="fied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texte du spécimen" spellcheck="true">${fiEdHtml(g.txt)}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div></div>
-      <div class="muted small">Tape <b>@</b> pour lier une fiche.${it?'':isGest()?' Le spécimen sera préparé (œil fermé).':' Le spécimen sera visible par toute la table.'}</div>
+      <div class="muted small">${FI_MEP}${it?'':isGest()?' Le spécimen sera préparé (œil fermé).':' Le spécimen sera visible par toute la table.'}</div>
       ${g.err?`<div class="small" role="alert" style="color:var(--bad)">${esc(g.err)}</div>`:''}
       <div class="actions">${it?(g.confirm?`<button class="btn" style="color:var(--bad)" data-act="fiSpecDelOk">Confirmer le retrait</button>`:`<button class="btn ghost" data-act="fiSpecDel">Retirer</button>`):''}<button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="fiSpecSave">Enregistrer</button></div>`);}
   if(g.kind==='fiTyp'){if(!canEdit())return null;const T=fiTypes(g.genre),n=(T.find(t=>t[0]===g.type)||[,0])[1];
@@ -734,7 +735,7 @@ function jrRelJauges(c){return jrOf(c).filter(j=>j.genre==='quete'&&j.jauge).sor
 const jrDjOf=g=>{const a=parseInt(g.dj_a,10),m=parseInt(g.dj_m,10),d=parseInt(g.dj_j,10);if(!(a>0)||!(m>=1&&m<=12))return null;const o={a,m};if(d>0)o.j=d;return o;};
 function jrSheet(g){const c=S.chars[g.cid];if(!c)return null;
   const err=g.err?`<div class="small" role="alert" style="color:var(--bad)">${esc(g.err)}</div>`:'';
-  const ed=lab=>`<div class="field"><span class="flab">${lab}</span><div class="fiedw"><div id="fiEd" class="fied jrfied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(lab.replace(/<[^>]+>/g,''))}" spellcheck="true">${fiEdHtml(g.txt)}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div><div class="muted small">Tape <b>@</b> pour lier une fiche ; une ligne qui commence par « - » devient une liste.</div></div>`;
+  const ed=lab=>`<div class="field"><span class="flab">${lab}</span><div class="fiedw"><div id="fiEd" class="fied jrfied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(lab.replace(/<[^>]+>/g,''))}" spellcheck="true">${fiEdHtml(g.txt)}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div><div class="muted small">${FI_MEP}</div></div>`;
   const seg=(k,v,opts,l)=>`<div class="field"><span class="flab">${l}</span><div class="seg" role="group" aria-label="${esc(l)}">${opts.map(([o,t])=>`<button type="button" data-act="jrSet" data-k="${k}" data-v="${o}" aria-pressed="${String(v)===o}">${t}</button>`).join('')}</div></div>`;
   if(g.kind==='jrHead'){const j=g.id&&S.jour[g.id];if(g.id?!jrCanEd(j):!canEditC(c))return null;const q=g.genre==='quete',grp=q&&g.qt==='groupe';
     const tt=j?(q?'Quête':'Journal'):(q?'Nouvelle quête':'Nouveau journal'),T=jrTypes(),sug=[...new Set([...T.map(t=>t[0]),...JR_TY0])].sort((a,b)=>a.localeCompare(b,'fr'));
@@ -1041,7 +1042,7 @@ function pnSheet(g){
   if(g.kind==='pnTxt'){const c=S.chars[g.cid];if(!c||!(g.b==='com'?isUser()&&vis(c):canEditC(c)))return null;const tt=({com:'Commentaire personnel',occ:'Occupation',desc:'Description',item:g.hid?'À révéler':"Ce que l'on sait"})[g.b]||(PN_POR.find(x=>x[0]===g.b)||[,''])[1];
     return fiShell(g,'Modifier : '+tt,`<div><h2>Modifier : ${esc(tt)}</h2><div class="muted small">${esc(pnName(c))}</div></div>
       <div class="fiedw"><div id="fiEd" class="fied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(tt)}" spellcheck="true">${fiEdHtml(g.txt)}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div>
-      <div class="muted small">Tape <b>@</b> puis quelques lettres pour lier une fiche ; une ligne qui commence par « - » devient une liste.${g.b==='com'?' Visible de toute la table, signé de ton nom.'+(g.iid?' Vider le texte supprime le commentaire.':''):''}</div>
+      <div class="muted small">${FI_MEP}${g.b==='com'?' Visible de toute la table, signé de ton nom.'+(g.iid?' Vider le texte supprime le commentaire.':''):''}</div>
       <div class="actions"><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="pnTxtSave">Enregistrer</button></div>`);}
   if(g.kind==='pnNew'){if(!pnCanNew())return null;const gest=isGest();
     return fiShell(g,'Nouveau PNJ',`<h2>Nouveau PNJ</h2>${g.main?`<div class="muted small">Alias de ${esc(pnName(S.chars[g.main]||{}))}</div>`:''}
@@ -2035,7 +2036,7 @@ function caSheet(g){
       <div class="field"><span class="lab2">Type de repère</span><button type="button" class="chip catypb" data-act="caTypOpen" aria-haspopup="dialog" aria-label="Type de repère : ${esc(TY.nom)}. Changer">${caPinHtml(TY.pic,caCat(g.cat).coul,28)}<b>${esc(TY.nom)}</b><span class="muted" aria-hidden="true">▾</span></button><div class="muted small">${g.typ?'Le type donne le picto, la catégorie la couleur.':'Par défaut : le type de la fiche rattachée.'}</div></div>
       <div class="field"><span class="lab2">Catégorie <span class="muted small" style="font-weight:400">· couleur</span></span><div class="cachips2">${C.map(x=>`<button type="button" class="chip" data-act="caCatPick" data-id="${esc(x.id)}" aria-pressed="${g.cat===x.id}"><span class="cadotc" style="background:${esc(x.coul)}"></span>${esc(x.nom)}</button>`).join('')}<button type="button" class="chip add" data-act="caCatNew" aria-pressed="${!!g.nc}">＋ Nouvelle catégorie</button></div>
         ${g.nc?`<div class="canc"><input type="text" data-fin="ncn" value="${esc(g.ncn||'')}" placeholder="Nom de la catégorie" aria-label="Nom de la nouvelle catégorie" autocomplete="off"><input type="color" data-fin="ncc" value="${esc(g.ncc||'#4d7a2a')}" aria-label="Couleur de la nouvelle catégorie"></div>`:''}</div>
-      <div class="field"><span class="lab2">Note</span><div class="fiedw"><div id="fiEd" class="fied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note du repère" spellcheck="true">${fiEdHtml(g.txt||'')}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div><div class="muted small">Tape <b>@</b> pour lier une fiche.</div></div>
+      <div class="field"><span class="lab2">Note</span><div class="fiedw"><div id="fiEd" class="fied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note du repère" spellcheck="true">${fiEdHtml(g.txt||'')}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div><div class="muted small">${FI_MEP}</div></div>
       ${isGest()?`<div class="field"><span class="lab2">Visibilité</span><div class="seg" role="group" aria-label="Visibilité">${[['prep','Préparé'],['rev','Visible']].map(([v,l])=>`<button type="button" data-act="caVis" data-v="${v}" aria-pressed="${g.vis===v}">${l}</button>`).join('')}</div></div>`:'<div class="muted small">Le repère sera visible par toute la table.</div>'}
       ${g.err?`<div class="small" role="alert" style="color:var(--bad)">${esc(g.err)}</div>`:''}
       <div class="actions">${r?(g.confirm?`<button class="btn" style="color:var(--bad);margin-right:auto" data-act="caRepDelOk">Confirmer la suppression</button>`:`<button class="btn ghost" style="color:var(--bad);margin-right:auto" data-act="caRepDel">Supprimer</button>`):''}<button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="caRepSave">Enregistrer</button></div>`);}
@@ -2275,7 +2276,7 @@ const srState=()=>S.srch||(S.srch={q:'',g:'all',more:false});
 function srMem(){try{return JSON.parse(localStorage.getItem('xp.srch')||'null')||{q:[],o:[]};}catch(e){return {q:[],o:[]};}}
 function srMemSet(m){try{localStorage.setItem('xp.srch',JSON.stringify(m));}catch(e){}}
 /* Texte lisible : jetons « @ » remplacés par le nom, images retirées */
-const srPlain=s=>String(s||'').replace(/^##\s+/gm,'').replace(FI_TOK,(m,t,id,nom)=>t==='img'?'':(fiTokName(t,id)||nom));
+const srPlain=s=>String(s||'').replace(/^##\s+|^\s*(\*\s*){3,}$/gm,'').replace(FI_TOK,(m,t,id,nom)=>t==='img'?'':(fiTokName(t,id)||nom));
 /* Recherche sans accents, avec correspondance des positions pour surligner le texte d'origine */
 function srIdx(txt,q){let n='',map=[];for(let i=0;i<txt.length;i++){const c=txt[i].normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[’]/g,"'").replace(/\s/g,' ');for(const x of c){n+=x;map.push(i);}}
   const k=n.indexOf(q);return k<0?null:{a:map[k],b:map[k+q.length-1]+1};}
@@ -2630,7 +2631,7 @@ function rgLineBtn(bk,lk){const L=rgLineImgs(bk,lk);if(!L.length)return '';const
 /* Texte libre du bloc : chaque « ## sous-titre » porte le bouton de ses images */
 function rgTxtHtml(k){const t=rgTxt(k);if(!t.trim())return '';const seg=[];let cur={h:'',L:[]};
   for(const l of t.split('\n')){if(/^\s*##\s+\S/.test(l)){seg.push(cur);cur={h:l.trim().replace(/^##\s+/,'').trim(),L:[]};}else cur.L.push(l);}seg.push(cur);
-  return `<div class="rgtx">${seg.map(s=>(s.h?`<h4 class="fih">${fiInline(s.h)}</h4>`:'')+(s.L.join('\n').trim()?fiRich(s.L.join('\n'),true):'')+(s.h?`<div class="rgtxb">${rgLineBtn(k,'s:'+nrm(s.h))}</div>`:'')).join('')}</div>`;}
+  return `<div class="rgtx">${seg.map(s=>(s.h?`<h4 class="fih">${fiInline(s.h)}</h4>`:'')+(s.L.join('\n').trim()?fiRich(s.L.join('\n')):'')+(s.h?`<div class="rgtxb">${rgLineBtn(k,'s:'+nrm(s.h))}</div>`:'')).join('')}</div>`;}
 function rgTxtBlk(k){const t=rgTxt(k),n=rgSubs(t).length,E=canEdit();
   return rgTxtHtml(k)+(E?`<div class="rgpen"><button type="button" class="ibtn" data-act="rgTxtEd" data-b="${esc(k)}" aria-label="Modifier le texte du bloc">${ICON.crayon}</button><span class="muted small">${t.trim()?'Texte du bloc'+(n?' · '+n+' sous-titre'+(n>1?'s':''):''):'Ajouter un texte au bloc'}</span></div>`:'');}
 function rgPagesBlk(k){const E=canEdit(),L=rgNotesOf(k);if(!L.length&&!E)return '';
@@ -2758,7 +2759,7 @@ function ctSheet(g){const f=S.fiches[g.fid];if(!f)return null;
       <div class="frow"><div class="field"><label for="ctDt">Date affichée</label><input id="ctDt" type="text" data-fin="date" value="${esc(g.date||'')}" placeholder="ex. 1795 - 1813" autocomplete="off"></div><div class="field"><label for="ctAn">Année de tri</label><input id="ctAn" type="number" data-fin="an" value="${esc(String(g.an==null?'':g.an))}"></div></div>
       <div class="field"><label for="ctEr">Ère</label><select id="ctEr" data-fin="era">${R.map(e=>`<option value="${esc(e.id)}"${e.id===g.era?' selected':''}>${esc(e.nom)}${ctSpan(e)?' ('+esc(ctSpan(e))+')':''}</option>`).join('')}</select></div>
       <div class="field"><label>Texte</label><div class="fiedw"><div id="fiEd" class="fied" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texte de l'élément" spellcheck="true">${fiEdHtml(g.txt)}</div><div id="fiSug" class="fisug" role="listbox" hidden></div></div></div>
-      <div class="muted small">Tape <b>@</b> pour lier une fiche. L'année de tri range l'élément dans son ère.${it?'':isGest()?' L\'élément sera préparé (œil fermé).':' L\'élément sera visible par toute la table.'}</div>
+      <div class="muted small">${FI_MEP} L'année de tri range l'élément dans son ère.${it?'':isGest()?' L\'élément sera préparé (œil fermé).':' L\'élément sera visible par toute la table.'}</div>
       ${g.err?`<div class="small" role="alert" style="color:var(--bad)">${esc(g.err)}</div>`:''}
       <div class="actions">${it?(g.confirm?`<button class="btn" style="color:var(--bad)" data-act="ctElDelOk">Confirmer le retrait</button>`:`<button class="btn ghost" data-act="ctElDel">Retirer</button>`):''}<button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="ctElSave">Enregistrer</button></div>`);}
   if(g.kind==='ctEra'){if(!canEdit())return null;const e=g.eid?ctEra(f,g.eid):null;if(g.eid&&!e)return null;const n=e?ctEls(f,e.id).length:0;

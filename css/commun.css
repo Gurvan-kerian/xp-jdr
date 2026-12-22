@@ -1152,7 +1152,7 @@ textarea[data-hmtx]{width:100%;box-sizing:border-box;margin-top:6px}
 .garo.on .ck{background:var(--accent);border-color:var(--accent)}
 .garo .tx{flex:1}.garo .tx b{display:block}.garo .tx small{color:var(--muted)}
 .gaskull{vertical-align:-2px;color:var(--muted)}
-.gatool{display:flex;gap:8px;margin:2px 0 6px}
+.gatool,.edbar{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 6px}.gaeds{display:contents}.gaeds[hidden]{display:none}
 .gatb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--brass);background:var(--surface);color:var(--brass-lo);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
 .gains{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 8px;background:var(--paper)}
 .gains img{max-width:100%;max-height:140px;border-radius:8px;display:block;margin-bottom:6px}
@@ -1534,7 +1534,7 @@ nav.tabs{border-top:2px solid var(--brass)}
 .chpbh{display:flex;align-items:center;justify-content:space-between}
 
 /* Scènes de la Chronique (17/12) */
-.fih{font-family:var(--font-display);font-size:20px;font-weight:700;line-height:1.25;margin:16px 0 6px}.firich>.fih:first-child{margin-top:0}
+.fih{font-family:var(--font-display);font-size:20px;font-weight:700;line-height:1.25;margin:16px 0 6px}.firich>.fih:first-child{margin-top:0}.fiitx .fih,.small .fih,.em~.firich .fih{font-size:17px}
 .fisep{text-align:center;color:var(--brass);margin:12px 0}
 .chscf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 4px}.chscf .chip{min-height:38px}
 .chscn{margin-bottom:6px}

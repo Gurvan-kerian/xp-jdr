@@ -101,11 +101,14 @@ function gaAct(a,d){if(/^gaCad/.test(a))return gaCadAct(a,d); /* lot 6 ter : rec
   return false;}
 /* ---------- Image dans un texte (éditeur « @ ») ---------- */
 let GA_RNG=null;
+/* Mise en page (22/12 : tous les textes à éditeur « @ ») ; le champ « Lieux » d'un événement tient sur une ligne : boutons masqués */
+const ED_BTN='<button type="button" class="gatb" data-edins="h">Sous-titre</button><button type="button" class="gatb" data-edins="s">Séparateur</button>';
+const edBtnSync=t=>{const x=t&&t.querySelector('.gaeds');if(x)x.hidden=!!(S.dlg&&S.dlg.kind==='chEv'&&S.dlg.ek==='lieux');};
 function gaEdTool(root){const ed=root&&root.querySelector('#fiEd');if(!ed||root.querySelector('.gatool'))return;const w=ed.closest('.fiedw');if(!w)return;
-  const t=document.createElement('div');t.className='gatool';t.innerHTML=`<label class="gatb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/></svg> Image<input type="file" accept="image/*" data-gaedimg="1" hidden></label>${typeof mdPickOk==='function'&&mdPickOk()?`<button type="button" class="gatb" data-mdtxtopen="1">Médiathèque</button>`:''}${S.dlg&&(S.dlg.kind==='chSc'||S.dlg.kind==='chTxt')?`<button type="button" class="gatb" data-edins="h">Sous-titre</button><button type="button" class="gatb" data-edins="s">Séparateur</button>`:''}`;w.before(t);}
-/* Chronique (17/12) : sous-titre = « ## » au début de la ligne du curseur ; séparateur = ligne « *** » */
+  const t=document.createElement('div');t.className='gatool';t.innerHTML=`<label class="gatb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/></svg> Image<input type="file" accept="image/*" data-gaedimg="1" hidden></label>${typeof mdPickOk==='function'&&mdPickOk()?`<button type="button" class="gatb" data-mdtxtopen="1">Médiathèque</button>`:''}<span class="gaeds">${ED_BTN}</span>`;edBtnSync(t);w.before(t);}
+/* Sous-titre = « ## » au début de la ligne du curseur ; séparateur = ligne « *** » */
 document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.closest('[data-edins]'))ev.preventDefault();});
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-edins]');if(!b)return;ev.preventDefault();const ed=document.getElementById('fiEd');if(!ed)return;const s=window.getSelection();
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-edins]');if(!b)return;ev.preventDefault();const bar=b.closest('.edbar'),ed=bar?bar.parentNode.querySelector('.fied'):document.getElementById('fiEd');if(!ed)return;const s=window.getSelection();
   if(!(s.rangeCount&&ed.contains(s.anchorNode))){ed.focus();const r=GA_RNG&&ed.contains(GA_RNG.startContainer)?GA_RNG:document.createRange();if(r!==GA_RNG){r.selectNodeContents(ed);r.collapse(false);}s.removeAllRanges();s.addRange(r);}
   s.collapseToEnd();const r=document.createRange();r.selectNodeContents(ed);r.setEnd(s.anchorNode,s.anchorOffset);const box=document.createElement('div');box.append(r.cloneContents());const bef=edRaw(box),deb=!bef||/\n$/.test(bef);
   if(b.dataset.edins==='s')document.execCommand('insertText',false,(deb?'':'\n')+'***\n');
