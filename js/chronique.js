@@ -760,7 +760,7 @@ function emManque(a){const L='ABCDE',M=[],v=s=>!String(s||'').trim(),op=(l,ou)=>
   if((a.o1||[]).some(o=>(o.m||'t')==='t')){if(v(a.tr))M.push('le tronc commun');if(a.c2){if(v(a.q2))M.push('la question du deuxième choix');op(a.o2,'du deuxième choix');}}
   return M;}
 const emCount=a=>{const t=(a.o1||[]).some(o=>(o.m||'t')==='t');return 1+a.o1.length+a.o1.reduce((n,o)=>n+(o.m==='p'?(o.o||[]).length:0),0)+(t?1+(a.c2?a.o2.length+((a.fin||'').trim()?1:0):0):0);};
-/* Verrou après l'envoi : ce que le joueur a lu et le choix affiché */
+/* Après l'envoi : questions, options et enchaînement affichés au joueur = verrouillés ; textes débloqués (dep, tr, fin, t:…) = seulement signalés, toujours modifiables (22/12). Côté serveur : xp_emb_fixe */
 function emLock(r){const K=new Set();if(!r||r.etat==='prep')return K;const a=r.arbre,c=r.choix||[];K.add('dep').add('q1').add('o1');(a.o1||[]).forEach(o=>K.add('l:o1:'+o.id));
   const x=(a.o1||[]).find(o=>o.id===c[0]);if(!x)return K;K.add('t:o1:'+x.id).add('m:'+x.id);
   if(x.m==='p'){K.add('q:'+x.id).add('p:'+x.id);(x.o||[]).forEach(o=>K.add('l:p:'+x.id+':'+o.id));if(c[1])K.add('t:p:'+x.id+':'+c[1]);}
@@ -787,7 +787,7 @@ function emView(){const id=S.fi,r=(S.embO||{})[id];
   h+=`<div class="card fihead chhead"><div class="chhm">${f?`<span class="chpil ${chCl(f)}">${esc(chNumOf(f)||'')}</span>`:''}<span class="muted small">${esc(chOk(r.meta.debut)?chRangeTxt(r.meta.debut,r.meta.duree||1):'Sans date')}</span><span class="ux2sp"></span>${st}</div><h2 class="finm">${esc(r.meta.nom||'')}</h2><div class="muted small">${esc(emPJ(r.pj))}</div></div>`;
   if(mj&&r.joueur===ME&&r.etat==='joue')h+=`<div class="empl"><button type="button" class="lnk" data-act="emPlay">${play?'Revenir à l\'écriture':'Jouer la scène'}</button></div>`;
   if(!ed)return h+emPlayHtml(r,play);
-  return h+(r.etat==='relire'?emRelire(r,f):b?emWrite(r,b):'');}
+  return h+(r.etat==='relire'&&!(S.emEdit===id&&b)?emRelire(r,f):b?emWrite(r,b):'');}
 /* Joueur : son chemin, puis le choix en cours */
 function emPlayHtml(r,play){const c=r.chemin||{fil:[]},sel=S.emSel&&S.emSel.id===r.id&&S.emSel.n===r.n?S.emSel.v:'';
   let h=`<div class="card chread emread">${c.fil.map(p=>(p.c?`<div class="emch">${esc(p.c)}</div>`:'')+fiRich(p.t)).join('')}`;
@@ -796,14 +796,14 @@ function emPlayHtml(r,play){const c=r.chemin||{fil:[]},sel=S.emSel&&S.emSel.id==
   return h+'</div>';}
 /* MJ : relecture et validation */
 function emRelire(r,f){const p=emPath(r.arbre,r.choix)||{fil:[]},nb=emCount(r.arbre)-p.fil.length,ch=p.fil.filter(x=>x.c),x1=r.arbre.o1.find(o=>o.id===r.choix[0])||{},qs=[r.arbre.q1,x1.m==='p'?x1.q:r.arbre.q2],ask=S.emAsk||'';
-  return `<div class="emcols"><div class="emmain"><div class="card chread">${p.fil.map(x=>fiRich(x.t)).join('')}</div></div><aside class="emside">
+  return `<div class="emcols"><div class="emmain"><div class="card chread">${p.fil.map(x=>fiRich(x.t)).join('')}</div><button type="button" class="btn ghost emadd" data-act="emEdOn">${ICON.crayon} Corriger les textes</button></div><aside class="emside">
     <div class="card"><h3 class="emh">Choix de ${esc(emPJ(r.pj))}</h3>${ch.map((x,i)=>`<div class="emcx"><span class="cmain"><small class="muted">${esc(qs[i]||'')}</small><b>${esc(x.c)}</b></span><button type="button" class="lnk emred" data-act="emAsk" data-v="c${i+1}" aria-label="Annuler le choix : ${esc(x.c)}">Annuler</button></div>${ask==='c'+(i+1)?`<div class="delconf"><div>${i===0&&ch.length>1?'Le joueur reprendra au premier choix. Le deuxième sera annulé aussi.':'Le joueur reprendra à ce choix.'}</div><div class="acts"><button class="btn" data-act="emAsk" data-v="">Garder</button><button class="btn danger" data-act="emUndo" data-n="${i+1}">Annuler le choix</button></div></div>`:''}`).join('')}</div>
     <div class="card emsend">${f&&fiSee(f)?'':`<div class="field"><label for="emEv">L'événement n'existe plus : choisis-en un autre</label><select id="emEv">${fiAll().filter(e=>e.genre==='evenement'&&fiSee(e)).sort((a,b)=>chPerKey(b)-chPerKey(a)).map(e=>`<option value="${esc(e.id)}">${esc(e.nom)}</option>`).join('')}</select></div>`}
       <div class="small">${ask==='v'?(nb>0?`${nb>1?`Les ${nb} textes non lus seront supprimés`:'Le texte non lu sera supprimé'} définitivement et les choix ne pourront plus être annulés.`:'Les choix ne pourront plus être annulés.'):'Après validation, toute la table lit cette scène dans la Chronique.'}</div>
       <label class="jrck"><input type="checkbox" id="emNot" data-emnot${S.emNot===false?'':' checked'}> Notifier les joueurs de tous les PJ</label>${S.emErr?`<div class="small emerr" role="alert">${esc(S.emErr)}</div>`:''}
       <div class="actions">${ask==='v'?`<button type="button" class="btn" data-act="emAsk" data-v="">Revenir</button><button type="button" class="btn pri" data-act="emVal"${EM_BUSY?' disabled':''}>Confirmer</button>`:'<button type="button" class="btn pri" data-act="emAsk" data-v="v">Valider la scène</button>'}</div></div></aside></div>`;}
 /* MJ : écriture */
-const emEd=(k,v,lab,lk)=>`<div class="field"><span class="flab">${lab}</span>${lk?`<div class="emro">${fiRich(v)}</div>`:`<div class="edbar">${edImgBtn()}${ED_BTN}</div><div class="fiedw"><div class="fied emfied" data-emk="${esc(k)}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(lab.replace(/<[^>]+>/g,''))}" spellcheck="true">${fiEdHtml(v||'')}</div><div class="fisug" role="listbox" hidden></div></div>`}</div>`;
+const emEd=(k,v,lab,lk)=>`<div class="field"><span class="flab">${lab}</span>${lk?'<div class="small emlu">Déjà débloqué par le joueur</div>':''}<div class="edbar">${edImgBtn()}${ED_BTN}</div><div class="fiedw"><div class="fied emfied" data-emk="${esc(k)}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(lab.replace(/<[^>]+>/g,''))}" spellcheck="true">${fiEdHtml(v||'')}</div><div class="fisug" role="listbox" hidden></div></div></div>`;
 const emIn=(k,v,lab,lk)=>`<div class="field"><label for="em-${esc(k)}">${lab}</label><input id="em-${esc(k)}" type="text" data-emk="${esc(k)}" value="${esc(v||'')}" autocomplete="off" maxlength="200"${lk?' disabled':''}></div>`;
 const EM_M=[['t','Rejoint le tronc commun'],['p','A son propre choix'],['f','S\'arrête là']],EM_ML={t:'tronc commun',p:'son propre choix',f:'s\'arrête là'};
 function emOpts(b,k,l,K,base){const lock=K.has(k),fix=l.length<=2;return l.map((o,i)=>{const key=k+':'+o.id,op=base?b.open[k]===i:true,lk=K.has('l:'+key),tk=K.has('t:'+key);
@@ -813,7 +813,7 @@ function emOpts(b,k,l,K,base){const lock=K.has(k),fix=l.length<=2;return l.map((
   +(lock||l.length>=EM_MAX?'':`<button type="button" class="btn ghost emadd" data-act="emOptAdd" data-k="${esc(k)}">+ Option (${l.length} sur ${EM_MAX})</button>`);}
 function emWrite(r,b){const a=b.arbre,K=emLock(r),t=a.o1.some(o=>(o.m||'t')==='t'),sec=(ti,body,ex)=>`<section class="card emsec"><div class="emsh"><h3 class="emh">${ti}</h3>${ex||''}</div>${body}</section>`;
   let h=`<div class="emcols"><div class="emmain">`;
-  if(r.etat!=='prep')h+=`<div class="muted small emnote">La scène est chez le joueur : ce qu'il a lu et le choix qu'il a sous les yeux sont verrouillés. Le reste se corrige, puis s'enregistre.</div>`;
+  if(r.etat!=='prep')h+=`<div class="muted small emnote">${r.etat==='relire'?'Le joueur a terminé.':'La scène est chez le joueur.'} Tous les textes se corrigent, puis s'enregistrent : il verra la nouvelle version à la prochaine ouverture, sans être prévenu. Les questions et les options qu'il a déjà vues sont verrouillées.${r.etat==='relire'?'<div class="actions"><button type="button" class="btn" data-act="emEdNo">Revenir à la relecture</button></div>':''}</div>`;
   h+=sec('Départ',emEd('dep',a.dep,'Texte lu en premier',K.has('dep'))+(r.etat==='prep'?`<div class="muted small">${FI_MEP}</div>`:''));
   h+=sec('Premier choix',emIn('q1',a.q1,'Question posée au joueur',K.has('q1'))+emOpts(b,'o1',a.o1,K,true));
   if(t){h+=sec('Tronc commun',emEd('tr',a.tr,'L\'histoire se rejoint ici',K.has('tr'))+`<div class="muted small">Ce texte doit rester vrai pour toutes les options qui le rejoignent. Une blessure, un objet trouvé ou une rencontre se raconte dans la suite propre de l'option.</div>`);
@@ -840,11 +840,11 @@ const emLst=(a,k)=>k.startsWith('p:')?(a.o1.find(x=>x.id===k.slice(2))||{}).o:a[
 let EM_T=null;
 function emTouch(){const b=S.emD;if(!b)return;b.dirty=true;b.st='';b.rev=(b.rev||0)+1;S.emErr='';const r=(S.embO||{})[b.id];clearTimeout(EM_T);if(r&&r.etat==='prep')EM_T=setTimeout(()=>emSave(true),2500);}
 function emLive(){const b=S.emD,r=b&&(S.embO||{})[b.id];if(!r)return;const s=document.getElementById('emSt'),p=document.getElementById('emPv');if(s)s.innerHTML=emStHtml(r,b);if(p)p.innerHTML=emPvHtml(b);}
-const EM_ERR={forbidden:'Cette scène n\'est pas modifiable avec ce compte.',lu:'Le joueur vient de lire ce passage : il ne peut plus être modifié. La scène est rechargée, refais tes autres corrections.',manque:'Il manque un texte.',joueur:'Ce PJ n\'a pas de joueur.',deja:'La scène a changé entre-temps : elle est rechargée.',ev:'L\'événement n\'existe plus : choisis-en un autre.',option:'Ce choix n\'est plus proposé.',taille:'Les textes sont trop longs.'};
+const EM_ERR={forbidden:'Cette scène n\'est pas modifiable avec ce compte.',lu:'Le joueur vient d\'avancer : une question ou une option modifiée est maintenant sous ses yeux et ne peut plus changer. La scène est rechargée, refais tes autres corrections.',manque:'Il manque un texte.',joueur:'Ce PJ n\'a pas de joueur.',deja:'La scène a changé entre-temps : elle est rechargée.',ev:'L\'événement n\'existe plus : choisis-en un autre.',option:'Ce choix n\'est plus proposé.',taille:'Les textes sont trop longs.'};
 const emErrT=r=>r&&EM_ERR[r.err]||'Connexion impossible, réessaie.';
 async function emSave(auto,b){b=b||S.emD;if(!b)return false;clearTimeout(EM_T);if(!b.dirty)return true;const rev=b.rev;let r=null;
   try{r=await emRpc('set',{p_id:b.id,p_pj:b.pj,p_ev:b.ev,p_meta:b.meta,p_arbre:b.arbre});}catch(e){r=null;}
-  if(r&&r.ok){if(b.rev===rev)b.dirty=false;b.st='';const o=(S.embO||{})[b.id];if(o&&o.arbre){o.arbre=clone(b.arbre);o.meta=clone(b.meta);o.pj=b.pj;o.ev=b.ev;}
+  if(r&&r.ok){if(b.rev===rev)b.dirty=false;b.st='';const o=(S.embO||{})[b.id];if(o&&o.arbre){o.arbre=clone(b.arbre);if(o.chemin){const c=emPath(o.arbre,o.choix||[]);if(c)o.chemin={...o.chemin,fil:c.fil};}o.meta=clone(b.meta);o.pj=b.pj;o.ev=b.ev;}
     if(S.embL)S.embL=S.embL.map(x=>x.id===b.id?{...x,meta:clone(b.meta),pj:b.pj,ev:b.ev,complet:!emManque(b.arbre).length}:x);emLive();return true;}
   if(auto&&!r){b.st='Hors connexion : nouvel essai dans quelques secondes';EM_T=setTimeout(()=>emSave(true),8000);}else{S.emErr=emErrT(r);if(r&&r.err==='lu')b.dirty=false;}
   emLive();return false;}
@@ -860,7 +860,7 @@ async function emDo(fn,a,then){if(EM_BUSY)return;EM_BUSY=true;S.emErr='';S._forc
   if(r&&r.ok){await then(r,id);}else{S.emErr=emErrT(r);if(r&&(r.err==='deja'||r.err==='lu'||r.err==='option')){await emOpen(id);S.emErr=emErrT(r);}}
   S._force=true;render();emLoad();}
 function emAct(a,d){const b=S.emD,redraw=()=>{S._force=true;render();return true;},id=S.fi,r=(S.embO||{})[id];
-  if(a==='emGo'){const kp=S.emD&&S.emD.dirty&&S.emD.id===d.id;if(S.emD&&S.emD.dirty&&!kp&&((S.embO||{})[S.emD.id]||{}).etat==='prep')emSave(true,S.emD);if(S.embO&&!kp)delete S.embO[d.id];S.emAsk='';S.emErr='';S.emSel=null;S.emPlay=null;S.emNot=true;S.dlg=null;S.view='univers';S.uni='emb';S.fi=d.id;window.scrollTo(0,0);return redraw();}
+  if(a==='emGo'){const kp=S.emD&&S.emD.dirty&&S.emD.id===d.id;if(S.emD&&S.emD.dirty&&!kp&&((S.embO||{})[S.emD.id]||{}).etat==='prep')emSave(true,S.emD);if(S.embO&&!kp)delete S.embO[d.id];S.emAsk='';S.emErr='';S.emSel=null;S.emPlay=null;S.emEdit=null;S.emNot=true;S.dlg=null;S.view='univers';S.uni='emb';S.fi=d.id;window.scrollTo(0,0);return redraw();}
   if(!ME||S.visit||S.asView)return true;
   if(a==='emRe'){if(S.embO)delete S.embO[id];return redraw();}
   if(a==='emPvS'){if(!b)return true;b[d.k]=+d.i;if(d.k==='l1')b.l2=0;if(S.dlg&&S.dlg.kind==='emPv')S._fiRedraw=true;emLive();if(S.dlg)render();return true;}
@@ -871,7 +871,9 @@ function emAct(a,d){const b=S.emD,redraw=()=>{S._force=true;render();return true
   if(a==='emOk'){const s=S.emSel;if(!s||s.id!==id||s.n!==r.n)return true;
     emDo('choisir',{p_n:r.n+1,p_opt:s.v},async(x,i)=>{S.emSel=null;const mine=(S.embO[i]||{}).arbre;if(mine)await emOpen(i);else S.embO={...S.embO,[i]:x.sc};if(x.sc.etat==='relire'){S.emPlay=null;emNotify('embFin',i);}});return true;}
   if(r.mj!==ME||!r.arbre)return true;
-  if(a==='emUndo'){emDo('annuler',{p_n:+d.n},async(x,i)=>{S.emAsk='';await emOpen(i);emNotify('embAnn',i);toast('Choix annulé, le joueur est prévenu');});return true;}
+  if(a==='emEdOn'){S.emEdit=id;S.emAsk='';S.emErr='';window.scrollTo(0,0);if(!b||b.id!==id)S.emD=emDraft(r);return redraw();}
+  if(a==='emEdNo'){emSave(false).then(ok=>{if(ok){S.emEdit=null;window.scrollTo(0,0);}redraw();});return true;}
+  if(a==='emUndo'){S.emEdit=null;emDo('annuler',{p_n:+d.n},async(x,i)=>{S.emAsk='';await emOpen(i);emNotify('embAnn',i);toast('Choix annulé, le joueur est prévenu');});return true;}
   if(a==='emVal'){const e=document.getElementById('emEv'),nt=S.emNot!==false;
     emDo('valider',{p_ev:e?e.value:r.ev},async(x,i)=>{S.emAsk='';S.embL=(S.embL||[]).filter(y=>y.id!==i);S.emD=null;delete S.embO[i];S.fiches={...S.fiches,[x.sid]:x.fiche};mdEmbEnd(i,x.fiche.desc);S.fi=x.sid;S.uni='scene';window.scrollTo(0,0);if(nt)notify({kind:'scene',sId:x.sid,from:ME});toast('Scène publiée dans la Chronique');});return true;}
   if(a==='emDel'){if(d.v!=='ok'){S.emAsk='del';return redraw();}clearTimeout(EM_T);

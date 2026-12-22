@@ -32,7 +32,12 @@ select pg_temp.ok(xp_emb_choisir('T','jo','tj','s1',2,'a')->>'err'='deja','étap
 select pg_temp.ok((xp_emb_choisir('T','jo','tj','s1',1,'a')->>'ok')::boolean,'premier choix');
 select pg_temp.ok(xp_emb_choisir('T','jo','tj','s1',1,'b')->>'err'='deja','choix déjà fait refusé');
 select pg_temp.ok(xp_emb_lire('T','jo','tj','s1')::text ~ 'TRONC' and xp_emb_lire('T','jo','tj','s1')::text !~ 'SECRETC|FIN','la suite est débloquée, pas le reste');
-select pg_temp.ok(xp_emb_set('T','mj','tm','s1','k','e1','{"nom":"N"}',v||'{"tr":"AUTRE"}')->>'err'='lu','passage lu verrouillé') from a;
+select pg_temp.ok((xp_emb_set('T','mj','tm','s1','k','e1','{"nom":"N"}',jsonb_set(v,'{o1,0,txt}','"ta2"')||'{"dep":"D2","tr":"AUTRE"}')->>'ok')::boolean,'textes déjà débloqués modifiables') from a;
+select pg_temp.ok(xp_emb_lire('T','jo','tj','s1')::text ~ 'D2.*ta2.*AUTRE','le joueur reçoit les textes corrigés');
+select pg_temp.ok(xp_emb_set('T','mj','tm','s1','k','e1','{"nom":"N"}',v||'{"tr":" "}')->>'err'='manque','texte vidé refusé') from a;
+select pg_temp.ok(bool_and(xp_emb_set('T','mj','tm','s1','k','e1','{"nom":"N"}',w)->>'err'='lu'),'question, option, enchaînement affichés : verrouillés')
+ from a, lateral (values (v||'{"q1":"Z"}'),(v||'{"q2":"Z"}'),(v||'{"c2":false}'),(jsonb_set(v,'{o1,1,lab}','"Z"')),(jsonb_set(v,'{o1,0,m}','"f"')),(jsonb_set(v,'{o2,0,lab}','"Z"')),(v #- '{o2,1}' || '{}')) t(w);
+select pg_temp.ok((xp_emb_set('T','mj','tm','s1','k','e1','{"nom":"N"}',jsonb_set(v,'{o1,2,q}','"QC2"'))->>'ok')::boolean,'question d''une branche non prise modifiable') from a;
 select pg_temp.ok((xp_emb_set('T','mj','tm','s1','k','e1','{"nom":"N","debut":{"a":1900,"m":5,"j":8}}',v||'{"fin":"FIN2"}')->>'ok')::boolean,'passage non lu corrigé') from a;
 select pg_temp.ok(xp_emb_valider('T','mj','tm','s1','e1')->>'err'='deja','pas de validation avant la fin');
 select pg_temp.ok(xp_emb_annuler('T','jo','tj','s1',1)->>'err'='forbidden','le joueur n''annule pas');
@@ -54,4 +59,5 @@ select pg_temp.ok(not (xp_emb_suppr('T','mj2','tm2','s2')->>'ok')::boolean and (
 set role anon;
 select pg_temp.ko('select * from public.scenes_emb','table illisible en direct');
 select pg_temp.ko($$select public.xp_emb_chemin('{}','[]')$$,'fonctions internes fermées');
+select pg_temp.ko($$select public.xp_emb_fixe('{}','[]')$$,'xp_emb_fixe fermée');
 rollback;

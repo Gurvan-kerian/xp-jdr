@@ -110,7 +110,23 @@ begin
   return public.xp_emb_vue(r, r.mj = p_player);
 end $f$;
 
--- Créer ou modifier (MJ auteur). Après l'envoi : ce que le joueur a lu, et le choix qu'il a sous les yeux, ne changent plus.
+-- 22/12 : ce qui ne change plus après l'envoi — les questions, options et enchaînements déjà affichés au joueur. Les textes restent modifiables (même calcul que emLock, js/chronique.js, hors textes).
+create or replace function public.xp_emb_fixe(a jsonb, c jsonb)
+ returns jsonb language plpgsql immutable set search_path to 'public'
+as $f$
+declare r jsonb := jsonb_build_object('q1', coalesce(a->>'q1', ''), 'o1', public.xp_emb_labs(a->'o1')); x jsonb; m text;
+begin
+  if jsonb_array_length(c) = 0 then return r; end if;
+  x := public.xp_emb_opt(a->'o1', c->>0);
+  if x is null then return null; end if;
+  m := coalesce(x->>'m', 't');
+  r := r || jsonb_build_object('m', m);
+  if m = 'p' then r := r || jsonb_build_object('q2', coalesce(x->>'q', ''), 'o2', public.xp_emb_labs(x->'o'));
+  elsif m = 't' and coalesce((a->>'c2')::boolean, false) then r := r || jsonb_build_object('q2', coalesce(a->>'q2', ''), 'o2', public.xp_emb_labs(a->'o2')); end if;
+  return r;
+end $f$;
+
+-- Créer ou modifier (MJ auteur). Après l'envoi : les choix affichés au joueur ne changent plus (xp_emb_fixe) ; les textes, déjà lus compris, restent modifiables.
 create or replace function public.xp_emb_set(p_code text, p_player text, p_token text, p_id text, p_pj text, p_ev text, p_meta jsonb, p_arbre jsonb)
  returns json language plpgsql security definer set search_path to 'public'
 as $f$
@@ -131,7 +147,7 @@ begin
     update public.scenes_emb set pj = p_pj, ev = p_ev, meta = p_meta, arbre = p_arbre, updated_at = now() where id = p_id;
     return json_build_object('ok', true);
   end if;
-  if public.xp_emb_chemin(p_arbre, r.choix) is distinct from public.xp_emb_chemin(r.arbre, r.choix) then
+  if public.xp_emb_fixe(p_arbre, r.choix) is distinct from public.xp_emb_fixe(r.arbre, r.choix) then
     return json_build_object('ok', false, 'err', 'lu'); end if;
   if not public.xp_emb_complet(p_arbre) then return json_build_object('ok', false, 'err', 'manque'); end if;
   update public.scenes_emb set ev = p_ev, meta = p_meta, arbre = p_arbre, updated_at = now() where id = p_id;
@@ -235,7 +251,7 @@ end $f$;
 
 -- ---------- Droits d'exécution ----------
 revoke all on function public.xp_emb_who(text,text,text), public.xp_emb_opt(jsonb,text), public.xp_emb_labs(jsonb),
-  public.xp_emb_chemin(jsonb,jsonb), public.xp_emb_olist(jsonb), public.xp_emb_complet(jsonb), public.xp_emb_vue(public.scenes_emb,boolean)
+  public.xp_emb_chemin(jsonb,jsonb), public.xp_emb_fixe(jsonb,jsonb), public.xp_emb_olist(jsonb), public.xp_emb_complet(jsonb), public.xp_emb_vue(public.scenes_emb,boolean)
   from public, anon, authenticated;
 grant execute on function public.xp_emb_liste(text,text,text), public.xp_emb_lire(text,text,text,text),
   public.xp_emb_set(text,text,text,text,text,text,jsonb,jsonb), public.xp_emb_envoyer(text,text,text,text),

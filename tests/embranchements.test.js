@@ -65,6 +65,7 @@ const psql=q=>require('child_process').execFileSync('psql',[...PG.split(' '),'-v
 const lit=v=>v==null?'null':typeof v==='object'?"'"+JSON.stringify(v).replace(/'/g,"''")+"'::jsonb":typeof v==='number'?String(v):"'"+String(v).replace(/'/g,"''")+"'";
 function pathOf(a,c){const L=l=>l.map(o=>({id:o.id,lab:o.lab})),fil=[{t:a.dep}];if(!c.length)return {fil,q:a.q1,o:L(a.o1),fini:false};const x=a.o1.find(o=>o.id===c[0]);fil.push({c:x.lab,t:x.txt});if(x.m==='f')return {fil,fini:true};
   let l=x.o,q=x.q;if(x.m!=='p'){fil.push({t:a.tr});if(!a.c2)return {fil,fini:true};l=a.o2;q=a.q2;}if(c.length<2)return {fil,q,o:L(l),fini:false};const y=l.find(o=>o.id===c[1]);fil.push({c:y.lab,t:y.txt});if(x.m!=='p'&&(a.fin||'').trim())fil.push({t:a.fin});return {fil,fini:true};}
+function fixeOf(a,c){const L=l=>(l||[]).map(o=>[o.id,o.lab]),r=[a.q1,L(a.o1)];if(!c.length)return r;const x=a.o1.find(o=>o.id===c[0]);r.push(x.m||'t');if(x.m==='p')r.push(x.q,L(x.o));else if(x.m!=='f'&&a.c2)r.push(a.q2,L(a.o2));return r;}
 function emb(route,fn,a,db,J){if(EMB.off)return route.fulfill({status:404,body:'absent'});EMB.n=(EMB.n||0)+1;const f=fn.slice(7),me=a.p_player;
   if(PG){const args=Object.entries(a).map(([k,v])=>k+'=>'+lit(k==='p_code'?'T':v)).join(',');let r;try{r=JSON.parse(psql(`select ${fn}(${args})`)||'null');}catch(e){return route.fulfill({status:400,body:String(e.stderr||e)});}
     if(f==='valider'&&r&&r.ok)db.rows.push({coll:'fiches',id:r.sid,data:r.fiche});return J(route,r);}
@@ -73,7 +74,7 @@ function emb(route,fn,a,db,J){if(EMB.off)return route.fulfill({status:404,body:'
   if(f==='liste')return J(route,Object.values(R).filter(r=>r.mj===me||(r.joueur===me&&r.etat!=='prep')).map(r=>({id:r.id,mj:r.mj,joueur:r.joueur,pj:r.pj,ev:r.ev,etat:r.etat,meta:r.meta,n:r.choix.length,complet:true})));
   if(f==='lire')return J(route,!r||!(r.mj===me||(r.joueur===me&&r.etat!=='prep'))?null:vue(r,r.mj===me));
   if(f==='set'){if(!r){R[a.p_id]=cl({id:a.p_id,mj:me,joueur:null,pj:a.p_pj,ev:a.p_ev,etat:'prep',meta:a.p_meta,arbre:a.p_arbre,choix:[]});return J(route,{ok:true});}if(r.mj!==me)return no('forbidden');
-    if(r.etat!=='prep'&&JSON.stringify(pathOf(a.p_arbre,r.choix))!==JSON.stringify(pathOf(r.arbre,r.choix)))return no('lu');Object.assign(r,cl({ev:a.p_ev,meta:a.p_meta,arbre:a.p_arbre}));if(r.etat==='prep')r.pj=a.p_pj;return J(route,{ok:true});}
+    if(r.etat!=='prep'&&JSON.stringify(fixeOf(a.p_arbre,r.choix))!==JSON.stringify(fixeOf(r.arbre,r.choix)))return no('lu');Object.assign(r,cl({ev:a.p_ev,meta:a.p_meta,arbre:a.p_arbre}));if(r.etat==='prep')r.pj=a.p_pj;return J(route,{ok:true});}
   if(f==='envoyer'){r.etat='joue';r.joueur=db.rows.find(x=>x.coll==='players'&&(x.data.persos||[]).includes(r.pj)).id;return J(route,{ok:true});}
   if(f==='choisir'){if(r.joueur!==me)return no('forbidden');if(a.p_n!==r.choix.length+1)return no('deja');r.choix.push(a.p_opt);if(pathOf(r.arbre,r.choix).fini)r.etat='relire';return J(route,{ok:true,sc:vue(r,false)});}
   if(r.mj!==me)return no('forbidden');
@@ -128,7 +129,7 @@ function emb(route,fn,a,db,J){if(EMB.off)return route.fulfill({status:404,body:'
     await clk(m,`[data-act="emGo"]`);await wait(m,300);ok((await tree(m)).fin==='Il pleut.','reprise de l\'écriture');
     NOTIF.length=0;await clk(m,'[data-act="emAsk"][data-v="env"]');ok(/Envoyer la scène à Kerian/.test(await txt(m)),'confirmation avant l\'envoi');await clk(m,'[data-act="emSend"]');await wait(m,600);
     ok(NOTIF.some(n=>n.kind==='embEnv'&&n.eId===id&&n.from==='lorenzo'&&n.tok==='tk-lorenzo'),'notification au joueur');ok(/Au joueur/.test(await txt(m)),'état « Au joueur »');
-    ok(!await has(m,'[data-emk="dep"]')&&!await has(m,'[data-emk="q1"]:not([disabled])')&&await has(m,'[data-emk="tr"]'),'départ et choix affiché verrouillés, le reste modifiable');
+    ok(await has(m,'[data-emk="dep"]')&&await count(m,'.emlu')===1&&!await has(m,'[data-emk="q1"]:not([disabled])')&&await has(m,'[data-emk="tr"]'),'départ modifiable et signalé, choix affiché verrouillé');
     console.log('Joueur (téléphone, par la notification)');
     const P=await as('anne',TEL,'#emb-'+id),j=P.page;await wait(j,500);await go(j,"S.view='univers';S.uni='emb';S.fi='"+id+"';");await wait(j,400);T=await txt(j);
     ok(/Minuit/.test(T)&&/À toi de jouer/i.test(T)&&await count(j,'.emo')===3,'départ et trois options');ok(await j.evaluate(()=>!/SECRETCAVE|vieil homme|Il pleut/.test(JSON.stringify(S.embO))),'rien d\'autre reçu du serveur');ok(await large(j)<=0,'pas de débordement');await shot(j,'joueur1',true);
@@ -137,7 +138,10 @@ function emb(route,fn,a,db,J){if(EMB.off)return route.fulfill({status:404,body:'
     ok(/Scène à jouer/.test(await go(j,"S.view='todo';")),'« À traiter » du joueur');await go(j,"S.view='univers';S.uni='emb';");
     console.log('Correction par le MJ');
     await clk(m,'[data-act="emFold"][data-k="o1"][data-i="0"]').catch(()=>{});await m.evaluate(()=>document.activeElement.blur());await go(m,'');await inp(m,'fin','Il neige.');await clk(m,'[data-act="emSave"]');await wait(m,400);ok(!await m.evaluate(()=>S.emD.dirty),'passage non lu corrigé');
-    await inp(m,'tr','AUTRE');await clk(m,'[data-act="emSave"]');await wait(m,600);T=await txt(m);ok(/vient de lire ce passage/.test(T)&&!/AUTRE/.test(T),'passage lu entre-temps : refusé et rechargé');
+    await inp(m,'q2','AUTRE');await clk(m,'[data-act="emSave"]');await wait(m,600);T=await txt(m);ok(/vient d'avancer/.test(T)&&await m.evaluate(()=>S.emD.arbre.q2!=='AUTRE'),'question affichée entre-temps : refusée et rechargée');
+    NOTIF.length=0;await m.evaluate(()=>{S.emD.open.o1=0;});await go(m,'');ok(await count(m,'.emlu')===3&&!await has(m,'[data-emk="q2"]:not([disabled])'),'départ, suite et tronc commun signalés « Déjà débloqué »');await shot(m,'corriger',true);
+    await inp(m,'dep','Minuit passé.\n\nPrès du @[fiche:f-lieu|Vieux phare], rien.');await m.evaluate(()=>{S.emD.arbre.dep='Minuit passé.\n\nPrès du @[fiche:f-lieu|Vieux phare], rien.';});await clk(m,'[data-act="emSave"]');await wait(m,500);ok(!await m.evaluate(()=>S.emD.dirty)&&!NOTIF.length,'texte déjà débloqué corrigé, sans notification');
+    await go(j,`emAct('emGo',{id:'${id}'});`);await wait(j,400);ok(/Près du Vieux phare/.test(await txt(j))&&await has(j,'.emread [data-act="lnk"],.emread .lk'),'le joueur voit la correction et la mention');
     NOTIF.length=0;await clk(j,`.emo[data-v="${D}"]`);await clk(j,'[data-act="emOk"]');await wait(j,600);T=await txt(j);ok(/Fin de la scène/.test(T)&&/Il neige/.test(T),'fin du chemin');ok(NOTIF.length===1&&NOTIF[0].kind==='embFin','MJ prévenu à la fin seulement');
     console.log('Autres comptes');
     for(const [me,vp] of [['paul',TEL],['gaston',PC]]){const O=await as(me,vp),o=O.page;ok(!/Une lueur/.test(await go(o,EV('f-ev2')))&&/plus en cours/.test((await go(o,"S.uni='emb';S.fi='"+id+"';"),await wait(o,400),await txt(o))),me+' : rien de visible');await go(o,"fiAct('chScNew',{ev:'f-ev2'});");ok(!/embranchements/i.test(await sheet(o)),me+' : pas de type « À embranchements »');await O.ctx.close();}
@@ -145,6 +149,7 @@ function emb(route,fn,a,db,J){if(EMB.off)return route.fulfill({status:404,body:'
     await go(m,"S.view='home';");await m.evaluate(()=>emLoad());await wait(m,400);ok(/Scène à valider/.test(await go(m,"S.view='todo';")),'« À traiter » du MJ');await clk(m,'[data-act="emGo"]');await wait(m,400);T=await txt(m);
     ok(/Choix de Kerian/i.test(T)&&/Par la porte/.test(T)&&/Lui parler/.test(T),'choix faits et récit');await shot(m,'relire');
     ok(!/Une lueur/.test(await go(m,"S.asView='joueur';"+EV('f-ev2'))),'« Voir comme » masque la scène');await go(m,"S.asView=null;S.uni='emb';S.fi='"+id+"';");
+    await clk(m,'[data-act="emEdOn"]');ok(await has(m,'[data-emk="fin"]')&&await has(m,'[data-act="emEdNo"]'),'relecture : « Corriger les textes »');await inp(m,'fin','Il grêle.');await clk(m,'[data-act="emEdNo"]');await wait(m,500);ok(/Il grêle/.test(await txt(m))&&await has(m,'[data-act="emAsk"][data-v="v"]'),'retour à la relecture : correction enregistrée');
     NOTIF.length=0;await clk(m,'[data-act="emAsk"][data-v="c1"]');ok(/deuxième sera annulé/.test(await txt(m)),'annuler le premier choix : conséquence annoncée');await clk(m,'[data-act="emUndo"]');await wait(m,600);ok(NOTIF.some(n=>n.kind==='embAnn'),'joueur prévenu');
     await j.evaluate(id=>emOpen(id),id);await wait(j,400);ok(await count(j,'.emo')===3,'le joueur reprend au premier choix');await clk(j,`.emo[data-v="${C}"]`);await clk(j,'[data-act="emOk"]');await wait(j,400);ok(/SECRETCAVE/.test(await txt(j))&&await count(j,'.emo')===2,'option avec son propre choix');await clk(j,`.emo[data-v="${Y}"]`);await clk(j,'[data-act="emOk"]');await wait(j,500);
     await m.evaluate(id=>emOpen(id),id);await wait(m,400);await clk(m,'[data-act="emAsk"][data-v="v"]');T=await txt(m);ok(/textes non lus seront supprimés/.test(T)&&await has(m,'#emNot:checked'),'suppression annoncée, « Notifier » coché');

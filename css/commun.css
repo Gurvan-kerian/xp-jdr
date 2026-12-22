@@ -1744,7 +1744,7 @@ button.mduse{cursor:pointer}
 .emsh{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .emsend{background:var(--accent-soft)}.emsend .actions{margin-top:8px}.emsend .btn:not(.pri){background:var(--surface)}
 #emSt>div+div{margin-top:6px}
-.emfied{min-height:92px;max-height:none}.emro{padding:8px 12px;border-left:2px solid var(--line);color:var(--muted)}
+.emlu{color:var(--brass-lo);margin-bottom:4px}:root[data-theme="dark"] .emlu{color:var(--brass)}.emsec input:disabled{opacity:.6;border-style:dashed;cursor:not-allowed}.emfied{min-height:92px;max-height:none}.emro{padding:8px 12px;border-left:2px solid var(--line);color:var(--muted)}
 .emopt{border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--surface2) 35%,var(--surface))}
 .emoh{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}.emoh .cmain{flex:1;min-width:0;overflow-wrap:anywhere}
 .emlt{flex:none;width:26px;height:26px;border:1px solid var(--brass);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
