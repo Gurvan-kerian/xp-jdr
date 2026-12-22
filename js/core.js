@@ -3,6 +3,7 @@
 const ORDER=['kerian','massetoc','rowen','sloan','theodule','maral','ismael','anselme'];
 if(location.hash==='#dates'){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}window.__openDates=true;}
 function jrHashRead(){const ev=(location.hash||'').match(/^#evo-(.+)$/);if(ev){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}window.__openEvo=decodeURIComponent(ev[1]);return true;} /* 20/12 : évolution d'un PJ */
+  const em=(location.hash||'').match(/^#emb-(.+)$/);if(em){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}window.__openEmb=decodeURIComponent(em[1]);return true;} /* 22/12 : scène à embranchements */
   const sc=(location.hash||'').match(/^#sc-(.+)$/);if(sc){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}window.__openSc=decodeURIComponent(sc[1]);return true;} /* 17/12 : scène */
   const m=(location.hash||'').match(/^#jr-([^~]+)(?:~(.+))?$/);if(!m)return false;try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}window.__openJr={id:decodeURIComponent(m[1]),i:m[2]?decodeURIComponent(m[2]):null};return true;} /* lot « Notifications des Carnets » (03/12) */
 jrHashRead();if(typeof window.addEventListener==='function')window.addEventListener('hashchange',()=>{if(jrHashRead()&&typeof render==='function'){S._force=true;render();}});
@@ -18,7 +19,7 @@ const kankaHref=(lien,nom)=>(lien&&/^https?:\/\//.test(lien))?lien:KANKA_URL+'/s
 const NAV_KEYS=['view','sel','shTab','uni','sec','ptab','forme','fi','teamSel','cwId','cwStep'];
 function navSave(){try{const o={};for(const k of NAV_KEYS)o[k]=S[k];o.pv=S.plan&&S.plan.view;sessionStorage.setItem('xp.nav',JSON.stringify(o));}catch(e){}}
 if(window.__openSec){S.view='univers';S.uni='secrets';S.sec=window.__openSec;}
-(function navLoad(){if(window.__openDates||window.__openSec||window.__openJr||window.__openSc||window.__openEvo)return;try{const o=JSON.parse(sessionStorage.getItem('xp.nav')||'null');if(!o)return;for(const k of NAV_KEYS)if(o[k]!==undefined&&o[k]!==null)S[k]=o[k];if(o.pv)S.plan.view=o.pv;}catch(e){}})();
+(function navLoad(){if(window.__openDates||window.__openSec||window.__openJr||window.__openSc||window.__openEmb||window.__openEvo)return;try{const o=JSON.parse(sessionStorage.getItem('xp.nav')||'null');if(!o)return;for(const k of NAV_KEYS)if(o[k]!==undefined&&o[k]!==null)S[k]=o[k];if(o.pv)S.plan.view=o.pv;}catch(e){}})();
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const fmtDate=d=>{if(!d)return '';const [y,m,j]=d.split('-');return `${j}/${m}/${y.slice(2)}`;};

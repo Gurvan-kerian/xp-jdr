@@ -344,7 +344,7 @@ function fiSheet(g){
   if(/^ct[A-Z]/.test(g.kind))return ctSheet(g); /* chronologies */
   if(/^rg[A-Z]/.test(g.kind))return rgSheet(g); /* règles en images */
   if(/^jr/.test(g.kind))return jrSheet(g); /* lot 2 */
-  if(/^ch/.test(g.kind))return chSheet(g); /* lot 3 */
+  if(/^ch|^emPv$/.test(g.kind))return chSheet(g); /* lot 3 ; 22/12 : lecture d'un chemin */
   if(/^pn/.test(g.kind))return pnSheet(g); /* lot 4 */
   if(/^fi6/.test(g.kind))return fi6Sheet(g); /* lot 6 */
   if(/^fiO/.test(g.kind))return ogSheet(g); /* lot 5 a */
@@ -486,7 +486,7 @@ function fiAtPick(i){const x=FI_AT&&FI_AT.items[i],ed=document.getElementById('f
   const rg=document.createRange();rg.setStart(n,Math.max(0,FI_AT.start));rg.setEnd(n,Math.max(FI_AT.start,end));rg.deleteContents();
   const box=document.createElement('span');box.innerHTML=fiTagHtml(x.t,x.id,x.nom,fiTokStore(x.t,x.id,x.nom));const tag=box.firstChild,sp=document.createTextNode(noSp?'':' ');
   rg.insertNode(sp);rg.insertNode(tag);const r2=document.createRange();r2.setStartAfter(sp);r2.collapse(true);
-  ed.focus();const s2=window.getSelection();s2.removeAllRanges();s2.addRange(r2);FI_AT=null;fiAtPaint();if(S.dlg&&FI_ED.has(S.dlg.kind))S.dlg.txt=fiSer(ed);}
+  ed.focus();const s2=window.getSelection();s2.removeAllRanges();s2.addRange(r2);FI_AT=null;fiAtPaint();if(S.dlg&&FI_ED.has(S.dlg.kind))S.dlg.txt=fiSer(ed);if(ed.dataset.emk)ed.dispatchEvent(new Event('input',{bubbles:true}));}
 
 /* ---------- Événements du clavier et des saisies ---------- */
 document.addEventListener('mousedown',ev=>{if(ev.target.closest&&ev.target.closest('.fisugi'))ev.preventDefault();});
@@ -499,7 +499,7 @@ document.addEventListener('keydown',ev=>{
   if(FI_AT&&ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();fiAtClose();return;}
   if(ev.key==='Backspace'){const s=window.getSelection();if(!s||!s.rangeCount||!s.isCollapsed)return;const r=s.getRangeAt(0);let n=r.startContainer,o=r.startOffset,prev=null;
     if(n.nodeType===3&&o===0)prev=n.previousSibling;else if(n.nodeType===1&&o>0)prev=n.childNodes[o-1];
-    if(prev&&prev.nodeType===1&&prev.dataset&&prev.dataset.tok){ev.preventDefault();prev.remove();if(S.dlg&&FI_ED.has(S.dlg.kind))S.dlg.txt=fiSer(t);fiAtClose();}}
+    if(prev&&prev.nodeType===1&&prev.dataset&&prev.dataset.tok){ev.preventDefault();prev.remove();if(S.dlg&&FI_ED.has(S.dlg.kind))S.dlg.txt=fiSer(t);fiAtClose();if(t.dataset.emk)t.dispatchEvent(new Event('input',{bubbles:true}));}}
 },true);
 document.addEventListener('paste',ev=>{const t=ev.target&&ev.target.closest&&ev.target.closest('#fiEd');if(!t)return;ev.preventDefault();const s=(ev.clipboardData&&ev.clipboardData.getData('text/plain'))||'';if(s)document.execCommand('insertText',false,s);});
 document.addEventListener('input',ev=>{const t=ev.target;if(!t)return;
@@ -535,6 +535,7 @@ function fiAct(a,d){
   if(/^rg[A-Z]/.test(a))return rgAct(a,d); /* règles en images */
   if(/^jr[A-Z]/.test(a))return jrAct(a,d); /* lot 2 : journaux et quêtes */
   if(/^ch[A-Z]/.test(a))return chAct(a,d); /* lot 3 : chronique et calendrier */
+  if(/^em[A-Z]/.test(a))return emAct(a,d); /* 22/12 : scènes à embranchements */
   if(/^pn[A-Z]/.test(a))return pnAct(a,d); /* lot 4 : PNJ */
   if(/^tm[A-Z]/.test(a)&&typeof tmAct==='function')return tmAct(a,d); /* La Trame */
   if(a==='uni'){if(d.v&&d.v!=='home')uniSeenSet(d.v==='chron'?'evenement':d.v);S.fiPrep=false;S.uni=d.v||'home';S.chPage=null;S.sec=null;S.rf=null;S.fi=null;S.ctEl=null;S.fiQ='';S.fiTy='';S.fiCat='';

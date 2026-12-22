@@ -3,7 +3,7 @@
    1. NT_DEF identique dans js/notifs.js et notify-index.ts.
    2. Fonction notify exécutée en entier (web-push et base simulés) : textes d'origine inchangés pour chaque type, texte modifié
       avec ses champs, type coupé = rien d'envoyé, texte d'annulation de l'évolution.
-   3. Page (navigateur) : 11 types groupés, interrupteur, édition, champ inséré, aperçu, enregistrement de l'écart seul, rétablir,
+   3. Page (navigateur) : 14 types groupés, interrupteur, édition, champ inséré, aperçu, enregistrement de l'écart seul, rétablir,
       lecture seule pour un joueur. */
 const fs=require('fs'),path=require('path'),http=require('http'),{execSync}=require('child_process');
 const ROOT=path.join(__dirname,'..');
@@ -35,7 +35,7 @@ async function open(browser,base,db,me,vp){const ctx=await browser.newContext({v
 const blk=s=>s.slice(s.indexOf('// [NT_DEF:début]'),s.indexOf('// [NT_DEF:fin]'));
 console.log('1. Définitions');
 ok(blk(TS)===blk(JS)&&blk(JS).length>500,'NT_DEF identique dans l\'appli et dans notify');
-const NT=new Function(blk(JS)+';return NT_DEF;')();ok(NT.length===11,'11 types');
+const NT=new Function(blk(JS)+';return NT_DEF;')();ok(NT.length===14,'14 types');
 
 /* 2. Fonction notify complète */
 const src=TS.replace(/^import webpush from .*$/m,'const webpush={setVapidDetails(){},async sendNotification(s,m){globalThis.__sent.push({to:s.endpoint,...JSON.parse(m)});}};');
@@ -89,7 +89,7 @@ const base=()=>[pl('lorenzo','MJ'),pl('joe','Joueur',['kerian']),pl('anne','Joue
     const ck=async sel=>{await page.evaluate(s=>{const b=document.querySelector(s);if(!b)throw new Error('absent : '+s);b.click();},sel);await wt();};
     let t=await go();
     ok(/Planning/i.test(t)&&/Secrets/i.test(t)&&/Carnets et Chronique/i.test(t)&&/Personnages/i.test(t)&&/Évolution d'un PJ/.test(t)&&/Propositions de découverte/.test(t),'groupes et types');
-    ok(await page.evaluate(()=>document.querySelectorAll('[data-act=ntTog]').length===8&&document.querySelectorAll('[data-act=ntTogG]').length===1),'8 lignes + 1 groupe de 3 propositions');
+    ok(await page.evaluate(()=>document.querySelectorAll('[data-act=ntTog]').length===8&&document.querySelectorAll('[data-act=ntTogG]').length===2),'8 lignes + 2 groupes de 3 (propositions, scènes à embranchements)');
     await ck('[data-act=ntTog][data-k=valid]');ok(W().t.valid&&W().t.valid.off===true,'interrupteur : type coupé et enregistré (meta/notifs)');
     await ck('[data-act=ntTog][data-k=valid]');ok(!W().t.valid,'remis : plus d\'écart gardé');
     await ck('[data-act=ntTogG]');ok(['secProp','secRej','secAcc'].every(k=>W().t[k]&&W().t[k].off),'groupe : les 3 coupés d\'un geste');

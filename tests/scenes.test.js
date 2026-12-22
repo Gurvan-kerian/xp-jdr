@@ -61,7 +61,7 @@ const scNotifTo=new Function(TS.slice(TS.indexOf('// [scNotifTo:début]'),TS.ind
 (async()=>{
   console.log('Destinataires');
   {const rows=Object.entries(DOCS).map(([k,data])=>{const i=k.indexOf('/');return {coll:k.slice(0,i),id:k.slice(i+1),data};});let R=scNotifTo(rows,'s1','lorenzo');
-    ok(R.to.sort().join()==='anne,paul'&&R.body==='Le Docte a ajouté « Le bal » à Le manoir'&&R.hash==='#sc-s1','scène du MJ → joueurs des PJ présents');
+    ok(R.to.sort().join()==='anne,paul'&&R.body==='Le Docte a ajouté « Le bal » à Le manoir'&&R.hash==='#sc-s1','scène du MJ → joueurs de tous les PJ (22/12)');
     ok(scNotifTo(rows,'s1','anne').to.join()==='paul','jamais l\'auteur');ok(!scNotifTo(rows,'s3','lorenzo').to.includes('marc'),'joueur parti exclu');ok(scNotifTo(rows,'f-ev1','x')===null&&scNotifTo(rows,'zz','x')===null,'autre fiche ou inconnue → rien');}
   const srv=await serve(),base='http://127.0.0.1:'+srv.address().port;
   let browser;try{browser=await chromium.launch();}catch(e){browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});}

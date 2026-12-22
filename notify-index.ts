@@ -1,5 +1,5 @@
 // La Belle Appli — envoi des notifications (Supabase Edge Function « notify »)
-// v13 (03/12/2026) : type « jrEnt » (nouvelle entrée de journal ou de quête) ; v14 : type « refus » (date écartée par le MJ) ; v15 (17/12/2026) : type « scene » (nouvelle scène de la Chronique) ; v16 (20/12/2026) : type « evo » (évolution d'un PJ, aux comptes MJ ; mise à jour silencieuse à l'annulation) ; v17 (20/12/2026) : réglages meta/notifs (type coupé, titre et texte modifiables, champs [Nom])
+// v13 (03/12/2026) : type « jrEnt » (nouvelle entrée de journal ou de quête) ; v14 : type « refus » (date écartée par le MJ) ; v15 (17/12/2026) : type « scene » (nouvelle scène de la Chronique) ; v16 (20/12/2026) : type « evo » (évolution d'un PJ, aux comptes MJ ; mise à jour silencieuse à l'annulation) ; v17 (20/12/2026) : réglages meta/notifs (type coupé, titre et texte modifiables, champs [Nom]) ; v18 (22/12/2026) : types « embEnv », « embFin », « embAnn » (scènes à embranchements) ; nouvelle scène : joueurs de tous les PJ
 // Secrets à définir dans Supabase : VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
 import webpush from "npm:web-push@3.6.7";
 
@@ -55,13 +55,13 @@ function jrNotifTo(rows: any[], jId: string, eId: string, from: any): any {
     tag: "jr-" + (eId || jId), hash: "#jr-" + encodeURIComponent(jId) + (eId ? "~" + encodeURIComponent(eId) : "") };
 }
 // [jrNotifTo:fin]
-// Scènes de la Chronique (17/12/2026) : joueurs des PJ présents, jamais l'auteur.
+// Scènes de la Chronique (17/12/2026) : joueurs de tous les PJ actifs (22/12/2026 ; avant : PJ présents), jamais l'auteur.
 // [scNotifTo:début] (repris, sans ses types, par tests/scenes.test.js)
 function scNotifTo(rows: any[], sId: string, from: any): any {
   const s = (rows.find((r) => r.coll === "fiches" && r.id === sId) || {}).data;
   if (!s || s.genre !== "scene") return null;
   const f = (rows.find((r) => r.coll === "fiches" && r.id === s.ev) || {}).data;
-  const pj = Array.isArray(s.pj) ? s.pj : [];
+  const pj = rows.filter((r) => r.coll === "chars" && r.data?.type === "PJ" && (r.data?.statut || "actif") === "actif").map((r) => r.id);
   const by = from || s.par || null;
   const players = rows.filter((r) => r.coll === "players");
   const au = players.find((r) => r.id === by);
@@ -123,8 +123,14 @@ const NT_DEF=[
     f:[["L'élément","« Le titre » ou « Un indice »",'Un indice'],['Secret','numéro du secret','III'],['Auteur','nom de qui a proposé','Emilie'],['XP',"« La table gagne n XP de groupe. » (vide sans XP)",' La table gagne 2 XP de groupe.']]},
   {k:'jrEnt',g:'Carnets et Chronique',nom:'Nouvelle entrée de carnet',dest:'Joueur du PJ ou participants + MJ',title:'Nouvelle entrée',body:'[Auteur] a ajouté une entrée [Carnet]',
     f:[['Auteur','« Le Docte » pour un compte MJ','Alice'],['Carnet','« au journal … » ou « à la quête … »','à la quête La clé d\'émeraude']]},
-  {k:'scene',g:'Carnets et Chronique',nom:'Nouvelle scène',dest:'Joueurs des PJ présents',title:'Nouvelle scène',body:'[Auteur] a ajouté « [Scène] »[Événement]',
+  {k:'scene',g:'Carnets et Chronique',nom:'Nouvelle scène',dest:"Joueurs de tous les PJ, sauf l'auteur",title:'Nouvelle scène',body:'[Auteur] a ajouté « [Scène] »[Événement]',
     f:[['Auteur','« Le Docte » pour un compte MJ','Le Docte'],['Scène','titre de la scène','Le bal masqué'],['Événement','« à <événement> » (vide sinon)',' à Poudre aux yeux']]},
+  {k:'embEnv',g:'Carnets et Chronique',sg:'Scènes à embranchements',nom:'Scène à jouer',dest:'Joueur du PJ',title:'[Scène] à jouer',body:'[PJ] a une scène en distanciel disponible : [Scène]',
+    f:[['PJ','nom court du PJ','Kerian'],['Scène','titre de la scène',"Une lueur à l'étage"]]},
+  {k:'embFin',g:'Carnets et Chronique',sg:'Scènes à embranchements',nom:'Scène terminée',dest:'MJ auteur de la scène',title:'Scène terminée',body:'[PJ] a terminé « [Scène] ».',
+    f:[['PJ','nom court du PJ','Kerian'],['Scène','titre de la scène',"Une lueur à l'étage"]]},
+  {k:'embAnn',g:'Carnets et Chronique',sg:'Scènes à embranchements',nom:'Choix à refaire',dest:'Joueur du PJ',title:'Choix à refaire',body:'Un choix de « [Scène] » est à refaire.',
+    f:[['PJ','nom court du PJ','Kerian'],['Scène','titre de la scène',"Une lueur à l'étage"]]},
   {k:'evo',g:'Personnages',nom:"Évolution d'un PJ",dest:"Comptes MJ, sauf l'auteur",title:'Évolution de [PJ]',body:'[Auteur] a fait évoluer [PJ] : [Évolutions]',body2:'[PJ] : évolution annulée',l2:"Texte à l'annulation (mise à jour silencieuse)",
     f:[['Auteur','« Le Docte » pour un compte MJ','Joe'],['PJ','nom court du PJ','Kerian'],['Évolutions','ce qui a évolué dans la journée','Druidisme 2 → 3 · Spécialité (Botanique)']]},
 ];
@@ -151,7 +157,7 @@ Deno.serve(async (req) => {
   const dates: any[] = Array.isArray(planning.dates) ? planning.dates : [];
   const nom = (id: string) => (players.find((r) => r.id === id)?.data?.nom) || "Quelqu'un";
   const cfg = ntCfg(rows);
-  const ntK: Record<string, string> = { prop: "prop", valid: "valid", refus: "refus", reminder: "reminder", jrEnt: "jrEnt", scene: "scene", evo: "evo", secProp: "secProp", secRej: "secRej" };
+  const ntK: Record<string, string> = { prop: "prop", valid: "valid", refus: "refus", reminder: "reminder", jrEnt: "jrEnt", scene: "scene", embEnv: "embEnv", embFin: "embFin", embAnn: "embAnn", evo: "evo", secProp: "secProp", secRej: "secRej" };
   const kk = p.kind === "secRev" ? (Array.isArray(p.lot) ? "secLot" : "secAcc") : ntK[p.kind];
   if (kk && cfg[kk] && cfg[kk].off) return json({ sent: 0, info: "type coupé dans les réglages" });
   const typ = (d: any) => d.type ? " (" + d.type + ")" : "";
@@ -225,6 +231,17 @@ Deno.serve(async (req) => {
     const set = new Set(R.to);
     only = (r) => set.has(r.id);
     msg = { ...ntMsg(cfg, "scene", R.vars), tag: R.tag, url: APP_URL + R.hash };
+  } else if (p.kind === "embEnv" || p.kind === "embFin" || p.kind === "embAnn") {
+    // v18 (22/12/2026) : scènes à embranchements ; la base répond seulement au MJ auteur et au joueur (jeton du PIN)
+    let e: any = null;
+    try { e = await rpc("xp_emb_notif", { p_code: code, p_player: String(p.from || ""), p_token: String(p.tok || ""), p_id: String(p.eId || "") }); } catch { return json({ error: "identité non reconnue" }, 403); }
+    const fin = p.kind === "embFin";
+    if (!e || p.from !== (fin ? e.joueur : e.mj) || (fin && e.etat !== "relire")) return json({ error: "scène introuvable" }, 404);
+    const c = (rows.find((r) => r.coll === "chars" && r.id === e.pj) || {}).data || {};
+    const dest = fin ? e.mj : e.joueur;
+    exclude = p.from;
+    only = (r) => r.id === dest;
+    msg = { ...ntMsg(cfg, p.kind, { PJ: c.court || c.nom || "Ton PJ", "Scène": e.nom || "" }), tag: "emb-" + p.eId, url: APP_URL + "#emb-" + encodeURIComponent(String(p.eId)) };
   } else if (p.kind === "evo") {
     const R = evoNotifTo(rows, String(p.cId || ""), String(p.day || ""), p.from || null, !!p.silent);
     if (!R) return json({ sent: 0, info: "rien à notifier" });

@@ -47,6 +47,7 @@ function viewUnivers(){
   if(S.uni==='pnj')return fiUniBack()+pnListView(); /* UX1 : PNJ dans l'Univers */
   if(FI_G[S.uni])return fiUniView();
   if(S.uni==='chron'||S.uni==='evenement'||S.uni==='agenda'||S.uni==='scene'||S.uni==='campagne')return chUniView(); /* lot 3 ; 19/12 : campagne */
+  if(S.uni==='emb')return emView(); /* 22/12 : scène à embranchements */
   if(S.uni==='pouvoirs'){const m=/^(pw|cap):(.+)$/.exec(S.fi||'');return m?pwPageView(m[1],m[2]):fiUniBack()+viewUniPw();} /* lot 2 bis ; UX2 : page */
   if(S.uni==='creatures')return (S.rf?'':fiUniBack()+`<div class="pghead"><h2>Races</h2>${typeof canRaceEd==='function'&&canRaceEd(null)?`<button type="button" class="pbtn big" data-act="rfNew" aria-label="Nouvelle race">+</button>`:''}</div>`)+viewRaces(); /* passe UX (C3) : « + » d'en-tête */
   if(S.uni==='trame'&&typeof trView==='function')return trView(); /* 12/12 : La Trame */

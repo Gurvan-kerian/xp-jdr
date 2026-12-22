@@ -1732,3 +1732,32 @@ button.mduse{cursor:pointer}
 .rgkgrp>summary .rgkk{font-family:var(--font-body,inherit);font-variant-caps:normal;letter-spacing:0;color:var(--muted)}
 .rgkgrp{margin:16px 0 4px}
 :root[data-theme="dark"] .rgkgrp>summary{color:var(--brass-hi)}
+
+/* Scènes à embranchements (22/12) */
+.empil{flex:none;border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}.empil.pr{background:var(--surface2);color:var(--fg)}.empil.jo{background:var(--accent-soft);color:var(--accent)}.empil.re{background:var(--plan-soft);color:var(--plan)}
+:root:not([data-theme="dark"]) .empil.re{color:#6b3c0b}
+.chhead .chhm .ux2sp{flex:1}
+.empl{text-align:right}.emerr{color:var(--bad)}.emred{color:var(--bad)}
+.emcols{display:flex;flex-direction:column;gap:12px;margin-top:10px}.emmain,.emside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.emcols .card{margin:0}.emsec,.emsend,.empv{display:flex;flex-direction:column;gap:10px}
+.emh,.emq h3{text-transform:none}.emh{margin:0;font-family:var(--font-display);font-variant:small-caps;font-weight:700;font-size:21px;line-height:1.15;letter-spacing:.03em;color:var(--accent)}.emh::before{content:"❦\00a0";color:var(--brass);font-size:.8em}
+.emsh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.emsend{background:var(--accent-soft)}.emsend .actions{margin-top:8px}.emsend .btn:not(.pri){background:var(--surface)}
+#emSt>div+div{margin-top:6px}
+.emfied{min-height:92px;max-height:none}.emro{padding:8px 12px;border-left:2px solid var(--line);color:var(--muted)}
+.emopt{border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--surface2) 35%,var(--surface))}
+.emoh{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}.emoh .cmain{flex:1;min-width:0;overflow-wrap:anywhere}
+.emlt{flex:none;width:26px;height:26px;border:1px solid var(--brass);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.emob{display:flex;flex-direction:column;gap:10px;padding:8px 12px 10px}.emsub{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.emfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}.emfoot .lnk{min-height:40px}
+.emadd{align-self:flex-start;border-style:dashed}.emseg button{min-height:42px}.emseg button[aria-pressed="true"]{background:var(--accent)}.emseg button:disabled{opacity:.6;cursor:default}
+.empv .chips{display:flex;flex-wrap:wrap;gap:6px}.empv .chip{white-space:normal;text-align:left;min-height:38px;font-size:13px}.empv .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.empvt{border-top:1px solid var(--line);padding-top:12px}.empvt .firich{margin-bottom:12px}.empvt .firich p{line-height:1.6}
+.emread>*{max-width:72ch;margin-left:auto;margin-right:auto}.emread .firich,.emcols .chread .firich{margin-bottom:12px}
+.emch{font-family:var(--font-display);font-style:italic;font-weight:700;font-size:19px;line-height:1.25;color:var(--accent);margin-bottom:8px}.emch::before{content:"❦\00a0";color:var(--brass);font-style:normal;font-size:.75em}
+.emq{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}.emq h3{margin:0;font-family:var(--font-display);font-weight:700;font-size:23px;letter-spacing:0;color:var(--accent)}
+.emo{min-height:50px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit;font:inherit;font-weight:500;text-align:left;cursor:pointer}.emo[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--brass)}
+.btn.emok{min-height:50px;background:linear-gradient(180deg,var(--brass-hi),var(--brass));border-color:var(--brass-lo);color:#2a1d08}
+.emfin{background:var(--accent-soft);border-radius:10px;padding:12px 14px}
+.emcx{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:8px 0;margin-top:8px}.emcx .cmain{flex:1;min-width:0}.emcx small,.emcx b{display:block}.emcx .lnk{min-height:44px}
+@media (min-width:1000px){.emcols{flex-direction:row;align-items:flex-start}.emmain{flex:1 1 0}.emside{flex:0 0 380px;position:sticky;top:112px;max-height:calc(100vh - 124px);overflow-y:auto}}

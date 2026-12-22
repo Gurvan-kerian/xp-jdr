@@ -19,7 +19,7 @@ function hmOpenGet(){try{return JSON.parse(localStorage.getItem('xp.homeOpen')||
 function hmOpen(k,def){if(isWide())return true;const o=hmOpenGet();return o[k]==null?def:!!o[k];}
 function hmSeenGet(){try{return localStorage.getItem('xp.homeSeen')||'';}catch(e){return '';}}
 /* Points à traiter, selon les droits de chacun : [{rub, txt, sub, attrs}] */
-const AT_RUB=[['rev','Révélations'],['perso','Personnages'],['sess','Sessions'],['sig','Signalements']];
+const AT_RUB=[['rev','Révélations'],['perso','Personnages'],['emb','Scènes à embranchements'],['sess','Sessions'],['sig','Signalements']];
 /* Droit de traiter : éléments de PP → MJ et gestion ; race, pouvoir, capacité ou personnage visibles → tous ; visibilité d'une race → MJ */
 function atSigSee(s){if(!s||!s.obj||s.obj.t==='brouillon')return false;if(isGest())return true;const t=s.obj.t;
   if(t==='ppel')return isTech();if(['race','pouvoir','capacite'].includes(t))return !!sigOpenAttrs(s.obj); /* correctif : modifiables par tous s'ils sont visibles */
@@ -28,6 +28,7 @@ function atItems(){if(!isUser())return [];const G=isGest(),out=[],add=(rub,txt,s
   if(G&&typeof secLot==='function'){const L=secLot();if(L.length)add('rev','Révélations en attente',L.length+' élément'+(L.length>1?'s':'')+' · invisibles des joueurs jusqu\'à la validation','data-act="lotOpen"',{lot:L.length});}
   if(G)for(const b of Object.values(S.brouillons||{}))if(b&&b.statut==='attente'){const I=(b.d||{}).ident||{};add('perso','Brouillon à valider · '+(((I.court||'').trim())||'?'),(b.kind==='feal'?'Féal':'PJ')+' · envoyé par '+((S.players[b.par]||{}).nom||'?'),`data-act="cwOpen" data-id="${esc(b.id)}"`);}
   if(G&&typeof propsAtt==='function')for(const p of propsAtt()){const sc=secById(p.n);const by=(S.players[p.by]||{}).nom;add('perso','Proposition de découverte',(by?by+' · ':'')+'Secret n° '+p.n+(sc&&sc.titre?' · '+sc.titre:''),lnkAttrs({t:'secret',n:p.n}));}
+  if(typeof emTodo==='function')for(const x of emTodo())add('emb',x.txt,x.sub,x.attrs);
   if(typeof plPast==='function')for(const x of plPast())add('sess','Créer la session du '+fmtLong(x.date).replace(/^./,c=>c.toLowerCase()),'Date validée passée · '+(x.type||'Scénario'),'',{plan:x.id});
   if(typeof chRattProps==='function'){const n=chRattProps().filter(r=>r.ev).length;if(n)add('sess','Rattachements à vérifier',n+' session'+(n>1?'s':'')+' sans événement','data-act="atRatt"');}
   if(G&&typeof fi6RattCands==='function'){const n=fi6RattCands().length;if(n)add('sess','Rattachement par nom',n+' ligne'+(n>1?'s':'')+' de Situation à relier à une fiche','data-act="atF" data-v="sess"',{r6:n});}
@@ -38,9 +39,9 @@ function atItems(){if(!isUser())return [];const G=isGest(),out=[],add=(rub,txt,s
       add('sig',nm,(SIG_ST[sg.statut]||'').toLowerCase()+' : '+sg.champ+(sg.note?' · '+sg.note:''),sigOpenAttrs(sg.obj),{sg});}}
   return out;}
 /* Passe UX (Z5-4) : résumé « 21 signalements · 1 brouillon… » */
-function atSum(A){const n={};const k=x=>x.lot?'rev':x.plan?'plan':x.sg?'sig':x.r6?'r6':/^Brouillon/.test(x.txt)?'br':/^Proposition/.test(x.txt)?'prop':/^Rattachements/.test(x.txt)?'ratt':'autre';
+function atSum(A){const n={};const k=x=>x.lot?'rev':x.plan?'plan':x.sg?'sig':x.r6?'r6':/^Brouillon/.test(x.txt)?'br':/^Proposition/.test(x.txt)?'prop':/^Rattachements/.test(x.txt)?'ratt':x.rub==='emb'?'emb':'autre';
   for(const x of A){const q=k(x);n[q]=(n[q]||0)+(x.sgs?1:x.lot||x.r6||(q==='ratt'?parseInt(x.sub,10)||1:1));}
-  const L=[['sig','signalement'],['br','brouillon'],['prop','proposition de découverte','propositions de découverte'],['rev','révélations en attente','révélations en attente'],['plan','session à créer','sessions à créer'],['ratt','session sans événement','sessions sans événement'],['r6','rattachement par nom','rattachements par nom'],['autre','autre point','autres points']];
+  const L=[['sig','signalement'],['br','brouillon'],['emb','scène à embranchements','scènes à embranchements'],['prop','proposition de découverte','propositions de découverte'],['rev','révélations en attente','révélations en attente'],['plan','session à créer','sessions à créer'],['ratt','session sans événement','sessions sans événement'],['r6','rattachement par nom','rattachements par nom'],['autre','autre point','autres points']];
   return L.filter(([q])=>n[q]).map(([q,s,p])=>n[q]+' '+(n[q]>1?(p||s+'s'):s)).join(' · ');}
 function atRowH(x){if(x.plan)return `<div class="atrow"><span class="cmain"><b>${esc(x.txt)}</b><small>${esc(x.sub)}</small></span><span class="acts"><button type="button" class="btn pri" data-act="plMkSess" data-id="${esc(x.plan)}">Créer</button><button type="button" class="btn ghost" data-act="plEcart" data-id="${esc(x.plan)}">Écarter</button></span></div>`;
   return x.attrs?`<button type="button" class="atrow" ${x.attrs}><span class="cmain"><b>${esc(x.txt)}</b><small>${esc(x.sub)}</small></span><span class="chev" aria-hidden="true">›</span></button>`:`<div class="atrow"><span class="cmain"><b>${esc(x.txt)}</b><small>${esc(x.sub)}</small></span></div>`;}
@@ -358,6 +359,7 @@ function appWide(app){let on=false;
 function render(){
   if(S.gate)return;
   if(window.__openEvo&&typeof evoHashGo==='function')evoHashGo(); /* 20/12 : notification d'une évolution */
+  if(typeof emTick==='function')emTick(); /* 22/12 : scènes à embranchements (liste, notification) */
   if(window.__openSc&&typeof chScHashGo==='function')chScHashGo(); /* 17/12 : notification d'une scène */
   if(window.__openJr&&typeof jrHashGo==='function')jrHashGo(); /* lot « Notifications des Carnets » */
   if(typeof CA_BUSY!=='undefined'&&CA_BUSY&&Date.now()-CA_G.t0<4000){CA_PEND=true;return;}
@@ -383,7 +385,7 @@ function render(){
     if(eb)eb.remove(); /* Passe UX (Z1-4) : plus de bouton de mode édition */}}
   {const mb=document.getElementById('meBtn');if(mb){const me=ME&&S.players[ME];const html=me?`<span class="mepast">${esc((me.nom||'?').trim().charAt(0).toUpperCase())}</span>`:`${ICON.perso}`;if(mb.innerHTML!==html)mb.innerHTML=html;mb.dataset.act='menu';mb.setAttribute('aria-label',me?me.nom+' — menu Plus':'Choisir qui tu es');}}
   const ae=document.activeElement;
-  if(ae&&ae.closest&&ae.closest('#app')&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)&&!S._force){S.dirty=true;renderSheet();return;}
+  if(ae&&ae.closest&&ae.closest('#app')&&(/INPUT|SELECT|TEXTAREA/.test(ae.tagName)||ae.isContentEditable)&&!S._force){S.dirty=true;renderSheet();return;}
   S._force=false;S.dirty=false;navSave();
   const v=S.view,app=document.getElementById('app');
   app.innerHTML=idBanners()+socleBanner()+navBar()+(v==='home'?viewHome():v==='todo'?viewTodo():v==='team'?viewTeam():v==='sheet'?viewSheet():v==='gains'?viewGains():v==='univers'?viewUnivers():v==='players'?viewPlayers():v==='planning'?viewPlanning():v==='ref'?viewUnivers():v==='params'?viewParams():v==='crea'?viewCrea():v==='srch'?viewSrch():viewRules());

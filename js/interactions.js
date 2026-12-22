@@ -489,6 +489,6 @@ document.addEventListener('change',ev=>{
     if((k==='court'||k==='nom')&&c.type==='PNJ'&&typeof prtRattOpen==='function'&&prtRattOpen(S.chars[c.id],S.dlg))render();} /* 13/12 : PNJ renommé → liens de parenté en texte à relier */ /* lot 8 : surnom et identité masquée effaçables */
   else if(t.dataset.np==='role'){render();}
 });
-document.addEventListener('focusout',()=>{setTimeout(()=>{if(S.dirty&&!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))){S._force=true;render();}},60);});
+document.addEventListener('focusout',()=>{setTimeout(()=>{if(S.dirty&&!(document.activeElement&&(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)||document.activeElement.isContentEditable))){S._force=true;render();}},60);});
 
 

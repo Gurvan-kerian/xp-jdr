@@ -1,7 +1,7 @@
 /* La belle appli — Paramètres › Notifications (20/12/2026)
    Réglages de toute la table (MJ et gestion : canEdit) : interrupteur par type, titre et texte modifiables avec des champs [Nom].
    Document meta/notifs { t: { <type>: { off?, title?, body?, body2? } }, at } : seuls les écarts au texte d'origine sont gardés.
-   La fonction notify (v17) lit le même document ; NT_DEF est recopié à l'identique dans notify-index.ts (test notifs-params). */
+   La fonction notify (v18) lit le même document ; NT_DEF est recopié à l'identique dans notify-index.ts (test notifs-params). */
 // [NT_DEF:début]
 const NT_DEF=[
   {k:'prop',g:'Planning',nom:'Date proposée',dest:"Toute la table, sauf l'auteur",title:'Nouvelle date proposée',body:'[Auteur] propose [Jour][Type]. Tu viens ?',
@@ -22,8 +22,14 @@ const NT_DEF=[
     f:[["L'élément","« Le titre » ou « Un indice »",'Un indice'],['Secret','numéro du secret','III'],['Auteur','nom de qui a proposé','Emilie'],['XP',"« La table gagne n XP de groupe. » (vide sans XP)",' La table gagne 2 XP de groupe.']]},
   {k:'jrEnt',g:'Carnets et Chronique',nom:'Nouvelle entrée de carnet',dest:'Joueur du PJ ou participants + MJ',title:'Nouvelle entrée',body:'[Auteur] a ajouté une entrée [Carnet]',
     f:[['Auteur','« Le Docte » pour un compte MJ','Alice'],['Carnet','« au journal … » ou « à la quête … »','à la quête La clé d\'émeraude']]},
-  {k:'scene',g:'Carnets et Chronique',nom:'Nouvelle scène',dest:'Joueurs des PJ présents',title:'Nouvelle scène',body:'[Auteur] a ajouté « [Scène] »[Événement]',
+  {k:'scene',g:'Carnets et Chronique',nom:'Nouvelle scène',dest:"Joueurs de tous les PJ, sauf l'auteur",title:'Nouvelle scène',body:'[Auteur] a ajouté « [Scène] »[Événement]',
     f:[['Auteur','« Le Docte » pour un compte MJ','Le Docte'],['Scène','titre de la scène','Le bal masqué'],['Événement','« à <événement> » (vide sinon)',' à Poudre aux yeux']]},
+  {k:'embEnv',g:'Carnets et Chronique',sg:'Scènes à embranchements',nom:'Scène à jouer',dest:'Joueur du PJ',title:'[Scène] à jouer',body:'[PJ] a une scène en distanciel disponible : [Scène]',
+    f:[['PJ','nom court du PJ','Kerian'],['Scène','titre de la scène',"Une lueur à l'étage"]]},
+  {k:'embFin',g:'Carnets et Chronique',sg:'Scènes à embranchements',nom:'Scène terminée',dest:'MJ auteur de la scène',title:'Scène terminée',body:'[PJ] a terminé « [Scène] ».',
+    f:[['PJ','nom court du PJ','Kerian'],['Scène','titre de la scène',"Une lueur à l'étage"]]},
+  {k:'embAnn',g:'Carnets et Chronique',sg:'Scènes à embranchements',nom:'Choix à refaire',dest:'Joueur du PJ',title:'Choix à refaire',body:'Un choix de « [Scène] » est à refaire.',
+    f:[['PJ','nom court du PJ','Kerian'],['Scène','titre de la scène',"Une lueur à l'étage"]]},
   {k:'evo',g:'Personnages',nom:"Évolution d'un PJ",dest:"Comptes MJ, sauf l'auteur",title:'Évolution de [PJ]',body:'[Auteur] a fait évoluer [PJ] : [Évolutions]',body2:'[PJ] : évolution annulée',l2:"Texte à l'annulation (mise à jour silencieuse)",
     f:[['Auteur','« Le Docte » pour un compte MJ','Joe'],['PJ','nom court du PJ','Kerian'],['Évolutions','ce qui a évolué dans la journée','Druidisme 2 → 3 · Spécialité (Botanique)']]},
 ];
@@ -52,7 +58,7 @@ function ntParams(){const E=canEdit(),G=[...new Set(NT_DEF.map(d=>d.g))];
   for(const g of G){h+=`<div class="pgrp">${esc(g)}</div><div class="ntgrp">`;const L=NT_DEF.filter(d=>d.g===g),done=new Set();
     for(const d of L){if(done.has(d.k))continue;
       if(d.sg){const SG=L.filter(x=>x.sg===d.sg);SG.forEach(x=>done.add(x.k));const op=!!(S.ntSg||{})[d.sg],on=SG.some(x=>ntOn(x.k));
-        h+=`<div class="ntl ntsg"><span class="ntn"><b>${esc(d.sg)}${SG.some(x=>ntMod(x.k))?'<span class="ntmod">modifié</span>':''}</b><small>${SG.length} types : ${SG.map(x=>esc(({secProp:'proposée',secRej:'rejetée',secAcc:'acceptée'})[x.k]||x.nom)).join(' · ')}</small></span>
+        h+=`<div class="ntl ntsg"><span class="ntn"><b>${esc(d.sg)}${SG.some(x=>ntMod(x.k))?'<span class="ntmod">modifié</span>':''}</b><small>${SG.length} types : ${SG.map(x=>esc(({secProp:'proposée',secRej:'rejetée',secAcc:'acceptée',embEnv:'à jouer',embFin:'terminée',embAnn:'choix à refaire'})[x.k]||x.nom)).join(' · ')}</small></span>
           <button type="button" class="ntpen" data-act="ntSg" data-g="${esc(d.sg)}" aria-expanded="${op}" aria-label="${op?'Replier':'Déplier'} : ${esc(d.sg)}">${op?'⌃':'⌄'}</button>${NT_SW(on,'ntTogG',`data-g="${esc(d.sg)}"`,d.sg,!E)}</div>`;
         if(op)h+=`<div class="ntsub">${SG.map(x=>ntRow(x,E)).join('')}</div>`;}
       else{done.add(d.k);h+=ntRow(d,E);}}
